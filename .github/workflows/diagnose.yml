@@ -1,0 +1,66 @@
+name: عیب‌یابی اتصال به هاست
+
+# موقتی: می‌گوید از شبکه‌ی گیت‌هاب کدام پورت‌های هاست باز است.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: پورت‌های کنترلی
+        env:
+          SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          for p in 21 22 2083 2222 990; do
+            if timeout 10 bash -c "cat < /dev/null > /dev/tcp/$SERVER/$p" 2>/dev/null; then
+              echo "port $p: OPEN"
+            else
+              echo "port $p: closed/filtered"
+            fi
+          done
+
+      - name: نسخه‌ی SSH (اگر پورت ۲۲ باز بود)
+        env:
+          SERVER: ${{ secrets.FTP_SERVER }}
+        continue-on-error: true
+        run: timeout 10 bash -c "exec 3<>/dev/tcp/$SERVER/22; head -c 80 <&3" || echo "no ssh banner"
+
+      - name: محدوده‌ی پورت passive که سرور اعلام می‌کند
+        env:
+          SERVER: ${{ secrets.FTP_SERVER }}
+          USER: ${{ secrets.FTP_USERNAME }}
+          PASS: ${{ secrets.FTP_PASSWORD }}
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import ftplib, os, socket, re
+          s, u, p = os.environ['SERVER'], os.environ['USER'], os.environ['PASS']
+          f = ftplib.FTP_TLS(timeout=25)
+          f.connect(s, 21); f.login(u, p); f.prot_p()
+          print("login ok, welcome:", f.welcome[:60])
+          opened = blocked = 0
+          for i in range(6):
+              try:
+                  host, port = f.makepasv()
+              except Exception as e:
+                  print("PASV failed:", e); break
+              try:
+                  with socket.create_connection((host, port), timeout=8):
+                      opened += 1
+                      print(f"data port {port}: OPEN")
+              except Exception:
+                  blocked += 1
+                  print(f"data port {port}: BLOCKED")
+          print(f"RESULT open={opened} blocked={blocked}")
+          f.close()
+          PY
+
+      - name: تست SFTP
+        env:
+          SERVER: ${{ secrets.FTP_SERVER }}
+          USER: ${{ secrets.FTP_USERNAME }}
+        continue-on-error: true
+        run: |
+          timeout 15 ssh -o StrictHostKeyChecking=no -o BatchMode=yes \
+            -o ConnectTimeout=10 "$USER@$SERVER" true 2>&1 | head -5 || true
