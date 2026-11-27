@@ -389,18 +389,24 @@ function sp_cat_count( $slug ) {
 	return $t ? (int) $t->count : 0;
 }
 
-/** آدرس ماشین‌حساب مناسب نوع مطلب (غذا یا شیرینی). */
-function sp_cta_calc_url( $type ) {
-	return 'food' === $type
+/**
+ * آدرس ماشین‌حساب مناسب نوع مطلب (غذا یا شیرینی)، با برچسب مبدأ.
+ * عمداً utm_* نیست: روی لینک داخلی، UTM در GA4 سشن تازه می‌سازد و منبع ترافیک را
+ * خراب می‌کند. این پارامتر فقط در page_location می‌نشیند و قابل فیلتر است.
+ */
+function sp_cta_calc_url( $type, $where = '', $slug = '' ) {
+	$url  = 'food' === $type
 		? add_query_arg( 'k', 'food', sp_url( 'calculator' ) )
 		: sp_url( 'calculator' );
+	$from = $where && $slug ? $where . '-' . $slug : $where;
+	return $from ? add_query_arg( 'from', sanitize_title( $from ), $url ) : $url;
 }
 
 /**
  * کادر کوچک وسط مطلب. بعد از اولین جدول هزینه تزریق می‌شود (sp_inject_midcta).
  * حرفش یکیه: این عدد مال قیمت‌های ماست؛ با قیمت خودت دوباره حساب کن.
  */
-function sp_midcta_html( $type = 'calculator' ) {
+function sp_midcta_html( $type = 'calculator', $slug = '' ) {
 	$food = 'food' === $type;
 	$what = $food ? 'غذاها' : 'کیک‌ها';
 	$unit = $food ? 'هر پرس' : 'هر کیلو';
@@ -414,7 +420,7 @@ function sp_midcta_html( $type = 'calculator' ) {
 			<b class="sp-midcta__t">این عدد با قیمت‌های مرجع این هفته حساب شده. تو ارزون‌تر یا گرون‌تر خریدی؟</b>
 			<p>سودپز همین حساب رو با قیمت‌های خودِ تو می‌زنه: دستور رو یه بار وارد می‌کنی، <?php echo esc_html( $unit ); ?> رو می‌گه، و هر وقت <?php echo esc_html( $ing ); ?> گرون شد قیمت همه‌ی <?php echo esc_html( $what ); ?>ت با یه کلیک درست می‌شه.</p>
 		</div>
-		<a class="sp-btn sp-btn--coral sp-btn--sm sp-midcta__btn" href="<?php echo esc_url( sp_cta_calc_url( $type ) ); ?>">با قیمت خودم حساب کن</a>
+		<a class="sp-btn sp-btn--coral sp-btn--sm sp-midcta__btn" href="<?php echo esc_url( sp_cta_calc_url( $type, 'mid', $slug ) ); ?>">با قیمت خودم حساب کن</a>
 	</aside>
 	<?php
 	return (string) ob_get_clean();
@@ -425,11 +431,11 @@ function sp_midcta_html( $type = 'calculator' ) {
  * اگر جدولی نبود، بعد از دومین <h2>؛ اگر آن هم نبود، چیزی اضافه نمی‌شود
  * (مطلب کوتاه است و کادر پایانی کافی‌ست).
  */
-function sp_inject_midcta( $html, $type = 'calculator' ) {
+function sp_inject_midcta( $html, $type = 'calculator', $slug = '' ) {
 	if ( false !== strpos( $html, 'sp-midcta' ) ) {
 		return $html; // قبلاً دستی گذاشته شده
 	}
-	$box = sp_midcta_html( $type );
+	$box = sp_midcta_html( $type, $slug );
 
 	$pos = strpos( $html, '<div class="sp-ptable">' );
 	if ( false !== $pos ) {
@@ -467,7 +473,7 @@ function sp_post_cta( $post_id ) {
 			<li><?php echo sp_icon( 'warn', 18 ); // phpcs:ignore ?><span><b>هشدار ضرر.</b> هر دستوری که زیر قیمت تمام‌شده می‌فروشی، قرمز می‌شه.</span></li>
 		</ul>
 		<div class="sp-endcta__btns">
-			<a class="sp-btn sp-btn--coral" href="<?php echo esc_url( sp_cta_calc_url( $type ) ); ?>"><?php echo sp_icon( 'calc', 20 ); // phpcs:ignore ?>ماشین‌حساب رایگان</a>
+			<a class="sp-btn sp-btn--coral" href="<?php echo esc_url( sp_cta_calc_url( $type, 'end', get_post_field( 'post_name', $post_id ) ) ); ?>"><?php echo sp_icon( 'calc', 20 ); // phpcs:ignore ?>ماشین‌حساب رایگان</a>
 			<a class="sp-btn sp-btn--ghost" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">سودپز پرو چیه؟</a>
 		</div>
 		<p class="sp-endcta__note">رایگان، بدون ثبت‌نام، روی گوشی. سرور داخل ایران؛ موقع قطعی هم بازه.</p>

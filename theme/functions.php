@@ -135,6 +135,30 @@ add_filter( 'get_site_icon_url', function ( $url, $size ) {
 	return SP_URI . '/assets/img/logo/icon-512.png';
 }, 10, 2 );
 
+/**
+ * گوگل آنالیتیکس ۴.
+ * async است و هیچ‌جا منتظرش نمی‌مانیم؛ اگر googletagmanager باز نشد (قطعی اینترنت
+ * بین‌الملل) صفحه هیچ گیری نمی‌کند. بازدید مدیر شمرده نمی‌شود تا آمار مجله تمیز بماند.
+ */
+define( 'SP_GA4_ID', 'G-WVPL9D0JCT' );
+
+add_action( 'wp_head', function () {
+	if ( is_admin() || is_user_logged_in() && current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$id = SP_GA4_ID;
+	if ( ! $id ) {
+		return;
+	}
+	?>
+<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo rawurlencode( $id ); ?>"></script>
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());gtag('config',<?php echo wp_json_encode( $id ); ?>);
+</script>
+	<?php
+}, 1 );
+
 // توضیح، پیش‌نمایش اشتراک (OG) و داده‌ی ساختاریافته‌ی صفحه‌ی اول.
 add_action( 'wp_head', function () {
 	if ( ! is_front_page() || sp_seo_plugin_active() ) {
