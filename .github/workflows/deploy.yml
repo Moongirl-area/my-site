@@ -33,17 +33,44 @@ jobs:
           name: soodpaz-theme
           path: dist/soodpaz-theme.zip
 
-      - name: آپلود با FTPS
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          local-dir: ./theme/
-          server-dir: ./
-          timeout: 120000
+      - name: نصب lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      # چرا lftp و نه FTP-Deploy-Action:
+      # هاست Pure-FTPd است و «TLS session reuse» روی کانال داده اجباری شده.
+      # کتابخانه‌ی Node آن اکشن این را پیاده نکرده، برای همین کنترل وصل می‌شود
+      # ولی باز کردن کانال داده تایم‌اوت می‌خورد. lftp سشن TLS کنترل را روی
+      # کانال داده دوباره استفاده می‌کند و درست کار می‌کند.
+      - name: آپلود با FTPS (lftp)
+        env:
+          SERVER: ${{ secrets.FTP_SERVER }}
+          USERNAME: ${{ secrets.FTP_USERNAME }}
+          PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          run_mirror () {
+            lftp -c "
+              set cmd:fail-exit true;
+              set ftp:ssl-force true;
+              set ftp:ssl-protect-data $1;
+              set ssl:verify-certificate no;
+              set ftp:passive-mode true;
+              set net:timeout 20;
+              set net:max-retries 3;
+              set net:reconnect-interval-base 5;
+              set mirror:parallel-transfer-count 2;
+              open -u \"\$USERNAME\",\"\$PASSWORD\" \"\$SERVER\";
+              mirror --reverse --delete --verbose --no-perms --ignore-time \
+                     --exclude-glob .ftp-deploy-sync-state.json \
+                     ./theme/ ./;
+            "
+          }
+          # اول با کانال داده‌ی رمزشده؛ اگر هاست اجازه نداد، فقط ورود رمز می‌ماند
+          # و خود فایل‌ها بدون رمز می‌روند (محتوای پوسته عمومی است و در گیت‌هاب هم هست).
+          if ! run_mirror true; then
+            echo "::warning::کانال داده‌ی رمزشده جواب نداد؛ با ssl-protect-data=false دوباره تلاش می‌کنم"
+            run_mirror false
+          fi
 
       - name: باز کردن سایت تا مطالب جدید مجله وارد وردپرس شوند
         run: |
