@@ -12,6 +12,7 @@ while ( have_posts() ) :
 	$sp_html    = apply_filters( 'the_content', get_the_content() );
 	$sp_toc     = array();
 	$sp_html    = sp_toc_prepare( $sp_html, $sp_toc );
+	$sp_html    = sp_inject_midcta( $sp_html, (string) get_post_meta( $sp_id, '_sp_cta', true ) );
 	$sp_updated = get_the_modified_date( 'U' ) - get_the_date( 'U' ) > DAY_IN_SECONDS;
 	$sp_url     = get_permalink();
 	$sp_thumb   = get_post_thumbnail_id();

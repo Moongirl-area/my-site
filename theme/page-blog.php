@@ -51,7 +51,12 @@ wp_reset_postdata();
 			<p class="sp-sub">از فرمول قیمت تا حرف زدن با مشتری؛ از هر جا که گیر داری شروع کن.</p>
 		</div>
 		<div class="sp-dir__grid">
-			<?php foreach ( $sp_cats as $slug => $c ) : ?>
+			<?php
+			foreach ( $sp_cats as $slug => $c ) :
+				if ( ! sp_cat_count( $slug ) ) {
+					continue; // سرفصل بی‌مطلب نشان داده نمی‌شود تا صفحه‌ی نازک نسازیم
+				}
+				?>
 				<a class="sp-dir__tile" href="<?php echo esc_url( sp_blog_url( $slug ) ); ?>" style="--c:<?php echo esc_attr( $c['color'] ); ?>">
 					<span class="sp-dir__ico"><?php echo sp_icon( $c['icon'], 26 ); ?></span>
 					<span class="sp-dir__name"><?php echo esc_html( $c['name'] ); ?></span>

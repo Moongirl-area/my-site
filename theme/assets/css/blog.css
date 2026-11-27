@@ -298,3 +298,70 @@ a.sp-catchip:hover { background: var(--c); color: #fff; }
 }
 .sp-post__body ol.sp-steps { list-style: none; }
 .sp-ptable table { min-width: 520px; }
+
+/* ---------- معرفی سودپز داخل مطلب ---------- */
+
+/* کادر کوچک وسط متن، بعد از اولین جدول هزینه */
+.sp-midcta {
+	--mc: var(--coral);
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 0 16px;
+	margin: 2em 0;
+	padding: 18px 22px;
+	border: 1px solid var(--line);
+	border-inline-start: 4px solid var(--mc);
+	border-radius: 20px;
+	background: #fff;
+	box-shadow: 0 10px 26px rgba(35, 35, 38, .05);
+}
+.sp-midcta--food { --mc: var(--food); }
+.sp-midcta__ico {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--mc) 12%, #fff);
+	color: var(--mc);
+	flex: none;
+}
+.sp-midcta__t { display: block; font-size: 16.5px; line-height: 1.7; margin-bottom: 4px; }
+.sp-midcta__body p { margin: 0; font-size: 15px; line-height: 1.85; color: var(--muted); }
+.sp-midcta__btn { flex: none; white-space: nowrap; }
+
+@media (max-width: 760px) {
+	.sp-midcta { grid-template-columns: auto 1fr; gap: 12px 14px; padding: 16px 18px; }
+	.sp-midcta__btn { grid-column: 1 / -1; justify-content: center; }
+}
+
+/* کادر پایان مطلب: سودپز چیه */
+.sp-endcta {
+	--ec: var(--coral);
+	margin: 48px 0 0;
+	padding: 28px;
+	border-radius: 24px;
+	background: var(--ink);
+	color: #fff;
+}
+.sp-endcta--food { --ec: #39C0BC; }
+.sp-endcta__top { display: flex; align-items: flex-start; gap: 18px; }
+.sp-endcta__soodi { width: 92px; height: 92px; flex: none; }
+.sp-endcta h3 { margin: 0 0 6px; font-size: 22px; color: #fff; }
+.sp-endcta__top p { margin: 0; color: #C9C5BE; font-size: 16px; line-height: 1.9; }
+.sp-endcta__list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
+.sp-endcta__list li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; font-size: 15.5px; line-height: 1.8; color: #C9C5BE; }
+.sp-endcta__list li > .sp-ico { color: var(--ec); margin-top: 5px; }
+.sp-endcta__list b { color: #fff; font-weight: 700; }
+.sp-endcta__btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.sp-endcta .sp-btn--ghost { border-color: rgba(255, 255, 255, .3); color: #fff; background: transparent; }
+.sp-endcta .sp-btn--ghost:hover { border-color: #fff; background: rgba(255, 255, 255, .08); }
+.sp-endcta__note { margin: 14px 0 0; font-size: 13.5px; color: #918D86; }
+
+@media (max-width: 620px) {
+	.sp-endcta { padding: 22px 20px; }
+	.sp-endcta__top { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+	.sp-endcta__soodi { width: 76px; height: 76px; }
+	.sp-endcta__btns .sp-btn { flex: 1 1 100%; justify-content: center; }
+}

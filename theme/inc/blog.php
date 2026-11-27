@@ -56,6 +56,27 @@ function sp_blog_cats() {
 			'color' => '#1E8E5A',
 			'icon'  => 'users',
 		),
+		'seasonal'       => array(
+			'name'  => 'مناسبت‌ها و فصل‌ها',
+			'short' => 'مناسبت‌ها',
+			'desc'  => 'یلدا، شب عید، رمضان، تولد و مهمونی: سفارش زیاد می‌شه، قیمت‌ها هم همین‌طور.',
+			'color' => '#C0392B',
+			'icon'  => 'spark',
+		),
+		'packaging'      => array(
+			'name'  => 'بسته‌بندی و ارسال',
+			'short' => 'بسته‌بندی',
+			'desc'  => 'جعبه، ظرف یکبارمصرف، پیک و کرایه؛ هزینه‌هایی که همه یادشون می‌ره حساب کنن.',
+			'color' => '#B07B2E',
+			'icon'  => 'box',
+		),
+		'catering'       => array(
+			'name'  => 'سفارش بزرگ و کیترینگ',
+			'short' => 'سفارش بزرگ',
+			'desc'  => 'نذری، مهمونی، دیس و سینی، منوی اداره: وقتی به‌جای ۱۰ پرس، ۱۰۰ پرس می‌پزی.',
+			'color' => '#4A6FA5',
+			'icon'  => 'bowl',
+		),
 	);
 }
 
@@ -368,22 +389,90 @@ function sp_cat_count( $slug ) {
 	return $t ? (int) $t->count : 0;
 }
 
-/** کادر دعوت مناسب هر مطلب: کیک ← ماشین‌حساب، غذا ← بنیان‌گذار. */
+/** آدرس ماشین‌حساب مناسب نوع مطلب (غذا یا شیرینی). */
+function sp_cta_calc_url( $type ) {
+	return 'food' === $type
+		? add_query_arg( 'k', 'food', sp_url( 'calculator' ) )
+		: sp_url( 'calculator' );
+}
+
+/**
+ * کادر کوچک وسط مطلب. بعد از اولین جدول هزینه تزریق می‌شود (sp_inject_midcta).
+ * حرفش یکیه: این عدد مال قیمت‌های ماست؛ با قیمت خودت دوباره حساب کن.
+ */
+function sp_midcta_html( $type = 'calculator' ) {
+	$food = 'food' === $type;
+	$what = $food ? 'غذاها' : 'کیک‌ها';
+	$unit = $food ? 'هر پرس' : 'هر کیلو';
+	$ing  = $food ? 'گوشت و برنج' : 'کره و خامه';
+
+	ob_start();
+	?>
+	<aside class="sp-midcta<?php echo $food ? ' sp-midcta--food' : ''; ?>">
+		<span class="sp-midcta__ico"><?php echo sp_icon( 'calc', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+		<div class="sp-midcta__body">
+			<b class="sp-midcta__t">این عدد با قیمت‌های مرجع این هفته حساب شده. تو ارزون‌تر یا گرون‌تر خریدی؟</b>
+			<p>سودپز همین حساب رو با قیمت‌های خودِ تو می‌زنه: دستور رو یه بار وارد می‌کنی، <?php echo esc_html( $unit ); ?> رو می‌گه، و هر وقت <?php echo esc_html( $ing ); ?> گرون شد قیمت همه‌ی <?php echo esc_html( $what ); ?>ت با یه کلیک درست می‌شه.</p>
+		</div>
+		<a class="sp-btn sp-btn--coral sp-btn--sm sp-midcta__btn" href="<?php echo esc_url( sp_cta_calc_url( $type ) ); ?>">با قیمت خودم حساب کن</a>
+	</aside>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * کادر کوچک را بعد از اولین جدول هزینه در متن می‌گذارد.
+ * اگر جدولی نبود، بعد از دومین <h2>؛ اگر آن هم نبود، چیزی اضافه نمی‌شود
+ * (مطلب کوتاه است و کادر پایانی کافی‌ست).
+ */
+function sp_inject_midcta( $html, $type = 'calculator' ) {
+	if ( false !== strpos( $html, 'sp-midcta' ) ) {
+		return $html; // قبلاً دستی گذاشته شده
+	}
+	$box = sp_midcta_html( $type );
+
+	$pos = strpos( $html, '<div class="sp-ptable">' );
+	if ( false !== $pos ) {
+		$end = strpos( $html, '</table></div>', $pos );
+		if ( false !== $end ) {
+			$end += strlen( '</table></div>' );
+			return substr( $html, 0, $end ) . $box . substr( $html, $end );
+		}
+	}
+
+	if ( preg_match_all( '/<\/h2>/i', $html, $m, PREG_OFFSET_CAPTURE ) && count( $m[0] ) >= 2 ) {
+		$end = $m[0][1][1] + strlen( $m[0][1][0] );
+		return substr( $html, 0, $end ) . $box . substr( $html, $end );
+	}
+
+	return $html;
+}
+
+/** کادر پایان مطلب: می‌گوید سودپز چیه و به چه دردی می‌خوره. */
 function sp_post_cta( $post_id ) {
 	$type = get_post_meta( $post_id, '_sp_cta', true );
-	if ( 'food' === $type ) {
-		?>
-		<div class="sp-cta-box sp-cta-box--food">
+	$food = 'food' === $type;
+	?>
+	<aside class="sp-endcta<?php echo $food ? ' sp-endcta--food' : ''; ?>">
+		<div class="sp-endcta__top">
+			<img class="sp-endcta__soodi" src="<?php echo esc_url( sp_soodi_url( 'hero' ) ); ?>" alt="سودی، شخصیت سودپز" width="92" height="92" loading="lazy" decoding="async">
 			<div>
-				<h3>هر پرس غذات واقعاً چند تموم می‌شه؟</h3>
-				<p>با قیمت مواد این هفته. رایگان، بدون ثبت‌نام.</p>
+				<h3>سودپز چیه؟</h3>
+				<p>یه ابزار فارسیه برای آشپز و قناد خانگی: می‌گه <?php echo $food ? 'هر پرس غذات' : 'هر کیک و شیرینیت'; ?> واقعاً چند تموم می‌شه و چند باید بفروشی که ضرر نکنی. حساب دستمزد خودت، گاز<?php echo $food ? ' اجاق و ظرف' : ' فر و جعبه'; ?> هم توش هست.</p>
 			</div>
-			<a class="sp-btn sp-btn--coral" href="<?php echo esc_url( add_query_arg( 'k', 'food', sp_url( 'calculator' ) ) ); ?>"><?php echo sp_icon( 'calc', 20 ); ?>ماشین‌حساب غذا</a>
 		</div>
-		<?php
-		return;
-	}
-	sp_cta_box();
+		<ul class="sp-endcta__list">
+			<li><?php echo sp_icon( 'refresh', 18 ); // phpcs:ignore ?><span><b>یه عدد عوض کن، همه‌ی قیمت‌ها درست شن.</b> <?php echo $food ? 'گوشت گرون شد؟' : 'خامه گرون شد؟'; ?> قیمت همه‌ی دستورهات با یه کلیک به‌روز می‌شه.</span></li>
+			<li><?php echo sp_icon( 'tag', 18 ); // phpcs:ignore ?><span><b>قیمت مواد رو ما به‌روز می‌کنیم.</b> هر هفته، از بازار و فروشگاه‌های آنلاین.</span></li>
+			<li><?php echo sp_icon( 'warn', 18 ); // phpcs:ignore ?><span><b>هشدار ضرر.</b> هر دستوری که زیر قیمت تمام‌شده می‌فروشی، قرمز می‌شه.</span></li>
+		</ul>
+		<div class="sp-endcta__btns">
+			<a class="sp-btn sp-btn--coral" href="<?php echo esc_url( sp_cta_calc_url( $type ) ); ?>"><?php echo sp_icon( 'calc', 20 ); // phpcs:ignore ?>ماشین‌حساب رایگان</a>
+			<a class="sp-btn sp-btn--ghost" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">سودپز پرو چیه؟</a>
+		</div>
+		<p class="sp-endcta__note">رایگان، بدون ثبت‌نام، روی گوشی. سرور داخل ایران؛ موقع قطعی هم بازه.</p>
+	</aside>
+	<?php
 }
 
 /* ---------- استایل و اسکریپت مجله ---------- */
