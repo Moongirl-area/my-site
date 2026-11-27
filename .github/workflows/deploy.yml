@@ -45,11 +45,13 @@ jobs:
         env:
           SERVER: ${{ secrets.FTP_SERVER }}
           USERNAME: ${{ secrets.FTP_USERNAME }}
-          PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           set -euo pipefail
+          # رمز از متغیر محیطی خوانده می‌شود (--env-password) تا نه در دستور بیاید
+          # و نه کاراکتر خاصش نقل‌قول‌ها را به‌هم بریزد.
           run_mirror () {
-            lftp -c "
+            lftp --env-password -u "$USERNAME" "$SERVER" -e "
               set cmd:fail-exit true;
               set ftp:ssl-force true;
               set ftp:ssl-protect-data $1;
@@ -59,10 +61,10 @@ jobs:
               set net:max-retries 3;
               set net:reconnect-interval-base 5;
               set mirror:parallel-transfer-count 2;
-              open -u \"\$USERNAME\",\"\$PASSWORD\" \"\$SERVER\";
               mirror --reverse --delete --verbose --no-perms --ignore-time \
                      --exclude-glob .ftp-deploy-sync-state.json \
                      ./theme/ ./;
+              bye;
             "
           }
           # اول با کانال داده‌ی رمزشده؛ اگر هاست اجازه نداد، فقط ورود رمز می‌ماند
