@@ -24,6 +24,7 @@ require_once SP_DIR . '/inc/content.php';
 require_once SP_DIR . '/inc/blog.php';
 require_once SP_DIR . '/inc/blog-import.php';
 require_once SP_DIR . '/inc/blog-seo.php';
+require_once get_template_directory() . '/inc/admin-overview.php';
 
 /* ---------- راه‌اندازی پوسته ---------- */
 add_action( 'after_setup_theme', function () {
