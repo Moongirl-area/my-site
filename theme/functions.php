@@ -11,6 +11,29 @@ define( 'SP_VERSION', '0.4.0' );
 define( 'SP_DIR', get_template_directory() );
 define( 'SP_URI', get_template_directory_uri() );
 
+/* ---------- خطاهای PHP پایین صفحه ---------- */
+/**
+ * روی این هاست هم zlib.output_compression روشن است و هم display_errors؛
+ * نتیجه‌اش Notice های «ob_end_flush(): Failed to send buffer of zlib output compression»
+ * بود که پایین هر صفحه به بازدیدکننده نشان داده می‌شد.
+ *
+ * ۱) نمایش خطا در صفحه خاموش می‌شود (خطاها همچنان در لاگ هاست ثبت می‌شوند و
+ *    با WP_DEBUG در wp-config دوباره دیده می‌شوند).
+ * ۲) هندلر پیش‌فرض وردپرس برای بستن بافرهای خروجی با نسخه‌ی بی‌صدا عوض می‌شود،
+ *    چون با فشرده‌سازی zlib همیشه این Notice را می‌دهد.
+ */
+if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+	@ini_set( 'display_errors', '0' );
+}
+
+remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
+add_action( 'shutdown', function () {
+	$levels = ob_get_level();
+	for ( $i = 0; $i < $levels; $i++ ) {
+		@ob_end_flush();
+	}
+}, 1 );
+
 require_once SP_DIR . '/inc/helpers.php';
 require_once SP_DIR . '/inc/recipe-data.php';
 require_once SP_DIR . '/inc/prices.php';
