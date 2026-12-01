@@ -125,7 +125,10 @@ blog-tools/build_index.py       چک‌لیست سئو + ساخت index.json
 ### ۶. عکس با جمنای (کروم مهسا) — اول اجرا، قبل از نوشتن
 ۴ عکس: ۲ تا برای مطالب فردا، ۲ تا برای پس‌فردا (اگر در `blog-plan/image-queue/` نیستند). برای مطلبی که عکسش در صف هست، عکس جدید نساز؛ از صف بردار و بعد از استفاده از صف پاکش کن. عکس‌های پس‌فردا را بعد از stage کردن، با نام `{نامک}.jpg` در `blog-plan/image-queue/` کپی و commit کن.
 
-1. `https://gemini.google.com/app` (چت جدید برای هر عکس). پرامپت = سبک ثابت + موضوع:
+0. **حساب درست:** جمنای را با `https://gemini.google.com/u/1/app` باز کن — حساب `s.mahsa.arefzadeh@gmail.com` (در منوی حساب با نام «mahsa arefzadeh»، نوع Work • Pro).
+   آدرس `/app` بدون `/u/1/` روی حساب `mahsa2478@gmail.com` باز می‌شود که حساب درستی برای عکس‌های مجله نیست. اگر `/u/1/` حساب دیگری بود، از منوی حساب پایین‌چپ روی `mahsa arefzadeh` بزن.
+   **پوشه‌ی دانلود:** اگر `C:\Users\mahsa\Downloads` به نشست وصل نبود، با `device_request_folder_access` درخواست بده. این دیالوگ فقط وقتی باز می‌شود که پنجره‌ی اپ دسکتاپ کلاد روی سیستم باز باشد؛ اگر رد شد، از صف عکس استفاده کن و در لاگ بنویس.
+1. چت جدید برای هر عکس. پرامپت = سبک ثابت + موضوع:
    > Generate an image: Realistic editorial food photograph for a Persian home-cooking business blog. {SUBJECT}. Natural soft daylight from a window, 45-degree camera angle. Honest homemade look, slightly imperfect, not glossy or artificial. Palette: cocoa brown, saffron orange, cream, warm wood, soft coral accents. Wide 16:9 composition. No readable text, no logos, no brand names, no human faces.
 2. وقتی عکس آمد: صفحه را پایین بکش، ماوس را روی عکس ببر، دکمه‌ی «Download full size image» را پیدا کن و کلیک کن. (ابزار `find` روی gemini.google.com اجازه ندارد؛ با کلیک مختصاتی روی دکمه‌ی بالا-راست عکس کار می‌کند.)
 3. `device_list_dir` روی `C:\Users\mahsa\Downloads` ← جدیدترین `Gemini_Generated_Image_*.jpg` ← `device_stage_files`.
