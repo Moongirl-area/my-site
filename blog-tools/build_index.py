@@ -13,7 +13,8 @@
 import json, os, re, sys, glob
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'theme', 'content', 'blog')
-CATS = {'cake-pricing', 'home-food', 'cost-breakdown', 'ingredients', 'home-business'}
+CATS = {'cake-pricing', 'home-food', 'cost-breakdown', 'ingredients', 'home-business',
+        'seasonal', 'packaging', 'catering'}
 BANNED = ['بهینه‌سازی', 'بهینه سازی', 'پلتفرم', 'راهکار جامع', 'هوشمند']
 
 
