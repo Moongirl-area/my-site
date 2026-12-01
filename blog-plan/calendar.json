@@ -123,15 +123,16 @@
   {
    "n": 9,
    "day": 5,
-   "date": "2026-11-28",
-   "publish_at": "2026-11-28T10:00:00+03:30",
+   "date": "2026-12-01",
+   "publish_at": "2026-12-01T18:30:00+03:30",
    "category": "cost-breakdown",
    "slug": "cheesecake-cost",
    "focus_keyword": "قیمت چیزکیک خانگی",
    "working_title": "چیزکیک خانگی کیلویی چند تموم می‌شه؟",
    "pillar": false,
    "intent": "قیمت تمام‌شده",
-   "status": "planned"
+   "status": "published",
+   "note": "نوشته و منتشر شد (آپلود از مسیر کروم)."
   },
   {
    "n": 12,
@@ -155,9 +156,10 @@
    "intent": "مناسبتی، از نگاه فروشنده",
    "n": 61,
    "pillar": false,
-   "status": "planned",
-   "date": "2026-11-29",
-   "publish_at": "2026-11-29T10:00:00+03:30"
+   "status": "published",
+   "date": "2026-12-01",
+   "publish_at": "2026-12-01T10:00:00+03:30",
+   "note": "نوشته و منتشر شد (آپلود از مسیر کروم)."
   },
   {
    "n": 10,
