@@ -184,6 +184,9 @@ function sp_src_mayadin() {
 	foreach ( sp_src_mayadin_map() as $key => $m ) {
 		list( $id, $pat ) = $m;
 		$div              = isset( $m[2] ) ? (float) $m[2] : 1;
+		if ( $div <= 0 ) {
+			$div = 1; // جلوگیری از DivisionByZeroError که در PHP 8 خطای کشنده است
+		}
 		$bad              = isset( $m[3] ) ? $m[3] : '';
 		if ( ! isset( $cache[ $id ] ) ) {
 			$cache[ $id ] = sp_src_mayadin_cat( $id );

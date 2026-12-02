@@ -33,6 +33,22 @@ if ( ! defined( 'SP_SHOW_ERRORS' ) || ! SP_SHOW_ERRORS ) {
 	@ini_set( 'log_errors', '1' );
 }
 
+/**
+ * کلید اشکال‌زدایی: اگر مدیر سایت ‎?sp_errors=1‎ را به انتهای آدرس اضافه کند،
+ * خطاهای PHP همان یک درخواست روی صفحه نشان داده می‌شوند. برای بقیه هیچ اثری ندارد.
+ * (روی template_redirect اجرا می‌شود تا خطاهای داخل قالب‌های صفحه را هم بگیرد.)
+ */
+function sp_maybe_show_errors() {
+	if ( ! isset( $_GET['sp_errors'] ) || ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	@ini_set( 'display_errors', '1' );
+	@ini_set( 'display_startup_errors', '1' );
+	error_reporting( E_ALL );
+}
+add_action( 'template_redirect', 'sp_maybe_show_errors', 0 );
+add_action( 'admin_init', 'sp_maybe_show_errors', 0 );
+
 remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
 add_action( 'shutdown', function () {
 	$levels = ob_get_level();
