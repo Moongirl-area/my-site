@@ -17,13 +17,20 @@ define( 'SP_URI', get_template_directory_uri() );
  * نتیجه‌اش Notice های «ob_end_flush(): Failed to send buffer of zlib output compression»
  * بود که پایین هر صفحه به بازدیدکننده نشان داده می‌شد.
  *
- * ۱) نمایش خطا در صفحه خاموش می‌شود (خطاها همچنان در لاگ هاست ثبت می‌شوند و
- *    با WP_DEBUG در wp-config دوباره دیده می‌شوند).
+ * ۱) نمایش خطا در صفحه خاموش می‌شود (خطاها همچنان در لاگ هاست ثبت می‌شوند).
  * ۲) هندلر پیش‌فرض وردپرس برای بستن بافرهای خروجی با نسخه‌ی بی‌صدا عوض می‌شود،
  *    چون با فشرده‌سازی zlib همیشه این Notice را می‌دهد.
+ *
+ * توجه: در wp-config.php این سایت WP_DEBUG و WP_DEBUG_DISPLAY روشن‌اند، برای همین
+ * شرطِ قبلی («اگر WP_DEBUG خاموش بود خطاها را پنهان کن») عملاً هیچ‌وقت اجرا نمی‌شد و
+ * Notice/Deprecated ها بالای صفحه‌های پیشخوان و پایین صفحه‌های سایت دیده می‌شدند.
+ * حالا نمایش خطا همیشه خاموش است؛ اگر خواستی موقتاً روی صفحه ببینی، در wp-config.php
+ * این خط را اضافه کن:  define( 'SP_SHOW_ERRORS', true );
  */
-if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+if ( ! defined( 'SP_SHOW_ERRORS' ) || ! SP_SHOW_ERRORS ) {
 	@ini_set( 'display_errors', '0' );
+	@ini_set( 'display_startup_errors', '0' );
+	@ini_set( 'log_errors', '1' );
 }
 
 remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
@@ -48,6 +55,7 @@ require_once SP_DIR . '/inc/blog.php';
 require_once SP_DIR . '/inc/blog-import.php';
 require_once SP_DIR . '/inc/blog-seo.php';
 require_once get_template_directory() . '/inc/admin-overview.php';
+require_once SP_DIR . '/inc/admin-updates.php';
 
 /* ---------- راه‌اندازی پوسته ---------- */
 add_action( 'after_setup_theme', function () {
