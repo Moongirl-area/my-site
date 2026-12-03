@@ -1,5 +1,5 @@
 {
- "version": "e51ca90a32b249aaaa1423eae5889edd",
+ "version": "d7ce987fed6dfbe79b749df0ec8a2612",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -11,6 +11,8 @@
   "home-business/home-cooking-business-license",
   "seasonal/yalda-order-pricing",
   "cost-breakdown/cheesecake-cost",
-  "cost-breakdown/gheymeh-cost-per-serving"
+  "cost-breakdown/gheymeh-cost-per-serving",
+  "packaging/home-food-packaging-cost",
+  "cake-pricing/oven-gas-cost-per-cake"
  ]
 }
