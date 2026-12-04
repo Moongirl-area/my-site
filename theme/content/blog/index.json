@@ -1,5 +1,5 @@
 {
- "version": "d7ce987fed6dfbe79b749df0ec8a2612",
+ "version": "6f91bcbaaa2771d43855bd324d479fe7",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -13,6 +13,8 @@
   "cost-breakdown/cheesecake-cost",
   "cost-breakdown/gheymeh-cost-per-serving",
   "packaging/home-food-packaging-cost",
-  "cake-pricing/oven-gas-cost-per-cake"
+  "cake-pricing/oven-gas-cost-per-cake",
+  "seasonal/yalda-dinner-catering-cost",
+  "cost-breakdown/zereshk-polo-chicken-cost"
  ]
 }
