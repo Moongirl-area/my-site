@@ -1,5 +1,5 @@
 {
- "version": "6f91bcbaaa2771d43855bd324d479fe7",
+ "version": "6cd9a6fcbce54195271cdf4e62f73ee6",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -15,6 +15,8 @@
   "packaging/home-food-packaging-cost",
   "cake-pricing/oven-gas-cost-per-cake",
   "seasonal/yalda-dinner-catering-cost",
-  "cost-breakdown/zereshk-polo-chicken-cost"
+  "cost-breakdown/zereshk-polo-chicken-cost",
+  "cake-pricing/birthday-cream-cake-price",
+  "cost-breakdown/tiramisu-cost"
  ]
 }
