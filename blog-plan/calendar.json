@@ -237,7 +237,7 @@
       "working_title": "کیک تولد خامه‌ای خانگی رو کیلویی چند بفروشم؟",
       "pillar": false,
       "intent": "قیمت‌گذاری",
-      "status": "planned"
+      "status": "published"
     },
     {
       "n": 21,
@@ -250,7 +250,7 @@
       "working_title": "تیرامیسوی خانگی چند تموم می‌شه؟",
       "pillar": false,
       "intent": "قیمت تمام‌شده",
-      "status": "planned"
+      "status": "published"
     },
     {
       "category": "catering",
