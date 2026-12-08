@@ -1,5 +1,5 @@
 {
- "version": "ad868f8a5e35bc96ae8bd34af6b5b8fc",
+ "version": "9323a897ee94e2f1e5f8587ad8263028",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -19,6 +19,8 @@
   "cake-pricing/birthday-cream-cake-price",
   "cost-breakdown/tiramisu-cost",
   "catering/nazri-100-serving-cost",
-  "cost-breakdown/kotlet-cost"
+  "cost-breakdown/kotlet-cost",
+  "cake-pricing/cupcake-price-per-piece",
+  "home-food/meat-cost-per-serving"
  ]
 }
