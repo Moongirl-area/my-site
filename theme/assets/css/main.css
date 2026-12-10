@@ -1652,3 +1652,40 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-guide-final__inner .sp-btn { width: 100%; }
 	.sp-guide-final { padding-bottom: 58px; }
 }
+
+
+/* بهینه‌سازی هدر در تبلت: CTA نباید از کادر بیرون بزند. */
+@media (min-width: 681px) and (max-width: 860px) {
+	.sp-header { padding: 8px 0 4px; }
+	.sp-header__inner {
+		width: calc(100% - 24px);
+		flex-wrap: wrap;
+		gap: 8px 12px;
+		min-height: 0;
+		border-radius: 24px;
+		padding: 8px 12px;
+	}
+	.sp-header.is-scrolled .sp-header__inner { min-height: 0; }
+	.sp-brand { flex: 0 0 auto; }
+	.sp-nav {
+		order: 3;
+		flex: 1 0 100%;
+		width: 100%;
+		min-width: 0;
+		margin: 0;
+		overflow-x: auto;
+		overscroll-behavior-inline: contain;
+		scrollbar-width: none;
+		justify-content: flex-start;
+	}
+	.sp-nav::-webkit-scrollbar { display: none; }
+	.sp-nav a { flex: 0 0 auto; padding: 8px 12px; }
+	.sp-header .sp-btn--sm {
+		flex: 0 0 auto;
+		margin-inline-start: auto;
+		white-space: nowrap;
+		padding: 9px 14px;
+		font-size: 13px;
+	}
+	.sp-hacc { flex: 0 0 auto; }
+}
