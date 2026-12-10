@@ -1467,3 +1467,18 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-authx .sp-payf input[type=password] { padding: 12px 14px; border: 1px solid #E4DDD2; border-radius: 12px; background: #FCFAF7; font-family: inherit; font-size: 15px; }
 .sp-authx .sp-payf input:focus { border-color: var(--coral); outline: 3px solid rgba(232, 103, 60, .15); }
 .sp-authx .sp-payf { margin-top: 18px; }
+
+
+/* پیشنهاد ماده به کتابخانه‌ی عمومی */
+.sp-ing-suggest-toggle { margin-top: 10px; }
+.sp-ing-suggest { display: grid; gap: 12px; margin-top: 12px; padding: 16px; border: 1px solid #E8DED2; border-radius: 16px; background: #FCFAF7; }
+.sp-ing-suggest[hidden] { display: none !important; }
+.sp-ing-suggest__intro { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.9; }
+.sp-ing-suggest .sp-field { min-width: 0; }
+.sp-ing-suggest input, .sp-ing-suggest select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #E4DDD2; border-radius: 11px; background: #fff; color: var(--ink); font: inherit; }
+.sp-ing-suggest input:focus, .sp-ing-suggest select:focus { border-color: var(--coral); outline: 3px solid rgba(232, 103, 60, .13); }
+.sp-ing-suggest__actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sp-ing-suggest__message { min-height: 0; margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.8; }
+.sp-ing-suggest__message:empty { display: none; }
+.sp-ing-suggest__message a { color: var(--coral); font-weight: 800; }
+.sp-ing-suggest button:disabled { opacity: .6; cursor: wait; }

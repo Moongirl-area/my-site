@@ -18,6 +18,8 @@ jobs:
 
       - name: بررسی خطای PHP
         run: find theme -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: بررسی نحو JavaScript
+        run: find theme/assets/js -name "*.js" -print0 | xargs -0 -n1 node --check
 
       - name: نوشتن شناسه‌ی آپلود (برای پاک شدن خودکار کش)
         run: echo "${{ github.sha }}" > theme/deploy.txt

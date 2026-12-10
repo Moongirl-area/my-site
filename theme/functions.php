@@ -59,9 +59,11 @@ add_action( 'shutdown', function () {
 
 require_once SP_DIR . '/inc/helpers.php';
 require_once SP_DIR . '/inc/recipe-data.php';
+require_once SP_DIR . '/inc/community-ingredients.php';
 require_once SP_DIR . '/inc/prices.php';
 require_once SP_DIR . '/inc/price-fetch.php';
 require_once SP_DIR . '/inc/account.php';
+require_once SP_DIR . '/inc/user-analytics.php';
 require_once SP_DIR . '/inc/dashboard.php';
 require_once SP_DIR . '/inc/payments.php';
 require_once SP_DIR . '/inc/leads.php';
@@ -72,6 +74,44 @@ require_once SP_DIR . '/inc/blog-import.php';
 require_once SP_DIR . '/inc/blog-seo.php';
 require_once get_template_directory() . '/inc/admin-overview.php';
 require_once SP_DIR . '/inc/admin-updates.php';
+
+/** ثبت بازدید و زمان حضور فعال اعضا؛ مدیران از شمارش کنار گذاشته می‌شوند. */
+add_action( 'wp_enqueue_scripts', function () {
+	if ( ! is_user_logged_in() || current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$path = SP_DIR . '/assets/js/user-analytics.js';
+	wp_enqueue_script( 'sp-user-analytics', SP_URI . '/assets/js/user-analytics.js', array(), file_exists( $path ) ? filemtime( $path ) : SP_VERSION, true );
+	wp_localize_script( 'sp-user-analytics', 'SP_UA', array(
+		'endpoint' => esc_url_raw( rest_url( 'soodpaz/v1/analytics' ) ),
+		'nonce'    => wp_create_nonce( 'wp_rest' ),
+		'page'     => is_page() ? get_post_field( 'post_name', get_queried_object_id() ) : ( is_singular() ? get_post_type() : 'other' ),
+	) );
+}, 30 );
+
+/** سازگاری با لینک‌های کوتاه قدیمی پنل؛ آدرس استاندارد وردپرس admin.php?page=... است. */
+add_action( 'template_redirect', function () {
+	if ( is_admin() || empty( $_SERVER['REQUEST_URI'] ) ) {
+		return;
+	}
+	$request_path = untrailingslashit( (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ) );
+	$admin_path   = trailingslashit( (string) wp_parse_url( admin_url(), PHP_URL_PATH ) );
+	$aliases      = array(
+		untrailingslashit( $admin_path . 'sp-community-ingredients' ) => admin_url( 'admin.php?page=sp-community-ingredients' ),
+		untrailingslashit( $admin_path . 'soodpaz-usage' )             => admin_url( 'admin.php?page=soodpaz-usage' ),
+	);
+	if ( ! isset( $aliases[ $request_path ] ) ) {
+		return;
+	}
+	if ( ! is_user_logged_in() ) {
+		auth_redirect();
+	}
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'دسترسی غیرمجاز.', 'دسترسی غیرمجاز', array( 'response' => 403 ) );
+	}
+	wp_safe_redirect( $aliases[ $request_path ], 302 );
+	exit;
+}, 0 );
 
 /* ---------- راه‌اندازی پوسته ---------- */
 add_action( 'after_setup_theme', function () {
