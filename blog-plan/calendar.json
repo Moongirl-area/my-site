@@ -341,7 +341,8 @@
       "working_title": "کیک هویج و گردو کیلویی چند تموم می‌شه؟",
       "pillar": false,
       "intent": "قیمت تمام‌شده",
-      "status": "planned"
+      "status": "published",
+      "publish_note": "فایل‌ها در main ثبت شدند؛ کنترل build_index و PHP و GitHub Actions deploy موفق بود و درخواست import وردپرس اجرا شد. تاریخ انتشار طبق publish_at آینده است."
     },
     {
       "n": 14,
@@ -354,7 +355,8 @@
       "working_title": "ناهار اداری خانگی: قیمت‌گذاری سفارش‌های روزانه",
       "pillar": false,
       "intent": "قیمت‌گذاری",
-      "status": "planned"
+      "status": "published",
+      "publish_note": "فایل‌ها در main ثبت شدند؛ کنترل build_index و PHP و GitHub Actions deploy موفق بود و درخواست import وردپرس اجرا شد. تاریخ انتشار طبق publish_at آینده است."
     },
     {
       "n": 19,
