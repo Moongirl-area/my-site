@@ -34,6 +34,7 @@
 						<a href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>">ماشین‌حساب رایگان</a>
 						<a href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">قیمت‌ها</a>
 						<a href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">عضو بنیان‌گذار</a>
+						<a href="<?php echo esc_url( sp_url( 'guide' ) ); ?>">راهنمای استفاده</a>
 						<a href="<?php echo esc_url( sp_url( 'faq' ) ); ?>">سؤال‌های رایج</a>
 					</nav>
 				</div>
