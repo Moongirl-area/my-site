@@ -352,6 +352,7 @@
 		if (!canCreate()) { proGate('توی پلن رایگان یه دستور ذخیره‌شده داری. برای دستورهای بیشتر، پرو بگیر.'); return; }
 		if (!R.from) delete store.draft[R.kitchen];
 		R.id = uid('r'); R.from = R.from || null; R.updated = Date.now();
+		if (window.SP_UA_EVENT) window.SP_UA_EVENT('recipe_saved', { object_key: R.id, object_name: R.name, details: { kitchen: R.kitchen, ingredients_count: R.items.length } });
 		if (isFree()) ME.freeId = R.id;
 		store.recipes[R.id] = clone(R); store.last[R.kitchen] = currentRef();
 		dirty = false; persist(); renderHead(); renderPicker(); status('ذخیره شد ✓');
@@ -373,6 +374,7 @@
 			return;
 		}
 		clearTimeout(delArmed); delArmed = 0; b.classList.remove('is-armed'); b.innerHTML = icon('trash');
+		if (window.SP_UA_EVENT) window.SP_UA_EVENT('recipe_deleted', { object_key: R.id, object_name: R.name });
 		delete store.recipes[R.id]; store.last[R.kitchen] = ''; persist();
 		open('lib:'); status('حذف شد');
 	});
@@ -503,7 +505,8 @@
 	});
 	ilist.addEventListener('change', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target;
-		if (t.classList.contains('sp-irow__u')) { c.it.u = t.value; updateRow(c.row, c.it); }
+		if (t.classList.contains('sp-irow__q')) { if (c.it.q !== '' && num(c.it.q) > 0 && window.SP_UA_EVENT) { var qtyIng = ingOf(c.it.k); window.SP_UA_EVENT('ingredient_quantity_set', { object_key: c.it.k, object_name: qtyIng.name, details: { quantity: num(c.it.q), unit: c.it.u, custom: !!qtyIng.custom, kitchen: R.kitchen, recipe_name: R.name } }); } }
+		else if (t.classList.contains('sp-irow__u')) { c.it.u = t.value; updateRow(c.row, c.it); }
 		else if (t.classList.contains('sp-irow__bu')) {
 			var ci = store.ings[c.it.k.slice(2)]; ci.unit = t.value; persist();
 			if ((U[c.it.u] || {}).d !== U[t.value].d) c.it.u = t.value;
@@ -567,12 +570,14 @@
 		var k = o.k;
 		if (k === '__new') {
 			var id = uid('i'); store.ings[id] = { name: o.name, unit: 'کیلو', p: 0 }; persist(); k = 'c:' + id;
+			if (window.SP_UA_EVENT) window.SP_UA_EVENT('custom_ingredient_created', { object_key: id, object_name: o.name, details: { custom: true } });
 		}
 		var idx = -1; R.items.forEach(function (it, j) { if (it.k === k) idx = j; });
 		if (idx < 0) {
 			var ing = ingOf(k);
 			var u = ing.unit === 'کیلو' ? 'گرم' : ing.unit === 'لیتر' ? 'میلی‌لیتر' : ing.unit;
 			R.items.push({ k: k, q: '', u: u }); idx = R.items.length - 1;
+			if (window.SP_UA_EVENT) { var addedIng = ingOf(k); window.SP_UA_EVENT('ingredient_added', { object_key: k, object_name: addedIng.name, details: { custom: !!addedIng.custom, kitchen: R.kitchen, recipe_name: R.name } }); }
 			renderItems(); touch(); calc(); renderHead();
 		}
 		addIn.value = ''; closePop();
