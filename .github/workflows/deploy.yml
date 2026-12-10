@@ -69,6 +69,8 @@ jobs:
               mirror --reverse --delete --verbose --no-perms --ignore-time \
                      --exclude-glob .ftp-deploy-sync-state.json \
                      ./theme/ ./;
+              # mirror --ignore-time ممکن است فایل هم‌اندازه را نادیده بگیرد؛ شناسه‌ی کش را همیشه جداگانه آپلود کن.
+              put -O ./ ./theme/deploy.txt;
               put -O ./content/blog ./theme/content/blog/index.json;
               bye;
             "
