@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: بررسی سئو و ساخت فهرست مجله
         run: python3 blog-tools/build_index.py
@@ -53,6 +55,26 @@ jobs:
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           set -euo pipefail
+          # فقط فایل‌های تغییرکرده را جداگانه put می‌کنیم تا تغییر هم‌اندازه هم از قلم نیفتد.
+          BASE_SHA="${{ github.event.before }}"
+          if [ -z "$BASE_SHA" ] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            BASE_SHA="$(git rev-parse HEAD^ 2>/dev/null || true)"
+          fi
+          if [ -n "$BASE_SHA" ]; then
+            CHANGED_FILES="$(git diff --name-only --diff-filter=M "$BASE_SHA" "${{ github.sha }}" -- theme)"
+          else
+            CHANGED_FILES="$(find theme -type f -print)"
+          fi
+          PUT_COMMANDS=""
+          while IFS= read -r file; do
+            [ -f "$file" ] || continue
+            rel="${file#theme/}"
+            dir="$(dirname "$rel")"
+            if [ "$dir" = "." ]; then remote_dir="./"; else remote_dir="./$dir"; fi
+            printf -v command "put -O '%s' '%s'; " "$remote_dir" "$file"
+            PUT_COMMANDS+="$command"
+          done <<< "$CHANGED_FILES"
+
           # رمز از متغیر محیطی خوانده می‌شود (--env-password) تا نه در دستور بیاید
           # و نه کاراکتر خاصش نقل‌قول‌ها را به‌هم بریزد.
           run_mirror () {
@@ -66,10 +88,10 @@ jobs:
               set net:max-retries 3;
               set net:reconnect-interval-base 5;
               set mirror:parallel-transfer-count 2;
-              mirror --reverse --delete --verbose --no-perms --ignore-time \
+              mirror --reverse --delete --verbose --no-perms --only-missing \
                      --exclude-glob .ftp-deploy-sync-state.json \
                      ./theme/ ./;
-              # mirror --ignore-time ممکن است فایل هم‌اندازه را نادیده بگیرد؛ شناسه‌ی کش را همیشه جداگانه آپلود کن.
+              $PUT_COMMANDS
               put -O ./ ./theme/deploy.txt;
               put -O ./content/blog ./theme/content/blog/index.json;
               bye;
