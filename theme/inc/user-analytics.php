@@ -272,7 +272,9 @@ function soodpaz_ua_render_admin_section() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return '';
 	}
-	$users = get_users( array( 'orderby' => 'registered', 'order' => 'DESC', 'number' => 100 ) );
+	$users = get_users( array( 'orderby' => 'registered', 'order' => 'DESC', 'number' => 150 ) );
+	$users = array_values( array_filter( $users, function ( $user ) { return ! user_can( $user, 'manage_options' ); } ) );
+	$users = array_slice( $users, 0, 100 );
 	$active = 0;
 	$total_seconds = 0;
 	foreach ( $users as $user ) {
