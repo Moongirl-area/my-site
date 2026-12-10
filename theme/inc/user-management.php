@@ -83,7 +83,7 @@ function sp_um_apply_plan_action( $uid, $action, $days = 0, $note = '' ) {
 
 /** فهرست گیرندگان بر اساس بخش‌بندی اعلان. */
 function sp_um_get_recipients( $segment, $ids = array() ) {
-	$args = array( 'fields' => array( 'ID' ), 'number' => 5000, 'orderby' => 'ID', 'order' => 'ASC' );
+	$args = array( 'number' => 5000, 'orderby' => 'ID', 'order' => 'ASC' );
 	$users = get_users( $args );
 	$out = array();
 	$now = time();
