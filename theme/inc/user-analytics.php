@@ -267,7 +267,7 @@ function soodpaz_ua_render_admin_section() {
 						<td><?php echo esc_html( sp_fa( $s['page_views'] ) ); ?></td>
 						<td><?php echo esc_html( sp_fa( $s['recipes'] ) ); ?></td>
 						<td><?php echo esc_html( sp_fa( $s['custom_ings'] ) ); ?></td>
-						<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz-overview&sp_user=' . (int) $user->ID ) ); ?>">مشاهده پروفایل ←</a></td>
+						<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz-usage&sp_user=' . (int) $user->ID ) ); ?>">مشاهده پروفایل ←</a></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
@@ -377,3 +377,22 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 	<?php
 	return ob_get_clean();
 }
+
+
+/** زیرمنوی مستقل برای فهرست و پروفایل جزئیات کاربران. */
+add_action( 'admin_menu', function () {
+	add_submenu_page(
+		'soodpaz-overview',
+		'رفتار کاربران سودپز',
+		'رفتار کاربران',
+		'manage_options',
+		'soodpaz-usage',
+		function () {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( 'دسترسی غیرمجاز.' );
+			}
+			$user_id = isset( $_GET['sp_user'] ) ? absint( $_GET['sp_user'] ) : 0;
+			echo '<div class="wrap">' . ( $user_id ? soodpaz_ua_render_user_detail( $user_id ) : soodpaz_ua_render_admin_section() ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	);
+} );
