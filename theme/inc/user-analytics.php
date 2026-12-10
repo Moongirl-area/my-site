@@ -349,6 +349,8 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_quantity_set'] ?? 0 ) ); ?></b><small>ثبت مقدار مواد</small></div>
 				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['custom_ingredient_created'] ?? 0 ) ); ?></b><small>ساخت ماده اختصاصی</small></div>
 				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['bookmark_added'] ?? 0 ) ); ?></b><small>ذخیره مطلب مجله</small></div>
+				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_suggested'] ?? 0 ) ); ?></b><small>پیشنهاد ماده به کتابخانه</small></div>
+				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_suggestion_approved'] ?? 0 ) ); ?></b><small>پیشنهادهای تأییدشده</small></div>
 			</div>
 			<div class="sp-ua__cards">
 				<div class="sp-ua__card"><h3>مواد پرتکرار اضافه‌شده به دستورها</h3>
