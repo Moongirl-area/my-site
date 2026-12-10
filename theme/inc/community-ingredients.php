@@ -255,5 +255,5 @@ function sp_community_ingredient_admin_page() {
 }
 
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'soodpaz', 'پیشنهاد مواد کاربران', 'پیشنهاد مواد', 'manage_options', 'sp-community-ingredients', 'sp_community_ingredient_admin_page' );
+	add_submenu_page( 'soodpaz-overview', 'پیشنهاد مواد کاربران', 'پیشنهاد مواد', 'manage_options', 'sp-community-ingredients', 'sp_community_ingredient_admin_page' );
 }, 10 );
