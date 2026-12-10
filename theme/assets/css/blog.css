@@ -401,3 +401,16 @@ a.sp-catchip:hover { background: var(--c); color: #fff; }
 	.sp-endcta__top { text-align: center; }
 	.sp-endcta__btns .sp-btn { flex: 1 1 100%; justify-content: center; }
 }
+
+
+/* Mobile grid safeguards: allow hero and featured cards to shrink to the viewport. */
+@media (max-width: 1000px) {
+	.sp-mag-hero__grid > *,
+	.sp-feature-grid-mag > *,
+	.sp-feature-grid-mag .sp-bcard,
+	.sp-bcard__body { min-width: 0; }
+}
+@media (max-width: 680px) {
+	.sp-bcard--row .sp-bcard__body { min-width: 0; }
+	.sp-bcard--row .sp-bcard__title { overflow-wrap: anywhere; }
+}
