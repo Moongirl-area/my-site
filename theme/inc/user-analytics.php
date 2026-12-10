@@ -11,11 +11,12 @@ define( 'SP_UA_VERSION', '1.0.1' );
 
 /** ساخت جدول رویدادها و پاک‌سازی دوره‌ای. */
 function soodpaz_ua_install() {
-	if ( get_option( 'sp_ua_db_version' ) === SP_UA_VERSION ) {
-		return;
-	}
 	global $wpdb;
 	$table   = $wpdb->prefix . 'sp_user_activity';
+	$exists  = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+	if ( get_option( 'sp_ua_db_version' ) === SP_UA_VERSION && $exists === $table ) {
+		return;
+	}
 	$charset = $wpdb->get_charset_collate();
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	$sql = "CREATE TABLE {$table} (
@@ -32,7 +33,10 @@ function soodpaz_ua_install() {
 		KEY type_time (event_type,created_at)
 	) {$charset};";
 	dbDelta( $sql );
-	update_option( 'sp_ua_db_version', SP_UA_VERSION, false );
+	$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+	if ( $exists === $table ) {
+		update_option( 'sp_ua_db_version', SP_UA_VERSION, false );
+	}
 	if ( ! wp_next_scheduled( 'soodpaz_ua_cleanup' ) ) {
 		wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', 'soodpaz_ua_cleanup' );
 	}
@@ -435,7 +439,7 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 				if ( isset( $details['quantity'] ) && $details['quantity'] > 0 ) $extra[] = 'مقدار: ' . sp_fa( $details['quantity'], false ) . ' ' . ( $details['unit'] ?? '' );
 				if ( ! empty( $details['custom'] ) ) $extra[] = 'ماده اختصاصی';
 				?>
-				<tr><td><span class="sp-ua__pill"><?php echo esc_html( $event_labels[ $event->event_type ] ?? $event->event_type ); ?></span></td><td><?php echo esc_html( $desc ); ?></td><td><?php echo esc_html( implode( ' · ', $extra ) ?: '—' ); ?></td><td><?php echo esc_html( $event->page ?: '—' ); ?></td><td><?php echo esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( wp_date( 'Y-m-d', strtotime( $event->created_at ) ) ) . ' ' . wp_date( 'H:i', strtotime( $event->created_at ) ) : $event->created_at ); ?></td></tr>
+				<tr><td><span class="sp-ua__pill"><?php echo esc_html( $event_labels[ $event->event_type ] ?? $event->event_type ); ?></span></td><td><?php echo esc_html( $desc ); ?></td><td><?php echo esc_html( implode( ' · ', $extra ) ?: '—' ); ?></td><td><?php echo esc_html( $event->page ?: '—' ); ?></td><td><?php $event_date = substr( (string) $event->created_at, 0, 10 ); $event_time = substr( (string) $event->created_at, 11, 5 ); echo esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( $event_date ) . ' ' . $event_time : $event->created_at ); ?></td></tr>
 			<?php endforeach; else : ?><tr><td colspan="5">هنوز رویدادی ثبت نشده است.</td></tr><?php endif; ?>
 			</tbody></table></div>
 		</section>
