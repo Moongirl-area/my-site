@@ -2,6 +2,7 @@
 /* صفحه‌ی قیمت‌ها (نامک: pricing) */
 get_header();
 $sp_s = sp_settings();
+$sp_founder_price = sp_fa( (int) $sp_s['price_founder'] );
 ?>
 
 <style>
@@ -199,7 +200,7 @@ $sp_s = sp_settings();
 
 <div class="sp-banner">
 	<div class="sp-wrap">
-		فقط برای ۵۰ نفر: پرو سالی ۳۹۰ هزار تومان، برای همیشه.
+		فقط برای ۵۰ نفر: یک سال پرو با قیمت ثابت بنیان‌گذار.
 		<?php if ( '' !== $sp_s['founders_left'] ) : ?>
 			<?php echo esc_html( sp_fa( $sp_s['founders_left'] ) ); ?> جا مونده.
 		<?php endif; ?>
@@ -212,11 +213,6 @@ $sp_s = sp_settings();
 		<p class="sp-script sp-center">قیمت‌ها</p>
 		<h1 class="sp-h1 sp-center">ضرر یه کیک ارزون‌فروخته، از اشتراک سودپز بیشتره.</h1>
 		<p class="sp-sub sp-center">یه قیمت ساده، چه کیک بپزی چه غذای خانگی.</p>
-
-		<div class="sp-toggle" role="group" aria-label="دوره‌ی پرداخت">
-			<button type="button" data-period="yearly" aria-pressed="true">سالانه <span class="sp-pill">۵ ماه مجانی</span></button>
-			<button type="button" data-period="monthly" aria-pressed="false">ماهانه</button>
-		</div>
 
 		<div class="sp-pricing-cards">
 			<div class="sp-pricing-card">
@@ -238,9 +234,9 @@ $sp_s = sp_settings();
 				<span class="sp-badge">پیشنهاد ما</span>
 				<div class="sp-pricing-card__head">
 					<span class="sp-pricing-card__ico"><?php echo sp_icon( 'cake', 32 ); ?></span>
-					<h2>پرو</h2>
+					<h2>پرو بنیان‌گذار</h2>
 					<p class="sp-pricing-card__for">برای وقتی هر هفته سفارش داری</p>
-					<p class="sp-pricing-card__price" data-yearly="۶۹۰ هزار <small>تومان در سال</small>" data-monthly="۹۹ هزار <small>تومان در ماه</small>">۶۹۰ هزار <small>تومان در سال</small></p>
+					<p class="sp-pricing-card__price"><?php echo esc_html( $sp_founder_price ); ?> <small>تومان برای یک سال</small></p>
 				</div>
 				<ul>
 					<li>هر چند تا کیک و غذا که بخوای</li>
@@ -251,13 +247,13 @@ $sp_s = sp_settings();
 					<li>دستورهای آماده‌ی کیک و غذای خونگی، با مقدار مواد</li>
 					<li>عکس لیست قیمت و منوی هفتگی برای استوری (به‌زودی)</li>
 				</ul>
-				<a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>">اول بنیان‌گذار شو: ۳۹۰ هزار</a>
-				<p class="sp-small">عضو می‌شی، کارت‌به‌کارت می‌کنی و رسیدت رو توی میز کارت می‌فرستی. تا ۲۴ ساعت پروت فعال می‌شه.<br>پرو اول برای این ۵۰ نفر باز می‌شه.</p>
+				<a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>">انتخاب اشتراک یک‌سالهٔ بنیان‌گذار</a>
+				<p class="sp-small">عضو می‌شی، کارت‌به‌کارت می‌کنی و رسیدت رو توی میز کارت می‌فرستی. تا ۲۴ ساعت پروت فعال می‌شه.<br>قیمت بنیان‌گذار برای تمدید هم ثابت می‌مونه.</p>
 			</div>
 		</div>
 
 		<div class="sp-worth">
-			<div class="sp-worth__card"><span class="sp-feature__ico" style="--c:#E8673C"><?php echo sp_icon( 'cake', 22 ); ?></span><p><b>اگه کیک می‌پزی:</b> هر کیک فقط ۶۰ هزار تومان زیر قیمت تمام‌شده؟ با ۱۲ سفارش، پول یه سال اشتراک از جیبت رفته.</p></div>
+			<div class="sp-worth__card"><span class="sp-feature__ico" style="--c:#E8673C"><?php echo sp_icon( 'cake', 22 ); ?></span><p><b>اگه کیک می‌پزی:</b> هر کیک ۶۰ هزار تومان زیر قیمت تمام‌شده؟ با ۱۲ سفارش، ۷۲۰ هزار تومان ضرر می‌کنی.</p></div>
 			<div class="sp-worth__card"><span class="sp-feature__ico" style="--c:#3F8A4E"><?php echo sp_icon( 'pot', 22 ); ?></span><p><b>اگه غذا می‌پزی:</b> هر پرس فقط ۲۰ هزار تومان کم؟ با ۵۰ پرس در هفته، هر هفته ۱ میلیون تومان از جیبت می‌ره.</p></div>
 		</div>
 		<p class="sp-small sp-center">عددها نمونه‌ان. عدد واقعی خودت رو با ماشین‌حساب رایگان ببین.</p>
@@ -265,19 +261,5 @@ $sp_s = sp_settings();
 		<p class="sp-refund"><?php echo sp_icon( 'refund', 22 ); ?>تا ۷ روز بعد از پرداخت، بدون هیچ سؤالی پولت برمی‌گرده.</p>
 	</div>
 </section>
-
-<script>
-(function () {
-	var btns = document.querySelectorAll('.sp-toggle button');
-	// این خط هم با توجه به کلاس‌های جدید آپدیت شده تا قیمت سالانه و ماهانه درست کار کند
-	var price = document.querySelector('.sp-pricing-card--pro .sp-pricing-card__price');
-	Array.prototype.forEach.call(btns, function (b) {
-		b.addEventListener('click', function () {
-			Array.prototype.forEach.call(btns, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-			price.innerHTML = price.getAttribute('data-' + b.getAttribute('data-period'));
-		});
-	});
-})();
-</script>
 
 <?php get_footer(); ?>
