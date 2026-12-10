@@ -452,6 +452,21 @@ add_action( 'admin_post_sp_um_send_notification', function () {
 	wp_safe_redirect( $redirect ); exit;
 } );
 
+/** بارگذاری فونت‌های واقعی برند در پیشخوان؛ استایل اصلی سایت فقط در فرانت‌اند لود می‌شود. */
+add_action( 'admin_head', function () {
+	if ( empty( $_GET['page'] ) || 'soodpaz-users' !== sanitize_key( $_GET['page'] ) ) { return; }
+	$vazir       = esc_url( SP_URI . '/assets/fonts/Vazirmatn-var.woff2' );
+	$estedad_700 = esc_url( SP_URI . '/assets/fonts/Estedad-700.woff2' );
+	$estedad_800 = esc_url( SP_URI . '/assets/fonts/Estedad-800.woff2' );
+	echo '<style id="sp-um-brand-fonts">
+		@font-face{font-family:"Vazirmatn";src:url("' . $vazir . '") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+		@font-face{font-family:"SP Display";src:url("' . $estedad_700 . '") format("woff2");font-style:normal;font-weight:500 700;font-display:swap}
+		@font-face{font-family:"SP Display";src:url("' . $estedad_800 . '") format("woff2");font-style:normal;font-weight:800 900;font-display:swap}
+		.sp-um-admin,.sp-um-admin *{font-family:"Vazirmatn",Tahoma,sans-serif!important;font-kerning:normal;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+		.sp-um-admin h1,.sp-um-admin h2{font-family:"SP Display","Vazirmatn",Tahoma,sans-serif!important;font-weight:800}
+	</style>';
+}, 98 );
+
 /** استایل بخش مدیریت و فرم نمایش زنگوله. */
 add_action( 'admin_head', function () {
 	if ( empty( $_GET['page'] ) || ! in_array( sanitize_key( $_GET['page'] ), array( 'soodpaz-users', 'soodpaz-notifications' ), true ) ) { return; }
@@ -480,8 +495,9 @@ add_action( 'admin_head', function () {
 	if ( empty( $_GET['page'] ) || 'soodpaz-users' !== sanitize_key( $_GET['page'] ) ) { return; }
 	echo '<style>
 	.sp-um-admin{--um-ink:#3B2418;--um-muted:#897C72;--um-line:#EEE6DD;--um-paper:#FFF7EC;--um-saffron:#F2A33A;--um-green:#23704A;--um-red:#9E2F28;max-width:none;width:calc(100% - 48px);margin:28px auto 56px;color:var(--um-ink);font-family:Vazirmatn,Tahoma,sans-serif}
-	.sp-um-admin *{box-sizing:border-box}
-	.sp-um-admin h1,.sp-um-admin h2,.sp-um-admin h3,.sp-um-admin p{font-family:Vazirmatn,Tahoma,sans-serif}
+	.sp-um-admin *{box-sizing:border-box;font-family:"Vazirmatn",Tahoma,sans-serif!important;font-kerning:normal;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+	.sp-um-admin h1,.sp-um-admin h2{font-family:"SP Display","Vazirmatn",Tahoma,sans-serif!important;font-weight:800;letter-spacing:0}
+	.sp-um-admin h3,.sp-um-admin p{font-family:"Vazirmatn",Tahoma,sans-serif!important}
 	.sp-um-admin h1{margin:8px 0 7px;padding:0;color:#fff;font-size:30px;line-height:1.45;font-weight:900;letter-spacing:-.7px}
 	.sp-um-admin h2{margin:0;color:var(--um-ink);font-size:19px;font-weight:850}
 	.sp-um-admin button,.sp-um-admin input,.sp-um-admin select{font-family:Vazirmatn,Tahoma,sans-serif}
