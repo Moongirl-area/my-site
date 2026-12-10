@@ -59,6 +59,7 @@ add_action( 'shutdown', function () {
 
 require_once SP_DIR . '/inc/helpers.php';
 require_once SP_DIR . '/inc/recipe-data.php';
+require_once SP_DIR . '/inc/community-ingredients.php';
 require_once SP_DIR . '/inc/prices.php';
 require_once SP_DIR . '/inc/price-fetch.php';
 require_once SP_DIR . '/inc/account.php';
