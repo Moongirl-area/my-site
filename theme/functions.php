@@ -306,3 +306,21 @@ add_action( 'wp_head', function () {
 	);
 	echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
 }, 2 );
+
+// توضیح اختصاصی صفحه‌های اصلی؛ اگر افزونه‌ی سئو فعال است، متا را به آن می‌سپاریم.
+add_action( 'wp_head', function () {
+	if ( is_front_page() || ! is_page() || sp_seo_plugin_active() ) {
+		return;
+	}
+	$descriptions = array(
+		'calculator' => 'رایگان و بدون ثبت‌نام، هزینهٔ مواد، دستمزد و بسته‌بندی کیک یا غذای خانگی را حساب کن و قیمت فروش هر کیلو، عدد یا پرس را ببین.',
+		'guide'      => 'راهنمای قدم‌به‌قدم سودپز: از انتخاب دستور و وارد کردن قیمت مواد تا محاسبهٔ قیمت فروش، ذخیرهٔ دستورها و پاسخ به سؤال‌های رایج.',
+		'pricing'    => 'امکانات رایگان و اشتراک پرو سودپز را مقایسه کن و قیمت و شرایط اشتراک یک‌سالهٔ بنیان‌گذار را ببین.',
+	);
+	foreach ( $descriptions as $slug => $description ) {
+		if ( is_page( $slug ) ) {
+			echo '<meta name="description" content="' . esc_attr( $description ) . '">' . "\n";
+			break;
+		}
+	}
+}, 2 );
