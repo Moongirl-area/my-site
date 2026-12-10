@@ -374,6 +374,28 @@ a.sp-catchip:hover { background: var(--c); color: #fff; }
 .sp-endcta .sp-btn--ghost:hover { border-color: #fff; background: rgba(255, 255, 255, .08); }
 .sp-endcta__note { margin: 14px 0 0; font-size: 13.5px; color: #918D86; }
 
+/* دکمه‌های فراخوان مقاله: زعفرانی با متن کاکائویی برای کنتراست بهتر */
+.sp-post__body .sp-btn--coral,
+.sp-post__body .sp-btn--primary {
+	background: #F2A33A;
+	border-color: #F2A33A;
+	color: #3B2418;
+	box-shadow: 0 7px 18px rgba(242, 163, 58, .24);
+}
+.sp-post__body .sp-btn--coral:hover,
+.sp-post__body .sp-btn--primary:hover {
+	background: #E49A2B;
+	border-color: #E49A2B;
+	color: #3B2418;
+	box-shadow: 0 9px 22px rgba(228, 154, 43, .30);
+}
+.sp-post__body .sp-btn--coral:focus-visible,
+.sp-post__body .sp-btn--primary:focus-visible {
+	outline: 3px solid rgba(59, 36, 24, .45);
+	outline-offset: 3px;
+}
+
+
 @media (max-width: 620px) {
 	.sp-endcta { padding: 22px 20px; }
 	.sp-endcta__top { text-align: center; }
