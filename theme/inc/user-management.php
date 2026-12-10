@@ -420,19 +420,205 @@ add_action( 'admin_post_sp_um_plan', function () {
 /** صفحه‌ی مدیریت ارسال اعلان. */
 function sp_um_notifications_page() {
 	if ( ! current_user_can( 'manage_options' ) ) { return; }
-	global $wpdb; $table = sp_um_notifications_table();
-	$recent = $wpdb->get_results( "SELECT title,body,url,created_at,COUNT(*) AS recipients,SUM(read_at IS NOT NULL) AS readers FROM {$table} GROUP BY title,body,url,created_at ORDER BY MAX(id) DESC LIMIT 30", ARRAY_A );
+	global $wpdb;
+	$table   = sp_um_notifications_table();
+	$recent  = $wpdb->get_results( "SELECT title,body,url,created_at,COUNT(*) AS recipients,SUM(read_at IS NOT NULL) AS readers FROM {$table} GROUP BY title,body,url,created_at ORDER BY MAX(id) DESC LIMIT 30", ARRAY_A );
+	$summary = $wpdb->get_row( "SELECT COUNT(*) AS deliveries,COALESCE(SUM(read_at IS NOT NULL),0) AS readers FROM {$table}", ARRAY_A );
+	$deliveries = (int) ( $summary['deliveries'] ?? 0 );
+	$readers    = (int) ( $summary['readers'] ?? 0 );
+	$unread     = max( 0, $deliveries - $readers );
 	?>
-	<div class="wrap sp-um-admin" dir="rtl"><?php if ( isset( $_GET['sp_error'] ) && '' !== (string) $_GET['sp_error'] ) : ?><div class="notice notice-error"><p><?php echo esc_html( sanitize_text_field( wp_unslash( $_GET['sp_error'] ) ) ); ?></p></div><?php elseif ( isset( $_GET['sp_sent'] ) && absint( $_GET['sp_sent'] ) > 0 ) : ?><div class="notice notice-success"><p>اعلان برای <?php echo esc_html( sp_fa( absint( $_GET['sp_sent'] ) ) ); ?> کاربر ثبت شد.</p></div><?php endif; ?><h1>مرکز اعلان‌های سودپز</h1><p>اعلان‌ها داخل زنگوله‌ی حساب کاربری نمایش داده می‌شن؛ کاربر آفلاین هم دفعه بعد آن‌ها رو می‌بینه.</p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="sp-um-compose"><?php wp_nonce_field( 'sp_um_send_notification' ); ?><input type="hidden" name="action" value="sp_um_send_notification">
-			<h2>ارسال اعلان جدید</h2><label>عنوان اعلان<input type="text" name="title" maxlength="190" required></label><label>متن اعلان<textarea name="body" rows="4" required></textarea></label><label>لینک (اختیاری)<input type="url" name="url" placeholder="https://soodpaz.com/..."></label>
-			<label>مخاطبان<select name="segment" id="sp-um-segment"><option value="all">همه کاربران</option><option value="pro">فقط پرو</option><option value="free">فقط رایگان</option><option value="trial">فقط آزمایشی</option><option value="expires7">پرو با حداکثر ۷ روز تا انقضا</option><option value="expires30">پرو با حداکثر ۳۰ روز تا انقضا</option><option value="active30">فعال در ۳۰ روز اخیر</option><option value="inactive30">بدون فعالیت در ۳۰ روز اخیر</option><option value="new30">عضویت در ۳۰ روز اخیر</option><option value="selected">کاربران انتخابی (شناسه‌ها)</option></select></label>
-			<div id="sp-um-selected" hidden><label>انتخاب کاربران</label><input type="search" id="sp-um-user-search" placeholder="جست‌وجوی کاربر در فهرست"><select name="user_ids[]" id="sp-um-user-ids" multiple size="8" style="min-height:180px"><?php foreach ( get_users( array( 'number' => 5000, 'orderby' => 'display_name', 'order' => 'ASC' ) ) as $recipient ) : if ( user_can( $recipient, 'manage_options' ) ) { continue; } ?><option value="<?php echo (int) $recipient->ID; ?>"><?php echo esc_html( $recipient->display_name . ' — ' . $recipient->user_email ); ?></option><?php endforeach; ?></select><small>برای انتخاب چند نفر، کلید Ctrl (در مک Cmd) رو نگه دار.</small></div>
-			<p><button class="button button-primary button-hero">ارسال اعلان</button></p>
-		</form>
-		<h2>اعلان‌های ارسال‌شده</h2><table class="widefat striped"><thead><tr><th>عنوان</th><th>تاریخ</th><th>گیرندگان</th><th>خوانده‌شده</th></tr></thead><tbody><?php if ( ! $recent ) : ?><tr><td colspan="4">هنوز اعلانی ارسال نشده.</td></tr><?php endif; ?><?php foreach ( $recent as $r ) : ?><tr><td><b><?php echo esc_html( $r['title'] ); ?></b><br><small><?php echo esc_html( wp_trim_words( $r['body'], 18 ) ); ?></small></td><td><?php echo esc_html( $r['created_at'] ); ?></td><td><?php echo esc_html( sp_fa( $r['recipients'] ) ); ?></td><td><?php echo esc_html( sp_fa( $r['readers'] ) ); ?></td></tr><?php endforeach; ?></tbody></table>
+	<div class="wrap sp-um-admin sp-um-notifications" dir="rtl">
+		<?php if ( isset( $_GET['sp_error'] ) && '' !== (string) $_GET['sp_error'] ) : ?>
+			<div class="sp-notice-flash sp-notice-flash--error" role="alert"><?php echo esc_html( sanitize_text_field( wp_unslash( $_GET['sp_error'] ) ) ); ?></div>
+		<?php elseif ( isset( $_GET['sp_sent'] ) && absint( $_GET['sp_sent'] ) > 0 ) : ?>
+			<div class="sp-notice-flash sp-notice-flash--success" role="status">اعلان با موفقیت برای <?php echo esc_html( sp_fa( absint( $_GET['sp_sent'] ) ) ); ?> کاربر ثبت شد.</div>
+		<?php endif; ?>
+
+		<header class="sp-notify-hero">
+			<div class="sp-notify-hero__copy">
+				<span class="sp-notify-eyebrow"><i></i> ارتباط مستقیم با اعضای سودپز</span>
+				<h1>مرکز اعلان‌ها</h1>
+				<p>پیام‌هات رو هدفمند بفرست؛ کاربران حتی اگر آنلاین نباشن، دفعه‌ی بعد می‌بیننش.</p>
+			</div>
+			<a class="sp-notify-hero__link" href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz-users' ) ); ?>">
+				<?php echo sp_icon( 'users', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<span>مدیریت کاربران</span>
+				<?php echo sp_icon( 'arrow', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			</a>
+		</header>
+
+		<section class="sp-notify-stats" aria-label="آمار اعلان‌ها">
+			<article class="sp-notify-stat">
+				<span class="sp-notify-stat__icon sp-notify-stat__icon--all"><?php echo sp_icon( 'bell', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+				<span class="sp-notify-stat__label">تحویل ثبت‌شده</span>
+				<strong><?php echo esc_html( sp_fa( $deliveries ) ); ?></strong>
+				<small>مجموع اعلان‌های ثبت‌شده برای کاربران</small>
+			</article>
+			<article class="sp-notify-stat">
+				<span class="sp-notify-stat__icon sp-notify-stat__icon--read"><?php echo sp_icon( 'check', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+				<span class="sp-notify-stat__label">خوانده‌شده</span>
+				<strong><?php echo esc_html( sp_fa( $readers ) ); ?></strong>
+				<small>اعلان‌هایی که کاربران دیده‌اند</small>
+			</article>
+			<article class="sp-notify-stat">
+				<span class="sp-notify-stat__icon sp-notify-stat__icon--unread"><?php echo sp_icon( 'clock', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+				<span class="sp-notify-stat__label">در انتظار مشاهده</span>
+				<strong><?php echo esc_html( sp_fa( $unread ) ); ?></strong>
+				<small>اعلان‌هایی که هنوز خوانده نشده‌اند</small>
+			</article>
+			<article class="sp-notify-stat">
+				<span class="sp-notify-stat__icon sp-notify-stat__icon--recent"><?php echo sp_icon( 'calendar', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+				<span class="sp-notify-stat__label">ارسال‌های اخیر</span>
+				<strong><?php echo esc_html( sp_fa( count( $recent ) ) ); ?></strong>
+				<small>آخرین گروه‌های اعلان ارسالی</small>
+			</article>
+		</section>
+
+		<section class="sp-notify-compose-card">
+			<div class="sp-notify-section-head">
+				<div>
+					<span class="sp-notify-section-kicker">پیام تازه</span>
+					<h2>ارسال اعلان جدید</h2>
+					<p>متن پیام رو بنویس و مشخص کن به دست چه کسانی برسه.</p>
+				</div>
+				<span class="sp-notify-section-mark"><?php echo sp_icon( 'bell', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+			</div>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="sp-notify-form">
+				<?php wp_nonce_field( 'sp_um_send_notification' ); ?>
+				<input type="hidden" name="action" value="sp_um_send_notification">
+
+				<div class="sp-notify-form-grid">
+					<div class="sp-notify-field">
+						<label for="sp-um-title">عنوان اعلان <span>ضروری</span></label>
+						<input type="text" id="sp-um-title" name="title" maxlength="190" placeholder="مثلاً: یه خبر خوب برای اعضای سودپز!" required>
+						<small>یک عنوان کوتاه و روشن انتخاب کن.</small>
+					</div>
+
+					<div class="sp-notify-field">
+						<label for="sp-um-url">لینک همراه اعلان <em>اختیاری</em></label>
+						<input type="url" id="sp-um-url" name="url" placeholder="https://soodpaz.com/...">
+						<small>اگر صفحه‌ای برای مشاهده‌ی بیشتر داری، آدرسش رو اینجا بذار.</small>
+					</div>
+
+					<div class="sp-notify-field sp-notify-field--full">
+						<label for="sp-um-body">متن اعلان <span>ضروری</span></label>
+						<textarea id="sp-um-body" name="body" rows="5" placeholder="پیامت رو اینجا بنویس..." required></textarea>
+						<small>پیام داخل زنگوله‌ی حساب کاربری نمایش داده می‌شه.</small>
+					</div>
+
+					<div class="sp-notify-field sp-notify-field--full">
+						<label for="sp-um-segment">مخاطبان اعلان</label>
+						<select name="segment" id="sp-um-segment">
+							<option value="all">همه‌ی کاربران</option>
+							<option value="pro">فقط کاربران پرو</option>
+							<option value="free">فقط کاربران رایگان</option>
+							<option value="trial">فقط کاربران آزمایشی</option>
+							<option value="expires7">کاربران پرو با حداکثر ۷ روز تا انقضا</option>
+							<option value="expires30">کاربران پرو با حداکثر ۳۰ روز تا انقضا</option>
+							<option value="active30">کاربران فعال در ۳۰ روز اخیر</option>
+							<option value="inactive30">کاربران بدون فعالیت در ۳۰ روز اخیر</option>
+							<option value="new30">کاربران عضو‌شده در ۳۰ روز اخیر</option>
+							<option value="selected">کاربران انتخابی</option>
+						</select>
+						<small>می‌تونی پیام رو برای همه یا فقط یک گروه مشخص بفرستی.</small>
+					</div>
+
+					<div class="sp-notify-selected" id="sp-um-selected" hidden>
+						<div class="sp-notify-selected__head">
+							<label for="sp-um-user-ids">انتخاب کاربران</label>
+							<span>یک یا چند نفر رو انتخاب کن</span>
+						</div>
+						<input type="search" id="sp-um-user-search" placeholder="جست‌وجو با نام یا ایمیل کاربر...">
+						<select name="user_ids[]" id="sp-um-user-ids" multiple size="7" style="min-height:180px">
+							<?php foreach ( get_users( array( 'number' => 5000, 'orderby' => 'display_name', 'order' => 'ASC' ) ) as $recipient ) : if ( user_can( $recipient, 'manage_options' ) ) { continue; } ?>
+								<option value="<?php echo (int) $recipient->ID; ?>"><?php echo esc_html( $recipient->display_name . ' — ' . $recipient->user_email ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<small>برای انتخاب چند نفر، در ویندوز Ctrl و در مک Cmd رو نگه دار.</small>
+					</div>
+				</div>
+
+				<div class="sp-notify-form-footer">
+					<p><?php echo sp_icon( 'info', 17 ); // phpcs:ignore WordPress.Security.EscapeOutput ?> قبل از ارسال، گروه مخاطبان رو یک بار بررسی کن.</p>
+					<button type="submit" class="sp-notify-submit">
+						<?php echo sp_icon( 'bell', 17 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<span>ارسال اعلان</span>
+						<?php echo sp_icon( 'arrow', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					</button>
+				</div>
+			</form>
+		</section>
+
+		<section class="sp-notify-history">
+			<div class="sp-notify-section-head sp-notify-section-head--history">
+				<div>
+					<span class="sp-notify-section-kicker">گزارش پیام‌ها</span>
+					<h2>اعلان‌های ارسال‌شده</h2>
+					<p>وضعیت مشاهده‌ی آخرین اعلان‌هایی که فرستادی.</p>
+				</div>
+				<span class="sp-notify-history-count"><?php echo esc_html( sp_fa( count( $recent ) ) ); ?> مورد اخیر</span>
+			</div>
+
+			<?php if ( $recent ) : ?>
+				<div class="sp-notify-table-wrap">
+					<table class="sp-notify-table">
+						<thead><tr><th>اعلان</th><th>زمان ارسال</th><th>مخاطبان</th><th>وضعیت مشاهده</th></tr></thead>
+						<tbody>
+							<?php foreach ( $recent as $r ) :
+								$recipient_count = (int) $r['recipients'];
+								$reader_count    = (int) $r['readers'];
+								$read_percent    = $recipient_count > 0 ? min( 100, (int) round( $reader_count / $recipient_count * 100 ) ) : 0;
+							?>
+								<tr>
+									<td class="sp-notify-message-cell">
+										<strong><?php echo esc_html( $r['title'] ); ?></strong>
+										<small><?php echo esc_html( wp_trim_words( $r['body'], 18 ) ); ?></small>
+										<?php if ( ! empty( $r['url'] ) ) : ?><a href="<?php echo esc_url( $r['url'] ); ?>" target="_blank" rel="noopener noreferrer">دارای لینک</a><?php endif; ?>
+									</td>
+									<td><span class="sp-notify-date"><?php echo esc_html( mysql2date( 'j F Y', $r['created_at'] ) ); ?></span><small class="sp-notify-time"><?php echo esc_html( mysql2date( 'H:i', $r['created_at'] ) ); ?></small></td>
+									<td><strong class="sp-notify-number"><?php echo esc_html( sp_fa( $recipient_count ) ); ?></strong><small class="sp-notify-muted">کاربر</small></td>
+									<td>
+										<div class="sp-notify-readline"><strong><?php echo esc_html( sp_fa( $reader_count ) ); ?> از <?php echo esc_html( sp_fa( $recipient_count ) ); ?></strong><span><?php echo esc_html( sp_fa( $read_percent ) ); ?>٪</span></div>
+										<div class="sp-notify-progress" role="progressbar" aria-valuenow="<?php echo esc_attr( $read_percent ); ?>" aria-valuemin="0" aria-valuemax="100"><i style="width:<?php echo esc_attr( $read_percent ); ?>%"></i></div>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			<?php else : ?>
+				<div class="sp-notify-empty">
+					<span><?php echo sp_icon( 'bell', 25 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+					<strong>هنوز اعلانی ارسال نکردی</strong>
+					<p>اولین پیامت رو از فرم بالا بفرست؛ گزارشش بعداً همین‌جا نمایش داده می‌شه.</p>
+				</div>
+			<?php endif; ?>
+		</section>
 	</div>
-	<script>(function(){var s=document.getElementById('sp-um-segment'),u=document.getElementById('sp-um-selected'),q=document.getElementById('sp-um-user-search'),list=document.getElementById('sp-um-user-ids');if(s&&u){var f=function(){u.hidden=s.value!=='selected';};s.addEventListener('change',f);f();}if(q&&list){q.addEventListener('input',function(){var term=q.value.toLowerCase();Array.prototype.forEach.call(list.options,function(o){o.hidden=term!==''&&o.text.toLowerCase().indexOf(term)===-1;});});}})();</script>
+
+	<script>
+	(function(){
+		var segment=document.getElementById('sp-um-segment');
+		var selected=document.getElementById('sp-um-selected');
+		var search=document.getElementById('sp-um-user-search');
+		var list=document.getElementById('sp-um-user-ids');
+		if(segment&&selected){
+			var toggle=function(){selected.hidden=segment.value!=='selected';};
+			segment.addEventListener('change',toggle);
+			toggle();
+		}
+		if(search&&list){
+			search.addEventListener('input',function(){
+				var term=search.value.toLowerCase().trim();
+				Array.prototype.forEach.call(list.options,function(option){
+					option.hidden=term!==''&&option.text.toLowerCase().indexOf(term)===-1;
+				});
+			});
+		}
+	})();
+	</script>
 	<?php
 }
 add_action( 'admin_menu', function () {
@@ -454,7 +640,7 @@ add_action( 'admin_post_sp_um_send_notification', function () {
 
 /** بارگذاری فونت‌های واقعی برند در پیشخوان؛ استایل اصلی سایت فقط در فرانت‌اند لود می‌شود. */
 add_action( 'admin_head', function () {
-	if ( empty( $_GET['page'] ) || 'soodpaz-users' !== sanitize_key( $_GET['page'] ) ) { return; }
+	if ( empty( $_GET['page'] ) || ! in_array( sanitize_key( $_GET['page'] ), array( 'soodpaz-users', 'soodpaz-notifications' ), true ) ) { return; }
 	$vazir       = esc_url( SP_URI . '/assets/fonts/Vazirmatn-var.woff2' );
 	$estedad_700 = esc_url( SP_URI . '/assets/fonts/Estedad-700.woff2' );
 	$estedad_800 = esc_url( SP_URI . '/assets/fonts/Estedad-800.woff2' );
@@ -474,6 +660,102 @@ add_action( 'admin_head', function () {
 	.sp-um-admin{font-family:Vazirmatn,Tahoma,sans-serif;max-width:1450px}.sp-um-admin h1,.sp-um-admin h2{font-family:Vazirmatn,Tahoma,sans-serif;font-weight:800}.sp-um-stats{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}.sp-um-stats>div{background:#fff;border:1px solid #e8e2d9;border-radius:14px;padding:14px 22px;min-width:145px}.sp-um-stats b{display:block;font-size:23px}.sp-um-stats span{color:#777}.sp-um-filter{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}.sp-um-table td{vertical-align:top;padding:13px 10px}.sp-um-table small{color:#777}.sp-um-badge{display:inline-block;padding:5px 10px;border-radius:20px;background:#eee}.sp-um-badge--pro{background:#e8f5ed;color:#216b42}.sp-um-badge--trial{background:#fff3dc;color:#875b15}.sp-um-badge--free{background:#eee;color:#555}.sp-um-actions{min-width:210px}.sp-um-actions>summary{cursor:pointer;color:#a8492b;font-weight:700}.sp-um-actions form{display:grid;gap:8px;padding:12px;margin:10px 0;border:1px solid #eee;border-radius:10px;background:#fff}.sp-um-actions label,.sp-um-compose label{display:grid;gap:5px}.sp-um-actions input,.sp-um-compose input,.sp-um-compose textarea,.sp-um-compose select{max-width:100%;width:100%;box-sizing:border-box}.sp-um-actions details ul{padding-right:18px}.sp-um-compose{max-width:760px;background:#fff;border:1px solid #e8e2d9;border-radius:16px;padding:22px;margin:20px 0;display:grid;gap:14px}.sp-um-compose h2{margin:0}.sp-um-compose label{font-weight:700}.sp-um-compose input,.sp-um-compose textarea,.sp-um-compose select{padding:9px 11px;border:1px solid #d8d2c9;border-radius:9px;font:inherit}.sp-um-compose [hidden]{display:none!important}
 	</style>';
 } );
+
+/** طراحی اختصاصی مرکز اعلان‌ها در پیشخوان، هماهنگ با هویت بصری سودپز. */
+add_action( 'admin_head', function () {
+	if ( empty( $_GET['page'] ) || 'soodpaz-notifications' !== sanitize_key( $_GET['page'] ) ) { return; }
+	echo '<style id="sp-notifications-admin-style">
+		.sp-um-notifications{--n-ink:#3B2418;--n-muted:#897C72;--n-line:#EEE6DD;--n-paper:#FFF7EC;--n-saffron:#F2A33A;--n-green:#23704A;--n-red:#9E2F28;width:calc(100% - 48px);max-width:1450px;margin:28px auto 56px;color:var(--n-ink);font-family:"Vazirmatn",Tahoma,sans-serif}
+		.sp-um-notifications *{box-sizing:border-box;font-family:"Vazirmatn",Tahoma,sans-serif}
+		.sp-um-notifications h1,.sp-um-notifications h2,.sp-um-notifications h3{font-family:"SP Display","Vazirmatn",Tahoma,sans-serif;font-weight:800;letter-spacing:0}
+		.sp-notify-hero{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:174px;padding:30px 34px;margin:0 0 22px;overflow:hidden;border:1px solid #4d3428;border-radius:24px;background:linear-gradient(115deg,#3B2418 0%,#503326 64%,#6A402C 100%);box-shadow:0 14px 34px #3b24181c}
+		.sp-notify-hero:before,.sp-notify-hero:after{position:absolute;z-index:-1;content:"";border-radius:50%;pointer-events:none}
+		.sp-notify-hero:before{width:300px;height:300px;left:8%;top:-190px;border:1px solid #ffffff19;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff05}
+		.sp-notify-hero:after{width:180px;height:180px;left:28%;bottom:-145px;background:#F2A33A12}
+		.sp-notify-hero__copy{min-width:0}
+		.sp-notify-eyebrow{display:inline-flex;align-items:center;gap:9px;color:#F5C47F;font-size:11px;font-weight:800}
+		.sp-notify-eyebrow i{width:7px;height:7px;border-radius:50%;background:#F2A33A;box-shadow:0 0 0 4px #F2A33A20}
+		.sp-notify-hero h1{margin:9px 0 7px;padding:0;color:#fff;font-size:30px;line-height:1.45;font-weight:900}
+		.sp-notify-hero p{margin:0;color:#E9DCD1;font-size:13px;line-height:1.9}
+		.sp-notify-hero__link{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-shrink:0;min-height:46px;padding:0 17px;border:1px solid #F7E5D2;border-radius:13px;background:#FFF7EC;color:#3B2418;text-decoration:none;font-size:12px;font-weight:800;transition:transform .18s,background .18s,box-shadow .18s}
+		.sp-notify-hero__link:hover{transform:translateY(-2px);background:#fff;box-shadow:0 8px 22px #140b061c;color:#3B2418}
+		.sp-notify-hero__link svg{width:18px;height:18px}
+		.sp-notify-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:0 0 22px}
+		.sp-notify-stat{display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto 1fr;align-items:center;column-gap:12px;min-height:126px;padding:18px 19px;border:1px solid #EDE5DC;border-radius:18px;background:#fff;box-shadow:0 5px 18px #3b241809}
+		.sp-notify-stat__icon{grid-column:1;grid-row:1/4;display:grid;place-items:center;width:42px;height:42px;border-radius:14px}
+		.sp-notify-stat__icon svg{width:20px;height:20px}
+		.sp-notify-stat__icon--all{background:#F7F1E9;color:#805333}
+		.sp-notify-stat__icon--read{background:#EAF4ED;color:#23704A}
+		.sp-notify-stat__icon--unread{background:#FFF3DF;color:#A66A18}
+		.sp-notify-stat__icon--recent{background:#F8ECEA;color:#9E2F28}
+		.sp-notify-stat__label{grid-column:2;grid-row:1;color:#75675D;font-size:12px;font-weight:700}
+		.sp-notify-stat strong{grid-column:2;grid-row:2;margin-top:3px;color:#3B2418;font-size:27px;font-weight:900;line-height:1.35;font-variant-numeric:tabular-nums}
+		.sp-notify-stat small{grid-column:2;grid-row:3;align-self:end;margin-top:4px;color:#A09489;font-size:10px;line-height:1.7}
+		.sp-notify-compose-card,.sp-notify-history{margin:0 0 22px;border:1px solid #EAE2D9;border-radius:20px;background:#fff;box-shadow:0 8px 28px #3b24180a}
+		.sp-notify-section-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px 26px 19px;border-bottom:1px solid #F1EBE5}
+		.sp-notify-section-kicker{display:block;margin-bottom:5px;color:#B17A3B;font-size:10px;font-weight:850}
+		.sp-notify-section-head h2{margin:0;color:#3B2418;font-size:20px;line-height:1.5}
+		.sp-notify-section-head p{margin:5px 0 0;color:#93877D;font-size:11px}
+		.sp-notify-section-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#FFF3DF;color:#9B6427}
+		.sp-notify-section-mark svg{width:22px;height:22px}
+		.sp-notify-form{padding:24px 26px 22px}
+		.sp-notify-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 18px}
+		.sp-notify-field{display:grid;align-content:start;gap:8px;min-width:0}
+		.sp-notify-field--full{grid-column:1/-1}
+		.sp-notify-field>label,.sp-notify-selected__head label{display:flex;align-items:center;gap:8px;margin:0;color:#574538;font-size:12px;font-weight:800}
+		.sp-notify-field>label span{padding:2px 7px;border-radius:20px;background:#FCEDE7;color:#A74732;font-size:9px;font-weight:800}
+		.sp-notify-field>label em{color:#A09489;font-size:10px;font-style:normal;font-weight:500}
+		.sp-notify-field input,.sp-notify-field textarea,.sp-notify-field select,.sp-notify-selected input,.sp-notify-selected select{width:100%;max-width:none;min-width:0;margin:0;padding:11px 13px;border:1px solid #E6DED5;border-radius:11px;background:#FCFAF7;color:#3B2418;font-size:12px;line-height:1.8;box-shadow:none;outline:0;transition:border-color .18s,box-shadow .18s}
+		.sp-notify-field input,.sp-notify-field select{height:46px}
+		.sp-notify-field textarea{min-height:132px;resize:vertical}
+		.sp-notify-field input:focus,.sp-notify-field textarea:focus,.sp-notify-field select:focus,.sp-notify-selected input:focus,.sp-notify-selected select:focus{border-color:#D89A4B;box-shadow:0 0 0 3px #F2A33A20;outline:0}
+		.sp-notify-field input::placeholder,.sp-notify-field textarea::placeholder,.sp-notify-selected input::placeholder{color:#B0A398}
+		.sp-notify-field small,.sp-notify-selected>small{color:#A09489;font-size:10px;line-height:1.8}
+		.sp-notify-selected{grid-column:1/-1;display:grid;gap:10px;padding:17px;border:1px solid #F0E3D3;border-radius:14px;background:#FFFCF7}
+		.sp-notify-selected[hidden]{display:none!important}
+		.sp-notify-selected__head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+		.sp-notify-selected__head>span{color:#9A8D82;font-size:10px}
+		.sp-notify-selected select{height:auto;min-height:180px;background:#fff}
+		.sp-notify-selected select option{padding:6px 8px}
+		.sp-notify-form-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:22px;padding-top:18px;border-top:1px solid #F1EBE5}
+		.sp-notify-form-footer p{display:flex;align-items:center;gap:7px;margin:0;color:#978A7F;font-size:10px}
+		.sp-notify-form-footer p svg{flex:none;color:#B17A3B}
+		.sp-notify-submit{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 19px;border:1px solid #3B2418;border-radius:11px;background:#3B2418;color:#FFF7EC;font-size:12px;font-weight:800;cursor:pointer;transition:transform .18s,background .18s,box-shadow .18s}
+		.sp-notify-submit:hover{transform:translateY(-1px);background:#563827;box-shadow:0 8px 18px #3b241822;color:#fff}
+		.sp-notify-submit svg{width:17px;height:17px}
+		.sp-notify-history{overflow:hidden}
+		.sp-notify-section-head--history{border-bottom:0}
+		.sp-notify-history-count{display:inline-flex;align-items:center;justify-content:center;min-height:31px;padding:0 12px;border:1px solid #F0E4D6;border-radius:30px;background:#FFF8EF;color:#8A5A2D;font-size:10px;font-weight:800;white-space:nowrap}
+		.sp-notify-table-wrap{width:100%;overflow-x:auto;border-top:1px solid #F0EAE3}
+		.sp-notify-table{width:100%;min-width:760px;margin:0;border:0;border-collapse:separate;border-spacing:0;background:#fff;box-shadow:none}
+		.sp-notify-table thead th{height:48px;padding:0 20px;border:0;border-bottom:1px solid #EEE7DF;background:#FCFAF7;color:#8C7E73;text-align:right;font-size:10px;font-weight:800;white-space:nowrap}
+		.sp-notify-table tbody td{padding:15px 20px;border:0;border-bottom:1px solid #F1ECE6;background:#fff;color:#51443A;vertical-align:middle;font-size:11px}
+		.sp-notify-table tbody tr:last-child td{border-bottom:0}
+		.sp-notify-table tbody tr:hover td{background:#FFFCF8}
+		.sp-notify-message-cell{min-width:260px}
+		.sp-notify-message-cell strong{display:block;margin-bottom:4px;color:#3B2418;font-size:12px;font-weight:850}
+		.sp-notify-message-cell small,.sp-notify-table td small{display:block;color:#93877D;font-size:10px;line-height:1.8}
+		.sp-notify-message-cell a{display:inline-block;margin-top:4px;color:#A65B36;text-decoration:none;font-size:9px;font-weight:800}
+		.sp-notify-date{display:block;color:#5D4C3F;font-size:11px;font-weight:700;white-space:nowrap}
+		.sp-notify-time{margin-top:3px}
+		.sp-notify-number{color:#3B2418;font-size:13px;font-weight:850}
+		.sp-notify-muted{display:inline!important;margin-right:4px}
+		.sp-notify-readline{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:#796B60;font-size:10px;white-space:nowrap}
+		.sp-notify-readline strong{color:#514236;font-weight:800}
+		.sp-notify-progress{height:6px;overflow:hidden;border-radius:20px;background:#F0EBE5}
+		.sp-notify-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#23704A,#69A77D)}
+		.sp-notify-empty{display:grid;justify-items:center;gap:8px;padding:42px 20px;text-align:center}
+		.sp-notify-empty>span{display:grid;place-items:center;width:50px;height:50px;border-radius:16px;background:#FFF3DF;color:#A66A18}
+		.sp-notify-empty strong{color:#4A382B;font-size:13px}
+		.sp-notify-empty p{margin:0;color:#9B8D82;font-size:10px}
+		.sp-notice-flash{margin:0 0 18px;padding:13px 16px;border:1px solid;border-radius:12px;font-size:12px;font-weight:700}
+		.sp-notice-flash--success{border-color:#D5E9DA;background:#EFF8F1;color:#23704A}
+		.sp-notice-flash--error{border-color:#F0D8D4;background:#FFF4F2;color:#9E2F28}
+		@media(max-width:1200px){.sp-notify-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+		@media(max-width:782px){.sp-um-notifications{width:calc(100% - 24px);margin:16px auto 36px}.sp-notify-hero{align-items:flex-start;flex-direction:column;padding:23px;border-radius:18px}.sp-notify-hero h1{font-size:25px}.sp-notify-hero__link{width:100%}.sp-notify-section-head{padding:19px 17px 15px}.sp-notify-form{padding:18px 17px}.sp-notify-form-grid{grid-template-columns:1fr;gap:16px}.sp-notify-field--full,.sp-notify-selected{grid-column:1}.sp-notify-form-footer{align-items:stretch;flex-direction:column}.sp-notify-submit{width:100%}.sp-notify-history{border-radius:16px}}
+		@media(max-width:420px){.sp-notify-stats{grid-template-columns:1fr 1fr;gap:9px}.sp-notify-stat{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:2px;min-height:112px;padding:13px}.sp-notify-stat__icon{grid-column:1;grid-row:1;width:32px;height:32px;margin-bottom:5px;border-radius:11px}.sp-notify-stat__label{grid-column:1;grid-row:2}.sp-notify-stat strong{grid-column:1;grid-row:3;font-size:23px}.sp-notify-stat small{display:none}.sp-notify-section-mark{width:38px;height:38px}.sp-notify-section-head h2{font-size:17px}.sp-notify-selected__head{align-items:flex-start;flex-direction:column}}
+	</style>';
+}, 99 );
 
 /** استایل پنل اعلان کاربر در فرانت‌اند. */
 add_action( 'wp_head', function () {
