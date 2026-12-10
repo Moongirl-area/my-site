@@ -89,6 +89,30 @@ add_action( 'wp_enqueue_scripts', function () {
 	) );
 }, 30 );
 
+/** سازگاری با لینک‌های کوتاه قدیمی پنل؛ آدرس استاندارد وردپرس admin.php?page=... است. */
+add_action( 'template_redirect', function () {
+	if ( is_admin() || empty( $_SERVER['REQUEST_URI'] ) ) {
+		return;
+	}
+	$request_path = untrailingslashit( (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ) );
+	$admin_path   = trailingslashit( (string) wp_parse_url( admin_url(), PHP_URL_PATH ) );
+	$aliases      = array(
+		untrailingslashit( $admin_path . 'sp-community-ingredients' ) => admin_url( 'admin.php?page=sp-community-ingredients' ),
+		untrailingslashit( $admin_path . 'soodpaz-usage' )             => admin_url( 'admin.php?page=soodpaz-usage' ),
+	);
+	if ( ! isset( $aliases[ $request_path ] ) ) {
+		return;
+	}
+	if ( ! is_user_logged_in() ) {
+		auth_redirect();
+	}
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'دسترسی غیرمجاز.', 'دسترسی غیرمجاز', array( 'response' => 403 ) );
+	}
+	wp_safe_redirect( $aliases[ $request_path ], 302 );
+	exit;
+}, 0 );
+
 /* ---------- راه‌اندازی پوسته ---------- */
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'title-tag' );
