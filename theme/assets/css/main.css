@@ -1689,3 +1689,25 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	}
 	.sp-hacc { flex: 0 0 auto; }
 }
+
+
+/* Mobile-first QA fixes: shorter header, reliable touch targets, no tiny footer links. */
+@media (max-width: 680px) {
+	.sp-header .sp-btn--sm { order: 2; flex: 0 0 auto; margin-inline-start: 0; white-space: nowrap; }
+	.sp-nav {
+		order: 3; flex: 1 1 0; width: auto; min-width: 0; margin: 0;
+		overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none;
+		justify-content: flex-start;
+	}
+	.sp-nav::-webkit-scrollbar { display: none; }
+	.sp-nav a { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; padding: 9px 10px; }
+	.sp-iconbtn { min-width: 44px; height: 44px; }
+	.sp-irow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
+	.sp-irow__del { width: 44px; min-width: 44px; height: 44px; }
+}
+@media (max-width: 600px) {
+	.sp-footer__links a { padding-block: 8px; }
+}
+@media (max-width: 380px) {
+	.sp-footer__mark { font-size: clamp(88px, 30vw, 108px); }
+}
