@@ -65,6 +65,13 @@ jobs:
           else
             CHANGED_FILES="$(find theme -type f -print)"
           fi
+          # اگر این commit فقط workflow را تغییر داده، تغییرات theme در commit قبلی را هم پوشش بده.
+          if [ -z "$CHANGED_FILES" ] && [ -n "$BASE_SHA" ]; then
+            PREVIOUS_SHA="$(git rev-parse "$BASE_SHA^" 2>/dev/null || true)"
+            if [ -n "$PREVIOUS_SHA" ]; then
+              CHANGED_FILES="$(git diff --name-only --diff-filter=M "$PREVIOUS_SHA" "$BASE_SHA" -- theme)"
+            fi
+          fi
           PUT_COMMANDS=""
           while IFS= read -r file; do
             [ -f "$file" ] || continue
