@@ -8,7 +8,6 @@ while ( have_posts() ) :
 	$sp_c       = sp_blog_cat( $sp_slug );
 	$sp_summary = (array) get_post_meta( $sp_id, '_sp_summary', true );
 	$sp_faq     = (array) get_post_meta( $sp_id, '_sp_faq', true );
-	$sp_sources = (array) get_post_meta( $sp_id, '_sp_sources', true );
 	$sp_html    = apply_filters( 'the_content', get_the_content() );
 	$sp_toc     = array();
 	$sp_html    = sp_toc_prepare( $sp_html, $sp_toc );
@@ -86,17 +85,6 @@ while ( have_posts() ) :
 								<div><?php echo wp_kses_post( wpautop( $f['a'] ) ); ?></div>
 							</details>
 						<?php endforeach; ?>
-					</section>
-				<?php endif; ?>
-
-				<?php if ( $sp_sources && ! empty( $sp_sources[0]['url'] ) ) : ?>
-					<section class="sp-sources">
-						<p class="sp-sources__h">منبع‌ها</p>
-						<ul>
-							<?php foreach ( $sp_sources as $s ) : ?>
-								<li><a href="<?php echo esc_url( $s['url'] ); ?>" rel="nofollow noopener" target="_blank"><?php echo esc_html( $s['title'] ); ?></a></li>
-							<?php endforeach; ?>
-						</ul>
 					</section>
 				<?php endif; ?>
 
