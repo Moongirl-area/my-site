@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SP_CONTENT_VERSION', 7 );
+define( 'SP_CONTENT_VERSION', 8 );
 
 add_action( 'init', function () {
 	if ( (int) get_option( 'sp_content_version', 0 ) >= SP_CONTENT_VERSION ) {
@@ -37,6 +37,7 @@ function sp_pages() {
 		'pricing'    => 'قیمت‌ها',
 		'founders'   => 'عضو بنیان‌گذار سودپز',
 		'learn'      => 'آموزش قیمت‌گذاری کیک و غذای خانگی',
+		'guide'      => 'راهنمای استفاده از سودپز',
 		'faq'        => 'سؤال‌های رایج',
 		'about'      => 'درباره‌ی سودپز',
 		'contact'    => 'تماس با ما',
