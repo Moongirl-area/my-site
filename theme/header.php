@@ -34,6 +34,7 @@
 			<a href="<?php echo esc_url( home_url( '/#features' ) ); ?>"><?php echo sp_icon( 'list', 17 ); ?>امکانات</a>
 			<a href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>"<?php echo is_page( 'calculator' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'calc', 17 ); ?>ماشین‌حساب<span class="sp-nav__free">رایگان</span></a>
 			<a href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>"<?php echo is_page( 'pricing' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'tag', 17 ); ?>قیمت‌ها</a>
+			<a href="<?php echo esc_url( sp_url( 'guide' ) ); ?>"<?php echo is_page( 'guide' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'book', 17 ); ?>راهنما</a>
 			<a href="<?php echo esc_url( sp_blog_url() ); ?>"<?php echo sp_is_blog_view() ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'book', 17 ); ?>مجله</a>
 		</nav>
 		<?php if ( is_user_logged_in() ) : ?>
