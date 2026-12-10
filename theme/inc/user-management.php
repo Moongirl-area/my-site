@@ -468,7 +468,7 @@ function sp_um_notifications_page() {
 				<small>اعلان‌هایی که هنوز خوانده نشده‌اند</small>
 			</article>
 			<article class="sp-notify-stat">
-				<span class="sp-notify-stat__icon sp-notify-stat__icon--recent"><?php echo sp_icon( 'calendar', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+				<span class="sp-notify-stat__icon sp-notify-stat__icon--recent"><?php echo sp_icon( 'list', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 				<span class="sp-notify-stat__label">ارسال‌های اخیر</span>
 				<strong><?php echo esc_html( sp_fa( count( $recent ) ) ); ?></strong>
 				<small>آخرین گروه‌های اعلان ارسالی</small>
