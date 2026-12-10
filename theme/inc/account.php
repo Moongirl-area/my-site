@@ -318,6 +318,7 @@ function sp_calc_user_data() {
 		$d['name']  = $u->display_name;
 		$d['store'] = (object) sp_user_store( $u->ID );
 		$d['rest']  = esc_url_raw( rest_url( 'soodpaz/v1/store' ) );
+		$d['suggest'] = esc_url_raw( rest_url( 'soodpaz/v1/ingredient-suggestions' ) );
 		$d['nonce'] = wp_create_nonce( 'wp_rest' );
 		$d          = array_merge( $d, sp_calc_plan_data( $u->ID ) );
 	}
