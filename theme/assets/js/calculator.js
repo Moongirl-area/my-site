@@ -301,7 +301,7 @@
 		function card(ref, name, sub, imgUrl, iconSvg, color, extraCls) {
 			if (q && norm(name).indexOf(q) < 0 && ref !== 'new') return;
 			var b = el('button', 'sp-rcard' + (extraCls ? ' ' + extraCls : '') + (ref === cur ? ' is-on' : ''));
-			b.type = 'button'; b.setAttribute('role', 'listitem'); b.dataset.ref = ref;
+			b.type = 'button'; b.dataset.ref = ref;
 			b.style.setProperty('--c', color || '#E8673C');
 			b.setAttribute('aria-pressed', ref === cur ? 'true' : 'false');
 			b.innerHTML = (imgUrl ? '<img class="sp-rcard__img" src="' + esc(imgUrl) + '" alt="" loading="lazy" decoding="async">' : '<span class="sp-rcard__ph">' + iconSvg + '</span>') +
@@ -707,7 +707,12 @@
 		$('r-price').textContent = price ? toman(price) : '—';
 		$('r-perkg').textContent = price && !one ? 'کل ' + faNum(n, 2) + ' ' + uu + ': ' + toman(price * n) : '';
 		$('r-current-label').textContent = 'الان هر ' + uu + ' رو چند می‌فروشی؟ (اختیاری)';
-		var mini = $('r-mini'); if (mini) { mini.textContent = price ? toman(price) : '—'; $('sp-minibar').hidden = !price || resultVisible; }
+		var mini = $('r-mini'), miniLabel = $('r-mini-label');
+		if (mini) {
+			if (miniLabel) miniLabel.textContent = R.from && !R.id && !dirty ? 'قیمت نمونه' : 'قیمت پیشنهادی';
+			mini.textContent = price ? toman(price) : '—';
+			$('sp-minibar').hidden = !price || !!missing || resultVisible;
+		}
 
 		var split = $('r-split'), profitAmt = Math.max(price - unitCost, 0);
 		var mh = $('sp-margin-hint');
