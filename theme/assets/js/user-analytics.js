@@ -22,7 +22,15 @@
 		}).catch(function () {});
 	}
 
-	function activity() { lastInput = Date.now(); }
+	function activity() {
+		var now = Date.now();
+		// بعد از یک دوره‌ی بیکاری، مبدأ سرور را بدون افزودن زمان تازه می‌کنیم.
+		if (document.visibilityState === 'visible' && now - lastInput >= 60000) {
+			lastBeat = now;
+			send('/heartbeat', { seconds: 0, page: page });
+		}
+		lastInput = now;
+	}
 	['pointerdown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(function (name) {
 		document.addEventListener(name, activity, { passive: true });
 	});
@@ -30,25 +38,25 @@
 	send('/event', { event_type: 'page_view', page: page });
 	if (page === 'dashboard') send('/event', { event_type: 'dashboard_viewed', page: page });
 
-	function beat(force) {
+	function beat() {
+		if (document.visibilityState !== 'visible') return;
 		var now = Date.now();
 		var elapsed = Math.max(0, Math.min(30, Math.round((now - lastBeat) / 1000)));
 		lastBeat = now;
-		var active = document.visibilityState === 'visible' && (now - lastInput) < 60000;
-		// ارسال صفر در زمان بیکاری، مبدأ زمانی سمت سرور را تازه می‌کند تا زمان idle شمرده نشود.
-		send('/heartbeat', { seconds: active ? elapsed : 0, page: page }, force);
+		if (elapsed && now - lastInput < 60000) {
+			send('/heartbeat', { seconds: elapsed, page: page });
+		}
 	}
 
-	window.setInterval(function () { beat(false); }, 15000);
+	window.setInterval(beat, 15000);
 	document.addEventListener('visibilitychange', function () {
 		if (document.visibilityState === 'hidden') {
-			beat(true);
+			lastBeat = Date.now();
 		} else {
 			lastBeat = Date.now();
 			activity();
 		}
 	});
-	window.addEventListener('pagehide', function () { beat(true); });
 
 	window.SP_UA_EVENT = function (eventType, data) {
 		data = data || {};
