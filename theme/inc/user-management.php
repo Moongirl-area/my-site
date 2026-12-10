@@ -195,8 +195,14 @@ function sp_um_users_page() {
 	$filter = isset( $_GET['plan'] ) ? sanitize_key( $_GET['plan'] ) : 'all';
 	$page = max( 1, absint( $_GET['paged'] ?? 1 ) );
 	$per_page = 25;
-	$args = array( 'number' => $per_page, 'offset' => ( $page - 1 ) * $per_page, 'orderby' => 'registered', 'order' => 'DESC', 'search' => $search ? '*' . $search . '*' : '', 'search_columns' => array( 'user_login', 'user_email', 'display_name' ) );
-	$all_users = get_users( array_merge( $args, array( 'number' => 5000, 'offset' => 0 ) ) );
+	$args = array( 'number' => 5000, 'offset' => 0, 'orderby' => 'registered', 'order' => 'DESC', 'search' => $search ? '*' . $search . '*' : '', 'search_columns' => array( 'user_login', 'user_email', 'display_name' ) );
+	$all_users = get_users( $args );
+	// جست‌وجوی موبایل از user meta هم پشتیبانی می‌شود.
+	if ( $search ) {
+		$by_mobile = get_users( array( 'number' => 5000, 'meta_query' => array( array( 'key' => 'sp_mobile', 'value' => $search, 'compare' => 'LIKE' ) ) ) );
+		$all_users = array_values( array_reduce( array_merge( $all_users, $by_mobile ), function ( $carry, $user ) { $carry[ (int) $user->ID ] = $user; return $carry; }, array() ) );
+		usort( $all_users, function ( $a, $b ) { return strcmp( $b->user_registered, $a->user_registered ); } );
+	}
 	$all_users = array_values( array_filter( $all_users, function ( $u ) use ( $filter ) {
 		if ( user_can( $u, 'manage_options' ) ) { return false; }
 		return 'all' === $filter || ( function_exists( 'sp_user_plan' ) && $filter === sp_user_plan( $u->ID ) );
