@@ -1,0 +1,22 @@
+name: بررسی تغییرات پنل مدیریت
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "theme/**"
+      - ".github/workflows/admin-feature-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: بررسی نحو PHP و JavaScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: بررسی نحو PHP
+        run: find theme -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: بررسی نحو JavaScript
+        run: find theme/assets/js -name "*.js" -print0 | xargs -0 -n1 node --check
