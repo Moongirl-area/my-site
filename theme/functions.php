@@ -159,7 +159,12 @@ add_action( 'after_switch_theme', function () {
  * (درخواست ‎?sp_deploy=… در پایان آپلود، یا باز کردن پیشخوان) اگر شناسه عوض شده باشد همه‌ی کش‌ها را پاک می‌کند.
  */
 function sp_flush_all_caches() {
-	do_action( 'litespeed_purge_all' );                                             // LiteSpeed Cache
+	// Purge All LSCache also needs to remove the combined/minified CSS and JS assets.
+	if ( class_exists( '\LiteSpeed\Purge' ) && is_callable( array( '\LiteSpeed\Purge', 'purge_all' ) ) ) {
+		\LiteSpeed\Purge::purge_all( 'Soodpaz theme deployment' );
+	} else {
+		do_action( 'litespeed_purge_all' );
+	}
 	if ( function_exists( 'rocket_clean_domain' ) ) { rocket_clean_domain(); }       // WP Rocket
 	if ( function_exists( 'w3tc_flush_all' ) ) { w3tc_flush_all(); }                 // W3 Total Cache
 	if ( function_exists( 'wp_cache_clear_cache' ) ) { wp_cache_clear_cache(); }     // WP Super Cache
