@@ -112,6 +112,9 @@ add_action( 'rest_api_init', function () {
 				array_unshift( $ids, $id );
 			}
 			update_user_meta( $uid, 'sp_saved_posts', array_slice( $ids, 0, 200 ) );
+			if ( function_exists( 'soodpaz_ua_log_event' ) ) {
+				soodpaz_ua_log_event( $uid, $on ? 'bookmark_added' : 'bookmark_removed', array( 'object_key' => $id, 'object_name' => get_the_title( $id ), 'page' => 'blog' ) );
+			}
 			return array( 'ok' => true, 'on' => $on, 'count' => count( $ids ) );
 		},
 	) );

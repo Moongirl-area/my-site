@@ -84,6 +84,37 @@ $sp_date = sp_prices_latest_date();
 								<input id="sp-iadd" type="text" autocomplete="off" placeholder="افزودن ماده: اسمش رو بنویس، مثلاً «خامه» یا «گوشت»" role="combobox" aria-expanded="false" aria-controls="sp-ilist-pop" aria-autocomplete="list">
 								<ul class="sp-combo__pop" id="sp-ilist-pop" role="listbox" hidden></ul>
 							</div>
+							<button type="button" class="sp-linkbtn sp-ing-suggest-toggle" id="sp-ing-suggest-toggle"><?php echo sp_icon( 'plus', 16 ); ?> پیشنهاد ماده به کتابخانه عمومی</button>
+							<div class="sp-ing-suggest" id="sp-ing-suggest" hidden>
+								<p class="sp-ing-suggest__intro">اگر ماده‌ای در فهرست نیست، پیشنهادش بده. بعد از بررسی و تأیید مدیر برای همه‌ی کاربران به کتابخانه اضافه می‌شه.</p>
+								<div class="sp-field-row sp-field-row--3">
+									<div class="sp-field">
+										<label for="sp-ing-suggest-name">نام ماده</label>
+										<input id="sp-ing-suggest-name" type="text" maxlength="60" placeholder="مثلاً پنیر پارمزان" required>
+									</div>
+									<div class="sp-field">
+										<label for="sp-ing-suggest-group">دسته‌بندی</label>
+										<select id="sp-ing-suggest-group">
+											<?php foreach ( sp_ing_groups() as $key => $label ) : ?>
+												<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
+											<?php endforeach; ?>
+										</select>
+									</div>
+									<div class="sp-field">
+										<label for="sp-ing-suggest-unit">واحد خرید</label>
+										<select id="sp-ing-suggest-unit">
+											<?php foreach ( sp_units() as $unit => $meta ) : ?>
+												<option value="<?php echo esc_attr( $unit ); ?>"<?php selected( 'کیلو', $unit ); ?>><?php echo esc_html( $unit ); ?></option>
+											<?php endforeach; ?>
+										</select>
+									</div>
+								</div>
+								<div class="sp-ing-suggest__actions">
+									<button type="button" class="sp-btn sp-btn--coral sp-btn--sm" id="sp-ing-suggest-submit">ارسال برای بررسی</button>
+									<button type="button" class="sp-linkbtn" id="sp-ing-suggest-cancel">انصراف</button>
+								</div>
+								<p class="sp-ing-suggest__message" id="sp-ing-suggest-message" role="status" aria-live="polite"></p>
+							</div>
 						</div>
 					</div>
 
@@ -210,7 +241,7 @@ $sp_date = sp_prices_latest_date();
 		<details class="sp-faq"><summary>باید حسابداری بلد باشم؟</summary><p>نه. تو مواد کیک یا غذات رو می‌دونی، بقیه‌ی حساب‌وکتاب با سودپز.</p></details>
 		<details class="sp-faq"><summary>برای غذای خانگی هم کار می‌کنه؟</summary><p>آره. «غذای خانگی» رو بزن و تعداد پرس دیگت رو بنویس. قیمت تمام‌شده و قیمت پیشنهادی هر پرس رو می‌بینی.</p></details>
 		<details class="sp-faq"><summary>قیمت پیشنهادی مواد از کجا میاد؟</summary><p>هر هفته از نرخ‌نامه‌ی میادین میوه و تره‌بار تهران، گزارش‌های مرکز آمار و میانگین قیمت فروشگاه‌های آنلاین جمع می‌شه و بعد از بازبینی روی سایت میاد. منبع و تاریخ هر قیمت کنارش نوشته شده. هر وقت خواستی، قیمت خرید خودت رو جاش بنویس.</p></details>
-		<details class="sp-faq"><summary>می‌تونم غذا یا کیکی که توی لیست نیست رو حساب کنم؟</summary><p>آره. «دستور خودم» رو بزن، اسمش رو بنویس و مواد رو یکی‌یکی اضافه کن. اگه ماده‌ای توی لیست نبود، اسمش رو بنویس و «ماده‌ی جدید» رو بزن تا با واحد و قیمت خودت اضافه بشه.</p></details>
+		<details class="sp-faq"><summary>می‌تونم ماده‌ای که توی فهرست نیست اضافه کنم؟</summary><p>آره. می‌تونی با «ماده‌ی جدید» اون رو فقط به مواد اختصاصی حساب خودت اضافه کنی؛ یا اگر عضو هستی، از «پیشنهاد ماده به کتابخانه عمومی» بفرستیش تا بعد از بررسی و تأیید مدیر برای همه کاربران در دسترس قرار بگیره.</p></details>
 		<details class="sp-faq"><summary>دستورهام کجا ذخیره می‌شن؟</summary><p>حساب کردن برای همه رایگانه و ثبت‌نام نمی‌خواد. برای اینکه دستورهات بمونن، <a href="<?php echo esc_url( sp_url( 'register' ) ); ?>">عضو شو</a> (رایگانه)؛ دستورها توی حسابت ذخیره می‌شن و از هر گوشی و کامپیوتری بهشون می‌رسی.</p></details>
 		<details class="sp-faq"><summary>کسی دستور من رو می‌بینه؟</summary><p>نه. دستورها و قیمت‌هات فقط توی حساب خودت هستن و کسی جز تو اون‌ها رو نمی‌بینه. اگه عضو نباشی، چیزی ذخیره نمی‌شه.</p></details>
 		<details class="sp-faq"><summary>موقع قطعی اینترنت کار می‌کنه؟</summary><p>آره، سرور سودپز داخل ایرانه.</p></details>
