@@ -258,12 +258,12 @@ function sp_um_notifications_page() {
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="sp-um-compose"><?php wp_nonce_field( 'sp_um_send_notification' ); ?><input type="hidden" name="action" value="sp_um_send_notification">
 			<h2>ارسال اعلان جدید</h2><label>عنوان اعلان<input type="text" name="title" maxlength="190" required></label><label>متن اعلان<textarea name="body" rows="4" required></textarea></label><label>لینک (اختیاری)<input type="url" name="url" placeholder="https://soodpaz.com/..."></label>
 			<label>مخاطبان<select name="segment" id="sp-um-segment"><option value="all">همه کاربران</option><option value="pro">فقط پرو</option><option value="free">فقط رایگان</option><option value="trial">فقط آزمایشی</option><option value="expires7">پرو با حداکثر ۷ روز تا انقضا</option><option value="expires30">پرو با حداکثر ۳۰ روز تا انقضا</option><option value="active30">فعال در ۳۰ روز اخیر</option><option value="inactive30">بدون فعالیت در ۳۰ روز اخیر</option><option value="new30">عضویت در ۳۰ روز اخیر</option><option value="selected">کاربران انتخابی (شناسه‌ها)</option></select></label>
-			<label id="sp-um-selected" hidden>شناسه کاربران، با کاما جدا کن<input type="text" name="user_ids" placeholder="مثلاً 12, 25, 38"></label>
+			<div id="sp-um-selected" hidden><label>انتخاب کاربران</label><input type="search" id="sp-um-user-search" placeholder="جست‌وجوی کاربر در فهرست"><select name="user_ids[]" id="sp-um-user-ids" multiple size="8" style="min-height:180px"><?php foreach ( get_users( array( 'number' => 5000, 'orderby' => 'display_name', 'order' => 'ASC' ) ) as $recipient ) : if ( user_can( $recipient, 'manage_options' ) ) { continue; } ?><option value="<?php echo (int) $recipient->ID; ?>"><?php echo esc_html( $recipient->display_name . ' — ' . $recipient->user_email ); ?></option><?php endforeach; ?></select><small>برای انتخاب چند نفر، کلید Ctrl (در مک Cmd) رو نگه دار.</small></div>
 			<p><button class="button button-primary button-hero">ارسال اعلان</button></p>
 		</form>
 		<h2>اعلان‌های ارسال‌شده</h2><table class="widefat striped"><thead><tr><th>عنوان</th><th>تاریخ</th><th>گیرندگان</th><th>خوانده‌شده</th></tr></thead><tbody><?php if ( ! $recent ) : ?><tr><td colspan="4">هنوز اعلانی ارسال نشده.</td></tr><?php endif; ?><?php foreach ( $recent as $r ) : ?><tr><td><b><?php echo esc_html( $r['title'] ); ?></b><br><small><?php echo esc_html( wp_trim_words( $r['body'], 18 ) ); ?></small></td><td><?php echo esc_html( $r['created_at'] ); ?></td><td><?php echo esc_html( sp_fa( $r['recipients'] ) ); ?></td><td><?php echo esc_html( sp_fa( $r['readers'] ) ); ?></td></tr><?php endforeach; ?></tbody></table>
 	</div>
-	<script>(function(){var s=document.getElementById('sp-um-segment'),u=document.getElementById('sp-um-selected');if(s&&u){var f=function(){u.hidden=s.value!=='selected';};s.addEventListener('change',f);f();}})();</script>
+	<script>(function(){var s=document.getElementById('sp-um-segment'),u=document.getElementById('sp-um-selected'),q=document.getElementById('sp-um-user-search'),list=document.getElementById('sp-um-user-ids');if(s&&u){var f=function(){u.hidden=s.value!=='selected';};s.addEventListener('change',f);f();}if(q&&list){q.addEventListener('input',function(){var term=q.value.toLowerCase();Array.prototype.forEach.call(list.options,function(o){o.hidden=term!==''&&o.text.toLowerCase().indexOf(term)===-1;});});}})();</script>
 	<?php
 }
 add_action( 'admin_menu', function () {
@@ -276,7 +276,8 @@ add_action( 'admin_post_sp_um_send_notification', function () {
 	if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'دسترسی غیرمجاز.' ); }
 	check_admin_referer( 'sp_um_send_notification' );
 	$segment = sanitize_key( wp_unslash( $_POST['segment'] ?? 'all' ) );
-	$ids = array_filter( array_map( 'absint', preg_split( '/\s*,\s*/', sanitize_text_field( wp_unslash( $_POST['user_ids'] ?? '' ) ) ) ) );
+	$ids_raw = isset( $_POST['user_ids'] ) ? (array) wp_unslash( $_POST['user_ids'] ) : array();
+	$ids = array_values( array_unique( array_filter( array_map( 'absint', $ids_raw ) ) ) );
 	$result = sp_um_send_notification( wp_unslash( $_POST['title'] ?? '' ), wp_unslash( $_POST['body'] ?? '' ), wp_unslash( $_POST['url'] ?? '' ), $segment, $ids );
 	$redirect = add_query_arg( array( 'page' => 'soodpaz-notifications', 'sp_sent' => is_wp_error( $result ) ? 0 : $result['sent'], 'sp_error' => is_wp_error( $result ) ? rawurlencode( $result->get_error_message() ) : '' ), admin_url( 'admin.php' ) );
 	wp_safe_redirect( $redirect ); exit;
