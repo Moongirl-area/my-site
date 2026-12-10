@@ -377,6 +377,18 @@ function soodpaz_render_admin_overview() {
 	ob_start();
 	?>
 	<style>
+		@font-face{font-family:Vazirmatn;src:url('<?php echo esc_url( SP_URI . '/assets/fonts/Vazirmatn-var.woff2' ); ?>') format('woff2');font-weight:100 900;font-display:swap}
+		@font-face{font-family:SPDisplay;src:url('<?php echo esc_url( SP_URI . '/assets/fonts/Estedad-800.woff2' ); ?>') format('woff2');font-weight:800 900;font-display:swap}
+		.sp-kova,.sp-kova button,.sp-kova input,.sp-kova select{font-family:Vazirmatn,Tahoma,sans-serif}
+		.sp-kova h1,.sp-kova h2,.sp-kova h3,.sp-kv-balance,.sp-kv-tile__big{font-family:SPDisplay,Vazirmatn,sans-serif}
+		.sp-kova{font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.85}
+		.sp-kova__hi,.sp-kova h2,.sp-kova h3{letter-spacing:0;line-height:1.55}
+		.sp-kova__sub{line-height:1.9}
+		.sp-kv-card{border:1px solid var(--kv-border);box-shadow:0 6px 24px rgba(35,35,38,.045)}
+		.sp-kv-tbl,.sp-kv-tbl th,.sp-kv-tbl td{font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.8}
+		.sp-kv-tbl th{font-weight:800;padding:12px 11px}
+		.sp-kv-tbl td{padding:13px 11px}
+		.sp-kv-in{font-family:Vazirmatn,Tahoma,sans-serif;min-height:40px}
 		.sp-kova {
 			--kv-bg: #F3F2EE;
 			--kv-card: #FFFFFF;
@@ -1119,7 +1131,11 @@ add_action( 'admin_menu', function () {
 		'manage_options',
 		'soodpaz-overview',
 		function () {
-			echo '<div class="wrap">' . soodpaz_render_admin_overview() . '</div>';
+			$overview = soodpaz_render_admin_overview();
+			if ( function_exists( 'soodpaz_ua_render_admin_section' ) ) {
+				$overview .= soodpaz_ua_render_admin_section();
+			}
+			echo '<div class="wrap">' . $overview . '</div>';
 		},
 		'dashicons-chart-area',
 		2
