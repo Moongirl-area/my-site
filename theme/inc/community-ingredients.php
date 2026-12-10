@@ -104,6 +104,29 @@ add_action( 'rest_api_init', function () {
 	) );
 } );
 
+/** درخواست‌های در انتظارِ حساب حذف‌شده پاک می‌شوند؛ ماده‌ی تأییدشده عمومی باقی می‌ماند. */
+add_action( 'delete_user', function ( $user_id ) {
+	$requests = sp_community_ingredient_requests();
+	foreach ( $requests as $request_id => $item ) {
+		if ( (int) ( $item['user_id'] ?? 0 ) === (int) $user_id ) {
+			unset( $requests[ $request_id ] );
+		}
+	}
+	update_option( 'sp_community_ingredient_requests', $requests, false );
+
+	$approved = sp_community_ingredient_approved();
+	$changed  = false;
+	foreach ( $approved as $key => $item ) {
+		if ( (int) ( $item['submitted_by'] ?? 0 ) === (int) $user_id ) {
+			unset( $approved[ $key ]['submitted_by'] );
+			$changed = true;
+		}
+	}
+	if ( $changed ) {
+		update_option( 'sp_community_ingredients', $approved, false );
+	}
+}, 10, 1 );
+
 /** بررسی و تأیید یا رد پیشنهاد توسط مدیر سایت. */
 add_action( 'admin_post_sp_community_ingredient_review', function () {
 	if ( ! current_user_can( 'manage_options' ) ) {
