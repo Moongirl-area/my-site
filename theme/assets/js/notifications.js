@@ -1,8 +1,11 @@
 /* صندوق اعلان‌های داخلی سودپز */
 (function () {
 	'use strict';
-	var root = document.getElementById('sp-notify');
-	if (!root) return;
+
+	function init() {
+		var root = document.getElementById('sp-notify');
+		if (!root || root.dataset.spNotifyInit === '1') return;
+		root.dataset.spNotifyInit = '1';
 	var button = root.querySelector('.sp-notify__bell');
 	var panel = root.querySelector('.sp-notify__panel');
 	var list = root.querySelector('.sp-notify__items');
@@ -80,4 +83,12 @@
 	// شمارنده هنگام ورود و سپس هر ۶۰ ثانیه به‌روز می‌شود.
 	load();
 	window.setInterval(load, 60000);
+	}
+
+	// ممکن است مارک‌آپ اعلان‌ها بعد از فایل اسکریپت در wp_footer چاپ شود.
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', init, { once: true });
+	} else {
+		init();
+	}
 })();
