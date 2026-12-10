@@ -16,6 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: بررسی سئو و ساخت فهرست مجله
+        run: python3 blog-tools/build_index.py
+
       - name: بررسی خطای PHP
         run: find theme -name "*.php" -print0 | xargs -0 -n1 php -l
       - name: بررسی نحو JavaScript
