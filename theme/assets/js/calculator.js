@@ -352,7 +352,6 @@
 		if (!canCreate()) { proGate('توی پلن رایگان یه دستور ذخیره‌شده داری. برای دستورهای بیشتر، پرو بگیر.'); return; }
 		if (!R.from) delete store.draft[R.kitchen];
 		R.id = uid('r'); R.from = R.from || null; R.updated = Date.now();
-		if (window.SP_UA_EVENT) window.SP_UA_EVENT('recipe_saved', { object_key: R.id, object_name: R.name, details: { kitchen: R.kitchen, ingredients_count: R.items.length } });
 		if (isFree()) ME.freeId = R.id;
 		store.recipes[R.id] = clone(R); store.last[R.kitchen] = currentRef();
 		dirty = false; persist(); renderHead(); renderPicker(); status('ذخیره شد ✓');
@@ -570,7 +569,6 @@
 		var k = o.k;
 		if (k === '__new') {
 			var id = uid('i'); store.ings[id] = { name: o.name, unit: 'کیلو', p: 0 }; persist(); k = 'c:' + id;
-			if (window.SP_UA_EVENT) window.SP_UA_EVENT('custom_ingredient_created', { object_key: id, object_name: o.name, details: { custom: true } });
 		}
 		var idx = -1; R.items.forEach(function (it, j) { if (it.k === k) idx = j; });
 		if (idx < 0) {
