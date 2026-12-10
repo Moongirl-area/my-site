@@ -182,7 +182,7 @@ a.sp-catchip:hover { background: var(--c); color: #fff; }
 .sp-post__body { font-size: 18px; line-height: 2.05; max-width: none; }
 .sp-post__body > p:first-child::first-letter { font-family: var(--display); }
 .sp-post__body h2 { font-family: var(--display); font-size: clamp(25px, 2.6vw, 31px); line-height: 1.5; margin: 1.8em 0 .6em; scroll-margin-top: 100px; position: relative; }
-.sp-post__body h2::before { content: ""; display: block; width: 44px; height: 4px; border-radius: 4px; background: var(--c); margin-bottom: 14px; }
+.sp-post__body h2::after { content: ""; display: block; width: 56px; height: 4px; border-radius: 4px; background: var(--c); margin-top: 12px; margin-inline-start: 0; }
 .sp-post__body h3 { font-size: 21px; margin: 1.5em 0 .5em; scroll-margin-top: 100px; }
 .sp-post__body a { color: var(--coral-d); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .sp-post__body a:hover { color: var(--ink); }
@@ -236,11 +236,6 @@ a.sp-catchip:hover { background: var(--c); color: #fff; }
 .sp-pfaq summary::after { content: "+"; font-size: 22px; line-height: 1; color: var(--c); transition: transform .2s; }
 .sp-pfaq details[open] summary::after { transform: rotate(45deg); }
 .sp-pfaq details > div { padding: 0 20px 14px; color: var(--ink-2); line-height: 1.95; }
-
-.sp-sources { margin-top: 30px; font-size: 14px; color: var(--muted); }
-.sp-sources__h { font-weight: 700; margin-bottom: 4px; }
-.sp-sources ul { margin: 0; padding-inline-start: 1.2em; }
-.sp-sources a { color: var(--muted); }
 
 .sp-post__tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 0; }
 .sp-post__tags span { font-size: 13px; padding: 2px 12px; background: var(--stone); border-radius: 999px; color: var(--muted); }
