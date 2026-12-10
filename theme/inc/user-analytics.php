@@ -326,7 +326,7 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 	echo soodpaz_ua_admin_styles(); // phpcs:ignore WordPress.Security.EscapeOutput
 	?>
 	<div class="sp-kova" style="background:#f3f2ee;padding:22px;border-radius:22px;direction:rtl;text-align:right">
-		<a class="sp-ua__back" href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz-overview' ) ); ?>">← بازگشت به نمای کلی</a>
+		<a class="sp-ua__back" href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz-usage' ) ); ?>">← بازگشت به نمای کلی</a>
 		<div class="sp-ua__head"><div><h1 style="font-size:22px;margin:0 0 5px">پروفایل فعالیت کاربر</h1><p class="sp-ua__muted"><?php echo esc_html( $user->display_name . ' · ' . $user->user_email ); ?></p></div><span class="sp-kv-pill">نمای فقط‌خواندنی</span></div>
 		<div class="sp-ua__stats">
 			<div class="sp-ua__stat"><b><?php echo esc_html( soodpaz_ua_duration( $summary['total_seconds'] ) ); ?></b><small>زمان حضور فعال</small></div>
