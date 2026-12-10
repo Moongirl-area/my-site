@@ -178,6 +178,19 @@ function soodpaz_ua_user_summary( $user_id ) {
 	);
 }
 
+/** شمارش رویدادهای مهم یک کاربر و مواد پرتکرار انتخاب‌شده. */
+function soodpaz_ua_event_counts( $user_id ) {
+	global $wpdb;
+	$table = $wpdb->prefix . 'sp_user_activity';
+	$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT event_type, COUNT(*) AS total FROM {$table} WHERE user_id = %d GROUP BY event_type", $user_id ), OBJECT_K );
+	$counts = array();
+	foreach ( (array) $rows as $type => $row ) {
+		$counts[ $type ] = (int) $row->total;
+	}
+	$top = $wpdb->get_results( $wpdb->prepare( "SELECT object_name, COUNT(*) AS total FROM {$table} WHERE user_id = %d AND event_type = 'ingredient_added' AND object_name <> '' GROUP BY object_name ORDER BY total DESC LIMIT 8", $user_id ) );
+	return array( 'counts' => $counts, 'top_ingredients' => $top );
+}
+
 /** نمایش زمان به شکل خوانا. */
 function soodpaz_ua_duration( $seconds ) {
 	$seconds = max( 0, (int) $seconds );
@@ -242,7 +255,7 @@ function soodpaz_ua_render_admin_section() {
 	ob_start();
 	echo soodpaz_ua_admin_styles(); // phpcs:ignore WordPress.Security.EscapeOutput
 	?>
-	<section class="sp-kv-card sp-ua">
+	<div class="sp-kova"><section class="sp-kv-card sp-ua">
 		<div class="sp-ua__head">
 			<div><h2>رفتار و میزان استفاده کاربران</h2><p class="sp-ua__muted">آمار از زمان فعال شدن این سیستم ثبت می‌شود؛ سابقه‌ی قبل از آن در دسترس نیست.</p></div>
 			<div class="sp-ua__tools"><input class="sp-ua__input" type="search" id="spUaSearch" placeholder="جست‌وجوی نام یا ایمیل"><span class="sp-kv-pill">فقط مدیر سایت</span></div>
@@ -273,7 +286,7 @@ function soodpaz_ua_render_admin_section() {
 				</tbody>
 			</table>
 		</div>
-	</section>
+	</section></div>
 	<script>
 	(function(){var i=document.getElementById('spUaSearch'),t=document.getElementById('spUaTable');if(!i||!t)return;i.addEventListener('input',function(){var q=i.value.toLowerCase().trim();t.querySelectorAll('tbody tr').forEach(function(r){r.style.display=!q||r.getAttribute('data-search').indexOf(q)!==-1?'':'none';});});})();
 	</script>
@@ -291,6 +304,8 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 		return '<div class="notice notice-error"><p>کاربر پیدا نشد.</p></div>';
 	}
 	$summary = soodpaz_ua_user_summary( $user_id );
+	$event_stats = soodpaz_ua_event_counts( $user_id );
+	$event_counts = $event_stats['counts'];
 	$store   = function_exists( 'sp_user_store' ) ? sp_user_store( $user_id ) : array();
 	$recipes = isset( $store['recipes'] ) && is_array( $store['recipes'] ) ? $store['recipes'] : array();
 	$custom  = isset( $store['ings'] ) && is_array( $store['ings'] ) ? $store['ings'] : array();
@@ -323,6 +338,23 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 			<div class="sp-ua__stat"><b><?php echo esc_html( esc_html( $plan['label'] ?? 'نامشخص' ) ); ?></b><small>وضعیت اشتراک</small></div>
 			<div class="sp-ua__stat"><b><?php echo esc_html( soodpaz_ua_date( strtotime( $user->user_registered ) ) ); ?></b><small>تاریخ عضویت</small></div>
 		</div>
+
+		<section class="sp-ua__section">
+			<div class="sp-ua__head"><h2>میزان استفاده از امکانات</h2><span class="sp-ua__muted">رویدادهای ثبت‌شده از زمان فعال‌سازی</span></div>
+			<div class="sp-ua__stats">
+				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['recipe_saved'] ?? 0 ) ); ?></b><small>دستورهای ذخیره‌شده</small></div>
+				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['recipe_updated'] ?? 0 ) ); ?></b><small>ویرایش دستور</small></div>
+				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_added'] ?? 0 ) ); ?></b><small>افزودن ماده به دستور</small></div>
+				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_quantity_set'] ?? 0 ) ); ?></b><small>ثبت مقدار مواد</small></div>
+				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['custom_ingredient_created'] ?? 0 ) ); ?></b><small>ساخت ماده اختصاصی</small></div>
+				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['bookmark_added'] ?? 0 ) ); ?></b><small>ذخیره مطلب مجله</small></div>
+			</div>
+			<div class="sp-ua__cards">
+				<div class="sp-ua__card"><h3>مواد پرتکرار اضافه‌شده به دستورها</h3>
+					<?php if ( $event_stats['top_ingredients'] ) : ?><ul class="sp-ua__list"><?php foreach ( $event_stats['top_ingredients'] as $ing ) : ?><li><?php echo esc_html( $ing->object_name ); ?> <b>· <?php echo esc_html( sp_fa( $ing->total ) ); ?> بار</b></li><?php endforeach; ?></ul><?php else : ?><p>هنوز ماده‌ای به‌صورت رویداد ثبت نشده است.</p><?php endif; ?>
+				</div>
+			</div>
+		</section>
 
 		<section class="sp-ua__section">
 			<div class="sp-ua__head"><h2>پیش‌نمایش داشبورد و دستورهای کاربر</h2><span class="sp-ua__muted">اطلاعات خصوصی؛ فقط مدیر سایت</span></div>
