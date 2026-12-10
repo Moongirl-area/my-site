@@ -174,6 +174,7 @@ add_action( 'admin_post_sp_pay_act', function () {
 		$uid  = (int) $p->post_author;
 		$from = max( time(), (int) get_user_meta( $uid, 'sp_pro_until', true ) );
 		update_user_meta( $uid, 'sp_pro_until', $from + $days * DAY_IN_SECONDS );
+		delete_user_meta( $uid, 'sp_admin_force_free' );
 		delete_user_meta( $uid, 'sp_price_snap' );
 		if ( 'founder' === (string) get_post_meta( $id, 'sp_plan', true ) && ! get_user_meta( $uid, 'sp_founder', true ) ) {
 			update_user_meta( $uid, 'sp_founder', current_time( 'Y-m-d' ) ); // قیمت قفل‌شده‌ی بنیان‌گذار

@@ -479,6 +479,10 @@ function sp_user_plan( $uid ) {
 	if ( user_can( $uid, 'manage_options' ) || (int) get_user_meta( $uid, 'sp_pro_until', true ) > time() ) {
 		return 'pro';
 	}
+	// اگر مدیر کاربر را دستی رایگان کرده باشد، دوره‌ی آزمایشی قبلی دوباره فعال نمی‌شود.
+	if ( get_user_meta( $uid, 'sp_admin_force_free', true ) ) {
+		return 'free';
+	}
 	return time() < sp_trial_start( $uid ) + sp_trial_days() * DAY_IN_SECONDS ? 'trial' : 'free';
 }
 if ( ! get_option( 'sp_plans_since' ) ) {
@@ -622,6 +626,7 @@ function sp_user_plan_save( $uid ) {
 	if ( $add > 0 ) {
 		$from = max( time(), (int) get_user_meta( $uid, 'sp_pro_until', true ) );
 		update_user_meta( $uid, 'sp_pro_until', $from + $add * DAY_IN_SECONDS );
+		delete_user_meta( $uid, 'sp_admin_force_free' );
 		delete_user_meta( $uid, 'sp_price_snap' );
 	}
 }
