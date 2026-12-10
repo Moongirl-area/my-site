@@ -403,6 +403,37 @@ function sp_cta_calc_url( $type, $where = '', $slug = '' ) {
 }
 
 /**
+ * دعوت کوتاه ابتدای مطلب؛ بعد از پاراگراف اول تزریق می‌شود.
+ */
+function sp_introcta_html( $type = 'calculator', $slug = '' ) {
+	$food = 'food' === $type;
+	$line = $food
+		? 'اگه این غذا رو برای فروش آماده می‌کنی، هزینه‌ی هر پرس، دستمزد و بسته‌بندی رو با قیمت خرید خودت حساب کن.'
+		: 'اگه این کیک یا شیرینی رو برای سفارش می‌پزی، هزینه‌ی مواد، دستمزد و بسته‌بندی رو قبل از قیمت دادن حساب کن.';
+	ob_start();
+	?>
+	<aside class="sp-introcta" aria-label="محاسبه قیمت با سودپز">
+		<span class="sp-introcta__ico"><?php echo sp_icon( 'calc', 18 ); // phpcs:ignore ?></span>
+		<span class="sp-introcta__text"><?php echo esc_html( $line ); ?></span>
+		<a href="<?php echo esc_url( sp_cta_calc_url( $type, 'intro', $slug ) ); ?>">با سودپز رایگان حساب کن</a>
+	</aside>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/** دعوت کوتاه را بعد از نخستین پاراگراف می‌گذارد. */
+function sp_inject_introcta( $html, $type = 'calculator', $slug = '' ) {
+	if ( false !== strpos( $html, 'sp-introcta' ) ) {
+		return $html;
+	}
+	if ( preg_match( '/<p\b[^>]*>.*?<\/p>/is', $html, $m, PREG_OFFSET_CAPTURE ) ) {
+		$end = $m[0][1] + strlen( $m[0][0] );
+		return substr( $html, 0, $end ) . sp_introcta_html( $type, $slug ) . substr( $html, $end );
+	}
+	return $html;
+}
+
+/**
  * کادر کوچک وسط مطلب. بعد از اولین جدول هزینه تزریق می‌شود (sp_inject_midcta).
  * حرفش یکیه: این عدد مال قیمت‌های ماست؛ با قیمت خودت دوباره حساب کن.
  */
@@ -461,22 +492,19 @@ function sp_post_cta( $post_id ) {
 	?>
 	<aside class="sp-endcta<?php echo $food ? ' sp-endcta--food' : ''; ?>">
 		<div class="sp-endcta__top">
-			<img class="sp-endcta__soodi" src="<?php echo esc_url( sp_soodi_url( 'hero' ) ); ?>" alt="سودی، شخصیت سودپز" width="92" height="92" loading="lazy" decoding="async">
-			<div>
-				<h3>سودپز چیه؟</h3>
-				<p>یه ابزار فارسیه برای آشپز و قناد خانگی: می‌گه <?php echo $food ? 'هر پرس غذات' : 'هر کیک و شیرینیت'; ?> واقعاً چند تموم می‌شه و چند باید بفروشی که ضرر نکنی. حساب دستمزد خودت، گاز<?php echo $food ? ' اجاق و ظرف' : ' فر و جعبه'; ?> هم توش هست.</p>
-			</div>
+			<h3>سودپز چیه و چه کمکی می‌کنه؟</h3>
+			<p>سودپز یه ابزار فارسی برای آشپز و قناد خانگیه. هزینه‌ی مواد اولیه، دستمزد و خرج‌های جانبی رو حساب می‌کنی تا قیمت تمام‌شده و قیمت فروش رو با دید روشن‌تری تعیین کنی. با تغییر قیمت یه ماده، دستورهای مرتبطت هم یک‌جا به‌روز می‌شن.</p>
 		</div>
 		<ul class="sp-endcta__list">
-			<li><?php echo sp_icon( 'refresh', 18 ); // phpcs:ignore ?><span><b>یه عدد عوض کن، همه‌ی قیمت‌ها درست شن.</b> <?php echo $food ? 'گوشت گرون شد؟' : 'خامه گرون شد؟'; ?> قیمت همه‌ی دستورهات با یه کلیک به‌روز می‌شه.</span></li>
-			<li><?php echo sp_icon( 'tag', 18 ); // phpcs:ignore ?><span><b>قیمت مواد رو ما به‌روز می‌کنیم.</b> هر هفته، از بازار و فروشگاه‌های آنلاین.</span></li>
-			<li><?php echo sp_icon( 'warn', 18 ); // phpcs:ignore ?><span><b>هشدار ضرر.</b> هر دستوری که زیر قیمت تمام‌شده می‌فروشی، قرمز می‌شه.</span></li>
+			<li><?php echo sp_icon( 'calc', 18 ); // phpcs:ignore ?><span><b>هزینه‌ی واقعی هر پرس یا هر کیلو رو ببین.</b> قیمت مواد رو با چیزی که خودت خریدی هماهنگ کن.</span></li>
+			<li><?php echo sp_icon( 'tag', 18 ); // phpcs:ignore ?><span><b>دستمزد و هزینه‌های جانبی رو جا ننداز.</b> بسته‌بندی، گاز، فر و خرج‌های ریز هم بخشی از قیمت تمام‌شده‌ان.</span></li>
+			<li><?php echo sp_icon( 'refresh', 18 ); // phpcs:ignore ?><span><b>با تغییر قیمت مواد، دوباره از صفر حساب نکن.</b> دستورهایی که از اون ماده استفاده می‌کنن با هم به‌روز می‌شن.</span></li>
 		</ul>
 		<div class="sp-endcta__btns">
 			<a class="sp-btn sp-btn--coral" href="<?php echo esc_url( sp_cta_calc_url( $type, 'end', get_post_field( 'post_name', $post_id ) ) ); ?>"><?php echo sp_icon( 'calc', 20 ); // phpcs:ignore ?>ماشین‌حساب رایگان</a>
-			<a class="sp-btn sp-btn--ghost" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">سودپز پرو چیه؟</a>
+			<a class="sp-btn sp-btn--ghost" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">دیدن امکانات سودپز</a>
 		</div>
-		<p class="sp-endcta__note">رایگان، بدون ثبت‌نام، روی گوشی. سرور داخل ایران؛ موقع قطعی هم بازه.</p>
+		<p class="sp-endcta__note">ماشین‌حساب پایه رایگانه و بدون ثبت‌نام کار می‌کنه. برای دیدن امکانات کامل‌تر، صفحه‌ی امکانات سودپز رو ببین.</p>
 	</aside>
 	<?php
 }
