@@ -336,7 +336,28 @@ a.sp-catchip:hover { background: var(--c); color: #fff; }
 	.sp-midcta__btn { grid-column: 1 / -1; justify-content: center; }
 }
 
+/* دعوت کوتاه بعد از مقدمه */
+.sp-introcta {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	margin: 20px 0 28px;
+	padding: 13px 16px;
+	border: 1px solid rgba(158, 47, 40, .18);
+	border-right: 4px solid var(--coral);
+	border-radius: 14px;
+	background: #FFF7EC;
+	color: var(--ink);
+	font-size: 14.5px;
+	line-height: 1.9;
+}
+.sp-introcta__ico { display: inline-flex; color: var(--coral); flex: none; }
+.sp-introcta__text { flex: 1 1 260px; }
+.sp-introcta a { color: var(--coral); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+
 /* کادر پایان مطلب: سودپز چیه */
+
 .sp-endcta {
 	--ec: var(--coral);
 	margin: 48px 0 0;
@@ -346,8 +367,7 @@ a.sp-catchip:hover { background: var(--c); color: #fff; }
 	color: #fff;
 }
 .sp-endcta--food { --ec: #39C0BC; }
-.sp-endcta__top { display: flex; align-items: flex-start; gap: 18px; }
-.sp-endcta__soodi { width: 92px; height: 92px; flex: none; }
+.sp-endcta__top { display: block; max-width: 760px; }
 .sp-endcta h3 { margin: 0 0 6px; font-size: 22px; color: #fff; }
 .sp-endcta__top p { margin: 0; color: #C9C5BE; font-size: 16px; line-height: 1.9; }
 .sp-endcta__list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -361,7 +381,6 @@ a.sp-catchip:hover { background: var(--c); color: #fff; }
 
 @media (max-width: 620px) {
 	.sp-endcta { padding: 22px 20px; }
-	.sp-endcta__top { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
-	.sp-endcta__soodi { width: 76px; height: 76px; }
+	.sp-endcta__top { text-align: center; }
 	.sp-endcta__btns .sp-btn { flex: 1 1 100%; justify-content: center; }
 }
