@@ -185,6 +185,7 @@ function sp_community_ingredient_admin_page() {
 	$requests = sp_community_ingredient_requests();
 	$approved = sp_community_ingredient_approved();
 	$groups   = sp_ing_groups();
+	$prices   = function_exists( 'sp_price_info' ) ? sp_price_info() : array();
 	?>
 	<div class="wrap" dir="rtl">
 		<h1>پیشنهاد مواد غذایی کاربران</h1>
@@ -201,6 +202,7 @@ function sp_community_ingredient_admin_page() {
 		}
 		?>
 		<p>پیشنهادها تا زمان تأیید مدیر فقط در همین صفحه دیده می‌شوند و در ماشین‌حساب کاربران نمایش داده نمی‌شوند. بعد از تأیید، ماده در کتابخانه عمومی و جدول قیمت‌ها قرار می‌گیرد.</p>
+		<p><a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz' ) ); ?>">رفتن به قیمت مواد و ثبت قیمت مرجع</a></p>
 		<h2>در انتظار بررسی (<?php echo esc_html( number_format_i18n( count( $requests ) ) ); ?>)</h2>
 		<?php if ( $requests ) : ?>
 			<table class="widefat striped" style="max-width:1100px">
@@ -235,13 +237,14 @@ function sp_community_ingredient_admin_page() {
 		<h2 style="margin-top:28px">مواد اضافه‌شده به کتابخانه عمومی (<?php echo esc_html( number_format_i18n( count( $approved ) ) ); ?>)</h2>
 		<?php if ( $approved ) : ?>
 			<table class="widefat striped" style="max-width:900px">
-				<thead><tr><th>نام ماده</th><th>دسته‌بندی</th><th>واحد خرید</th><th>تأیید در</th></tr></thead>
+				<thead><tr><th>نام ماده</th><th>دسته‌بندی</th><th>واحد خرید</th><th>قیمت مرجع</th><th>تأیید در</th></tr></thead>
 				<tbody>
-				<?php foreach ( $approved as $item ) : ?>
+				<?php foreach ( $approved as $key => $item ) : ?>
 					<tr>
 						<td><?php echo esc_html( $item['name'] ?? '' ); ?></td>
 						<td><?php echo esc_html( $groups[ $item['group'] ] ?? ( $item['group'] ?? '—' ) ); ?></td>
 						<td><?php echo esc_html( $item['unit'] ?? '—' ); ?></td>
+						<td><?php echo ! empty( $prices[ $key ]['p'] ) ? esc_html( sp_fa( $prices[ $key ]['p'] ) . ' تومان' ) : '<span style="color:#b45309">ثبت نشده</span>'; ?></td>
 						<td><?php echo esc_html( $item['approved_at'] ?? '—' ); ?></td>
 					</tr>
 				<?php endforeach; ?>
