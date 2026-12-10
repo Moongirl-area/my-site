@@ -373,7 +373,6 @@
 			return;
 		}
 		clearTimeout(delArmed); delArmed = 0; b.classList.remove('is-armed'); b.innerHTML = icon('trash');
-		if (window.SP_UA_EVENT) window.SP_UA_EVENT('recipe_deleted', { object_key: R.id, object_name: R.name });
 		delete store.recipes[R.id]; store.last[R.kitchen] = ''; persist();
 		open('lib:'); status('حذف شد');
 	});
@@ -595,7 +594,7 @@
 	});
 	pop.addEventListener('mousedown', function (e) { e.preventDefault(); });
 	pop.addEventListener('click', function (e) { var li = e.target.closest('.sp-combo__opt'); if (li) choose(+li.dataset.i); });
-	 addIn.addEventListener('blur', function () { setTimeout(closePop, 120); });
+	addIn.addEventListener('blur', function () { setTimeout(closePop, 120); });
 
 	/* ---------- پیشنهاد ماده به کتابخانه‌ی عمومی ---------- */
 	var suggestToggle = $('sp-ing-suggest-toggle');
@@ -621,6 +620,7 @@
 			suggestBox.hidden = true;
 			suggestMessage.textContent = '';
 		});
+		suggestName.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); suggestSubmit.click(); } });
 		suggestSubmit.addEventListener('click', function () {
 			var name = suggestName.value.trim();
 			if (!name) {
