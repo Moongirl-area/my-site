@@ -166,28 +166,6 @@ function sp_ingredients() {
 		'mayo'         => sp_ing( 'سس مایونز', 'spice', 'کیلو', 0.95 ),
 		'lemonjuice'   => sp_ing( 'آبلیمو', 'spice', 'لیتر', 1 ),
 	);
-	// فقط مواد تأییدشده‌ی مدیر به کتابخانه‌ی عمومی اضافه می‌شوند.
-	if ( function_exists( 'sp_community_ingredient_approved' ) ) {
-		$approved = sp_community_ingredient_approved();
-		$groups   = sp_ing_groups();
-		$units    = sp_units();
-		foreach ( $approved as $key => $item ) {
-			$key   = sanitize_key( $key );
-			$group = $item['group'] ?? '';
-			$unit  = $item['unit'] ?? '';
-			if ( ! $key || isset( $list[ $key ] ) || ! isset( $groups[ $group ] ) || ! isset( $units[ $unit ] ) || empty( $item['name'] ) ) {
-				continue;
-			}
-			$list[ $key ] = sp_ing(
-				sanitize_text_field( $item['name'] ),
-				$group,
-				$unit,
-				(float) ( $item['d'] ?? 0 ),
-				(float) ( $item['each'] ?? 0 ),
-				sanitize_text_field( $item['alias'] ?? '' )
-			);
-		}
-	}
 	return $list;
 }
 

@@ -59,11 +59,9 @@ add_action( 'shutdown', function () {
 
 require_once SP_DIR . '/inc/helpers.php';
 require_once SP_DIR . '/inc/recipe-data.php';
-require_once SP_DIR . '/inc/community-ingredients.php';
 require_once SP_DIR . '/inc/prices.php';
 require_once SP_DIR . '/inc/price-fetch.php';
 require_once SP_DIR . '/inc/account.php';
-require_once SP_DIR . '/inc/user-analytics.php';
 require_once SP_DIR . '/inc/dashboard.php';
 require_once SP_DIR . '/inc/payments.php';
 require_once SP_DIR . '/inc/leads.php';
@@ -74,20 +72,6 @@ require_once SP_DIR . '/inc/blog-import.php';
 require_once SP_DIR . '/inc/blog-seo.php';
 require_once get_template_directory() . '/inc/admin-overview.php';
 require_once SP_DIR . '/inc/admin-updates.php';
-
-/** ثبت بازدید و زمان حضور فعال اعضا؛ مدیران از شمارش کنار گذاشته می‌شوند. */
-add_action( 'wp_enqueue_scripts', function () {
-	if ( ! is_user_logged_in() || current_user_can( 'manage_options' ) ) {
-		return;
-	}
-	$path = SP_DIR . '/assets/js/user-analytics.js';
-	wp_enqueue_script( 'sp-user-analytics', SP_URI . '/assets/js/user-analytics.js', array(), file_exists( $path ) ? filemtime( $path ) : SP_VERSION, true );
-	wp_localize_script( 'sp-user-analytics', 'SP_UA', array(
-		'endpoint' => esc_url_raw( rest_url( 'soodpaz/v1/analytics' ) ),
-		'nonce'    => wp_create_nonce( 'wp_rest' ),
-		'page'     => is_page() ? get_post_field( 'post_name', get_queried_object_id() ) : ( is_singular() ? get_post_type() : 'other' ),
-	) );
-}, 30 );
 
 /* ---------- راه‌اندازی پوسته ---------- */
 add_action( 'after_setup_theme', function () {

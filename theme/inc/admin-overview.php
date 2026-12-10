@@ -377,10 +377,6 @@ function soodpaz_render_admin_overview() {
 	ob_start();
 	?>
 	<style>
-		@font-face{font-family:Vazirmatn;src:url('<?php echo esc_url( SP_URI . '/assets/fonts/Vazirmatn-var.woff2' ); ?>') format('woff2');font-weight:100 900;font-display:swap}
-		@font-face{font-family:SPDisplay;src:url('<?php echo esc_url( SP_URI . '/assets/fonts/Estedad-800.woff2' ); ?>') format('woff2');font-weight:800 900;font-display:swap}
-		.sp-kova,.sp-kova button,.sp-kova input,.sp-kova select{font-family:Vazirmatn,Tahoma,sans-serif}
-		.sp-kova h1,.sp-kova h2,.sp-kova h3,.sp-kv-balance,.sp-kv-tile__big{font-family:SPDisplay,Vazirmatn,sans-serif}
 		.sp-kova {
 			--kv-bg: #F3F2EE;
 			--kv-card: #FFFFFF;

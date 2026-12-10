@@ -273,33 +273,7 @@ add_action( 'rest_api_init', function () {
 			if ( strlen( wp_json_encode( $keep ) ) > 400000 ) {
 				return new WP_Error( 'too_big', 'حجم دستورها زیاده.', array( 'status' => 413 ) );
 			}
-			$uid       = get_current_user_id();
-			$old_store = sp_user_store( $uid );
-			if ( function_exists( 'soodpaz_ua_log_event' ) ) {
-				$old_recipes = isset( $old_store['recipes'] ) && is_array( $old_store['recipes'] ) ? $old_store['recipes'] : array();
-				$new_recipes = isset( $keep['recipes'] ) && is_array( $keep['recipes'] ) ? $keep['recipes'] : array();
-				foreach ( $new_recipes as $recipe_id => $recipe ) {
-					$event = ! isset( $old_recipes[ $recipe_id ] ) ? 'recipe_saved' : ( $old_recipes[ $recipe_id ] !== $recipe ? 'recipe_updated' : '' );
-					if ( $event ) {
-						soodpaz_ua_log_event( $uid, $event, array( 'object_key' => $recipe_id, 'object_name' => $recipe['name'] ?? 'دستور بدون نام', 'page' => 'calculator', 'details' => array( 'kitchen' => $recipe['kitchen'] ?? '', 'ingredients_count' => count( $recipe['items'] ?? array() ) ) ) );
-					}
-				}
-				foreach ( $old_recipes as $recipe_id => $recipe ) {
-					if ( ! isset( $new_recipes[ $recipe_id ] ) ) {
-						soodpaz_ua_log_event( $uid, 'recipe_deleted', array( 'object_key' => $recipe_id, 'object_name' => $recipe['name'] ?? 'دستور بدون نام', 'page' => 'calculator' ) );
-					}
-				}
-				$old_ings = isset( $old_store['ings'] ) && is_array( $old_store['ings'] ) ? $old_store['ings'] : array();
-				$new_ings = isset( $keep['ings'] ) && is_array( $keep['ings'] ) ? $keep['ings'] : array();
-				foreach ( $new_ings as $ingredient_id => $ingredient ) {
-					if ( ! isset( $old_ings[ $ingredient_id ] ) ) {
-						soodpaz_ua_log_event( $uid, 'custom_ingredient_created', array( 'object_key' => $ingredient_id, 'object_name' => $ingredient['name'] ?? 'ماده بدون نام', 'page' => 'calculator', 'details' => array( 'custom' => true ) ) );
-					} elseif ( ( $old_ings[ $ingredient_id ]['name'] ?? '' ) !== ( $ingredient['name'] ?? '' ) ) {
-						soodpaz_ua_log_event( $uid, 'custom_ingredient_renamed', array( 'object_key' => $ingredient_id, 'object_name' => $ingredient['name'] ?? 'ماده بدون نام', 'page' => 'calculator', 'details' => array( 'custom' => true ) ) );
-					}
-				}
-			}
-			update_user_meta( $uid, 'sp_calc_store', $keep );
+			update_user_meta( get_current_user_id(), 'sp_calc_store', $keep );
 			return array( 'ok' => true );
 		},
 	) );
@@ -318,7 +292,6 @@ function sp_calc_user_data() {
 		$d['name']  = $u->display_name;
 		$d['store'] = (object) sp_user_store( $u->ID );
 		$d['rest']  = esc_url_raw( rest_url( 'soodpaz/v1/store' ) );
-		$d['suggest'] = esc_url_raw( rest_url( 'soodpaz/v1/ingredient-suggestions' ) );
 		$d['nonce'] = wp_create_nonce( 'wp_rest' );
 		$d          = array_merge( $d, sp_calc_plan_data( $u->ID ) );
 	}

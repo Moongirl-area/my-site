@@ -503,8 +503,7 @@
 	});
 	ilist.addEventListener('change', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target;
-		if (t.classList.contains('sp-irow__q')) { if (c.it.q !== '' && num(c.it.q) > 0 && window.SP_UA_EVENT) { var qtyIng = ingOf(c.it.k); window.SP_UA_EVENT('ingredient_quantity_set', { object_key: c.it.k, object_name: qtyIng.name, details: { quantity: num(c.it.q), unit: c.it.u, custom: !!qtyIng.custom, kitchen: R.kitchen, recipe_name: R.name } }); } }
-		else if (t.classList.contains('sp-irow__u')) { c.it.u = t.value; updateRow(c.row, c.it); }
+		if (t.classList.contains('sp-irow__u')) { c.it.u = t.value; updateRow(c.row, c.it); }
 		else if (t.classList.contains('sp-irow__bu')) {
 			var ci = store.ings[c.it.k.slice(2)]; ci.unit = t.value; persist();
 			if ((U[c.it.u] || {}).d !== U[t.value].d) c.it.u = t.value;
@@ -574,7 +573,6 @@
 			var ing = ingOf(k);
 			var u = ing.unit === 'کیلو' ? 'گرم' : ing.unit === 'لیتر' ? 'میلی‌لیتر' : ing.unit;
 			R.items.push({ k: k, q: '', u: u }); idx = R.items.length - 1;
-			if (window.SP_UA_EVENT) { var addedIng = ingOf(k); window.SP_UA_EVENT('ingredient_added', { object_key: k, object_name: addedIng.name, details: { custom: !!addedIng.custom, kitchen: R.kitchen, recipe_name: R.name } }); }
 			renderItems(); touch(); calc(); renderHead();
 		}
 		addIn.value = ''; closePop();
@@ -595,65 +593,6 @@
 	pop.addEventListener('mousedown', function (e) { e.preventDefault(); });
 	pop.addEventListener('click', function (e) { var li = e.target.closest('.sp-combo__opt'); if (li) choose(+li.dataset.i); });
 	addIn.addEventListener('blur', function () { setTimeout(closePop, 120); });
-
-	/* ---------- پیشنهاد ماده به کتابخانه‌ی عمومی ---------- */
-	var suggestToggle = $('sp-ing-suggest-toggle');
-	var suggestBox = $('sp-ing-suggest');
-	var suggestName = $('sp-ing-suggest-name');
-	var suggestGroup = $('sp-ing-suggest-group');
-	var suggestUnit = $('sp-ing-suggest-unit');
-	var suggestSubmit = $('sp-ing-suggest-submit');
-	var suggestMessage = $('sp-ing-suggest-message');
-	if (suggestToggle && suggestBox) {
-		suggestToggle.addEventListener('click', function () {
-			if (!ME.in) {
-				suggestMessage.textContent = '';
-				var hint = $('sp-hint');
-				hint.innerHTML = 'برای پیشنهاد ماده باید <a href="' + esc(ME.login) + '">وارد حسابت</a> بشی یا <a href="' + esc(ME.register) + '">عضو سودپز</a> بشی.';
-				hint.classList.add('is-gate');
-				return;
-			}
-			suggestBox.hidden = !suggestBox.hidden;
-			if (!suggestBox.hidden) suggestName.focus();
-		});
-		$('sp-ing-suggest-cancel').addEventListener('click', function () {
-			suggestBox.hidden = true;
-			suggestMessage.textContent = '';
-		});
-		suggestName.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); suggestSubmit.click(); } });
-		suggestSubmit.addEventListener('click', function () {
-			var name = suggestName.value.trim();
-			if (!name) {
-				suggestMessage.textContent = 'اول اسم ماده رو بنویس.';
-				suggestName.focus();
-				return;
-			}
-			if (!ME.in || !ME.suggest || !ME.nonce) {
-				suggestMessage.textContent = 'برای ارسال پیشنهاد باید وارد حساب کاربری باشی.';
-				return;
-			}
-			suggestSubmit.disabled = true;
-			suggestMessage.textContent = 'در حال ارسال پیشنهاد…';
-			fetch(ME.suggest, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': ME.nonce },
-				body: JSON.stringify({ name: name, group: suggestGroup.value, unit: suggestUnit.value })
-			}).then(function (response) {
-				return response.json().then(function (data) {
-					if (!response.ok) throw new Error(data.message || 'ارسال پیشنهاد انجام نشد.');
-					return data;
-				});
-			}).then(function (data) {
-				suggestMessage.textContent = data.message || 'پیشنهادت برای بررسی مدیر فرستاده شد.';
-				suggestName.value = '';
-			}).catch(function (error) {
-				suggestMessage.textContent = error.message || 'مشکلی پیش اومد؛ دوباره تلاش کن.';
-			}).finally(function () {
-				suggestSubmit.disabled = false;
-			});
-		});
-	}
 
 	/* ---------- هزینه‌های دیگر ---------- */
 	function renderExtras() {
