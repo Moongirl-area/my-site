@@ -83,7 +83,7 @@ function soodpaz_ua_log_event( $user_id, $event_type, $args = array() ) {
 	$allowed = array(
 		'page_view', 'dashboard_viewed', 'recipe_saved', 'recipe_updated', 'recipe_deleted',
 		'ingredient_added', 'ingredient_quantity_set', 'custom_ingredient_created',
-		'custom_ingredient_renamed', 'bookmark_added', 'bookmark_removed',
+		'custom_ingredient_renamed', 'bookmark_added', 'bookmark_removed', 'ingredient_suggested', 'ingredient_suggestion_approved',
 	);
 	if ( ! in_array( $event_type, $allowed, true ) ) {
 		return false;
@@ -319,6 +319,7 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 		'ingredient_added' => 'افزودن ماده به دستور', 'ingredient_quantity_set' => 'ثبت مقدار ماده',
 		'custom_ingredient_created' => 'ساخت ماده اختصاصی', 'custom_ingredient_renamed' => 'تغییر نام ماده اختصاصی',
 		'bookmark_added' => 'ذخیره مطلب', 'bookmark_removed' => 'برداشتن مطلب از ذخیره‌ها',
+		'ingredient_suggested' => 'پیشنهاد ماده برای کتابخانه', 'ingredient_suggestion_approved' => 'تأیید ماده پیشنهادی',
 	);
 	$plan = function_exists( 'sp_dash_plan' ) ? sp_dash_plan( $user_id ) : array( 'label' => 'نامشخص' );
 	$saved_posts = function_exists( 'sp_saved_posts' ) ? sp_saved_posts( $user_id ) : array();
