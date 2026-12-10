@@ -335,6 +335,7 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 	$store   = function_exists( 'sp_user_store' ) ? sp_user_store( $user_id ) : array();
 	$recipes = isset( $store['recipes'] ) && is_array( $store['recipes'] ) ? $store['recipes'] : array();
 	$custom  = isset( $store['ings'] ) && is_array( $store['ings'] ) ? $store['ings'] : array();
+	$price_overrides = isset( $store['prices'] ) && is_array( $store['prices'] ) ? $store['prices'] : array();
 	$builtins = function_exists( 'sp_ingredients' ) ? sp_ingredients() : array();
 	global $wpdb;
 	$events_table = $wpdb->prefix . 'sp_user_activity';
@@ -362,7 +363,7 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 			<div class="sp-ua__stat"><b><?php echo esc_html( soodpaz_ua_date( $summary['last_active'] ) ); ?></b><small>آخرین فعالیت</small></div>
 			<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( count( $recipes ) ) ); ?></b><small>دستورهای ذخیره‌شده</small></div>
 			<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( count( $custom ) ) ); ?></b><small>مواد اختصاصی فعلی</small></div>
-			<div class="sp-ua__stat"><b><?php echo esc_html( esc_html( $plan['label'] ?? 'نامشخص' ) ); ?></b><small>وضعیت اشتراک</small></div>
+			<div class="sp-ua__stat"><b><?php echo esc_html( $plan['label'] ?? 'نامشخص' ); ?></b><small>وضعیت اشتراک</small></div>
 			<div class="sp-ua__stat"><b><?php echo esc_html( soodpaz_ua_date( strtotime( $user->user_registered ) ) ); ?></b><small>تاریخ عضویت</small></div>
 		</div>
 
@@ -410,6 +411,9 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 				</div>
 				<div class="sp-ua__card"><h3>مواد غذایی اختصاصی که کاربر ساخته</h3>
 					<?php if ( $custom ) : ?><ul class="sp-ua__list"><?php foreach ( $custom as $id => $ing ) : ?><li><b><?php echo esc_html( $ing['name'] ?? 'بدون نام' ); ?></b><span class="sp-ua__muted"> · <?php echo esc_html( $ing['unit'] ?? 'واحد نامشخص' ); ?></span></li><?php endforeach; ?></ul><?php else : ?><p>ماده اختصاصی ثبت نکرده است.</p><?php endif; ?>
+				</div>
+				<div class="sp-ua__card"><h3>قیمت‌های شخصی ثبت‌شده</h3>
+					<?php if ( $price_overrides ) : ?><ul class="sp-ua__list"><?php foreach ( $price_overrides as $key => $price ) : $ing = $builtins[ $key ] ?? array(); ?><li><b><?php echo esc_html( $ing['name'] ?? $key ); ?></b><span class="sp-ua__muted"> · <?php echo esc_html( sp_fa( (float) $price ) ); ?> تومان</span></li><?php endforeach; ?></ul><?php else : ?><p>قیمت شخصی جداگانه‌ای ثبت نکرده است.</p><?php endif; ?>
 				</div>
 				<div class="sp-ua__card"><h3>فعالیت‌های داشبورد</h3><ul class="sp-ua__list">
 					<li>مطالب ذخیره‌شده: <b><?php echo esc_html( sp_fa( count( $saved_posts ) ) ); ?></b></li>
