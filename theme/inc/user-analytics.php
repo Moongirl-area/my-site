@@ -43,7 +43,7 @@ add_action( 'init', 'soodpaz_ua_install', 1 );
 function soodpaz_ua_cleanup() {
 	global $wpdb;
 	$table  = $wpdb->prefix . 'sp_user_activity';
-	$cutoff = wp_date( 'Y-m-d H:i:s', current_time( 'timestamp' ) - ( 180 * DAY_IN_SECONDS ) );
+	$cutoff = wp_date( 'Y-m-d H:i:s', current_time( 'timestamp', true ) - ( 180 * DAY_IN_SECONDS ) );
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE created_at < %s", $cutoff ) );
 }
 add_action( 'soodpaz_ua_cleanup', 'soodpaz_ua_cleanup' );
@@ -108,7 +108,7 @@ function soodpaz_ua_log_event( $user_id, $event_type, $args = array() ) {
 		update_user_meta( $user_id, '_sp_ua_page_views', (int) get_user_meta( $user_id, '_sp_ua_page_views', true ) + 1 );
 		update_user_meta( $user_id, '_sp_ua_last_page', $page );
 	}
-	update_user_meta( $user_id, '_sp_ua_last_active', current_time( 'timestamp' ) );
+	update_user_meta( $user_id, '_sp_ua_last_active', current_time( 'timestamp', true ) );
 	return (bool) $wpdb->insert_id;
 }
 
@@ -143,7 +143,7 @@ add_action( 'rest_api_init', function () {
 				update_user_meta( $user_id, '_sp_ua_total_seconds', $total + $seconds );
 				$daily = get_user_meta( $user_id, '_sp_ua_daily_seconds', true );
 				$daily = is_array( $daily ) ? $daily : array();
-				$day   = wp_date( 'Y-m-d', current_time( 'timestamp' ) );
+				$day   = wp_date( 'Y-m-d', current_time( 'timestamp', true ) );
 				$daily[ $day ] = (int) ( $daily[ $day ] ?? 0 ) + $seconds;
 				$cutoff = wp_date( 'Y-m-d', current_time( 'timestamp' ) - ( 180 * DAY_IN_SECONDS ) );
 				foreach ( $daily as $date => $value ) {
