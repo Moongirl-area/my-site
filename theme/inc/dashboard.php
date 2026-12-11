@@ -36,38 +36,36 @@ function sp_dash_recipes( $uid ) {
 }
 
 /** جمع‌بندی عددی دستورها برای کارت‌ها و نمودار. */
-function sp_dash_stats( $recipes ) {
-	$o = array( 'count' => 0, 'ready' => 0, 'profit_batch' => 0, 'margin' => 0, 'saved' => 0, 'mat' => 0, 'wg' => 0, 'ot' => 0, 'pr' => 0, 'bars' => array() );
+function sp_dash_stats( $recipes, $uid = 0 ) {
+	$uid = $uid ?: get_current_user_id();
+	list( $plan, $store, $reference, $ingredients, $units ) = sp_v1_cost_context( $uid );
+	$o = array( 'count' => 0, 'ready' => 0, 'priced' => 0, 'profit_batch' => 0, 'margin' => 0, 'target_margin' => 0, 'suggested_profit' => 0, 'saved' => 0, 'mat' => 0, 'wg' => 0, 'ot' => 0, 'pr' => 0, 'bars' => array(), 'costs' => array() );
 	foreach ( $recipes as $id => $r ) {
+		if ( ! is_array( $r ) ) continue;
 		$o['count']++;
-		$s = $r['sum'] ?? null;
-		if ( ! is_array( $s ) || empty( $s['p'] ) || ! empty( $s['miss'] ) ) {
-			continue;
-		}
-		$n = max( 1, (float) ( $s['n'] ?? 1 ) );
+		$s = sp_v1_radar_cost( $r, $store, $reference, $ingredients, $units );
+		$o['costs'][ $id ] = $s;
+		if ( 'incomplete' === $s['state'] ) continue;
+		$n = $s['n'];
+		$o['priced']++;
+		$o['target_margin'] += $s['target'];
+		$o['suggested_profit'] += ( $s['recommended'] - $s['cost'] ) * $n;
+		if ( $s['sale'] <= 0 ) continue;
+		$profit = ( $s['sale'] - $s['cost'] ) * $n;
 		$o['ready']++;
-		$o['profit_batch'] += (float) $s['pr'] * $n;
-		$o['margin']       += (float) ( $s['m'] ?? 0 );
-		$o['mat']          += (float) ( $s['mat'] ?? 0 ) * $n;
-		$o['wg']           += (float) ( $s['wg'] ?? 0 ) * $n;
-		$o['ot']           += (float) ( $s['ot'] ?? 0 ) * $n;
-		$o['pr']           += (float) $s['pr'] * $n;
-		$cur                = (float) ( $s['cur'] ?? 0 );
-		if ( $cur > 0 && $s['p'] > $cur ) {
-			$o['saved'] += ( $s['p'] - $cur ) * $n;
-		}
-		$o['bars'][] = array(
-			'name'   => (string) ( $r['name'] ?? 'بدون اسم' ),
-			'profit' => (float) $s['pr'] * $n,
-			'food'   => ( $r['kitchen'] ?? 'sweet' ) === 'food',
-			'id'     => (string) $id,
-		);
+		$o['profit_batch'] += $profit;
+		$o['margin'] += $s['margin'];
+		$o['mat'] += $s['mat'];
+		$o['wg'] += $s['wage'];
+		$o['ot'] += $s['other'];
+		$o['pr'] += $profit;
+		$o['saved'] += max( 0, $s['recommended'] - $s['sale'] ) * $n;
+		$o['bars'][] = array( 'name' => (string) ( $r['name'] ?? 'بدون اسم' ), 'profit' => $profit, 'food' => ( $r['kitchen'] ?? 'sweet' ) === 'food', 'id' => (string) $id );
 	}
-	if ( $o['ready'] ) {
-		$o['margin'] = $o['margin'] / $o['ready'];
-	}
+	if ( $o['ready'] ) $o['margin'] /= $o['ready'];
+	if ( $o['priced'] ) $o['target_margin'] /= $o['priced'];
 	usort( $o['bars'], function ( $a, $b ) { return $b['profit'] <=> $a['profit']; } );
-	$o['bars'] = array_slice( $o['bars'], 0, 5 ); // ۵ دستور پرسودتر
+	$o['bars'] = array_slice( $o['bars'], 0, 5 );
 	return $o;
 }
 
