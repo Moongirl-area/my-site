@@ -14,9 +14,9 @@ $sp_posts = $sp_saved ? get_posts( array( 'post__in' => $sp_saved, 'orderby' => 
 $sp_money = function ( $v ) { return sp_fa( round( $v ) ); };
 
 /** کارت یک دستور. */
-$sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_money ) {
-	$s    = $r['sum'] ?? array();
-	$ok   = ! empty( $s['p'] ) && empty( $s['miss'] );
+$sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_money, $sp_st ) {
+	$s    = $sp_st['costs'][ $id ] ?? array();
+	$ok   = ! empty( $s['recommended'] ) && ($s['state'] ?? 'incomplete') !== 'incomplete';
 	$food = ( $r['kitchen'] ?? 'sweet' ) === 'food';
 	$lock = $sp_free && (string) $id !== $sp_freei;
 	?>
@@ -29,9 +29,12 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_mon
 		<p class="sp-dcard__y"><?php echo esc_html( sp_fa( $r['yq'] ?? 1 ) . ' ' . ( $r['yu'] ?? '' ) ); ?></p>
 		<?php if ( $ok ) : ?>
 			<div class="sp-dcard__nums">
-				<span><small>قیمت پیشنهادی هر <?php echo esc_html( $s['u'] ?? '' ); ?></small><b><?php echo esc_html( $sp_money( $s['p'] ) ); ?></b></span>
-				<span class="is-profit"><small>سود پیشنهادی هر <?php echo esc_html( $s['u'] ?? '' ); ?></small><b><?php echo esc_html( $sp_money( $s['pr'] ) ); ?></b></span>
+				<span><small>قیمت پیشنهادی هر <?php echo esc_html( $s['unit'] ?? '' ); ?></small><b><?php echo esc_html( $sp_money( $s['recommended'] ) ); ?></b></span>
+				<span class="is-profit"><small>سود پیشنهادی هر <?php echo esc_html( $s['unit'] ?? '' ); ?></small><b><?php echo esc_html( $sp_money( $s['recommended'] - $s['cost'] ) ); ?></b></span>
 			</div>
+			<?php if ( $s['sale'] > 0 ) : ?>
+				<div class="sp-dcard__nums"><span><small>قیمت فروش ثبت‌شده</small><b><?php echo esc_html( $sp_money( $s['sale'] ) ); ?></b></span><span class="<?php echo $s['sale'] < $s['cost'] ? 'is-loss' : 'is-profit'; ?>"><small>سود / زیان هر واحد</small><b><?php echo esc_html( $sp_money( $s['sale'] - $s['cost'] ) ); ?></b></span></div>
+			<?php else : ?><p class="sp-dcard__inc">قیمت فروش هنوز ثبت نشده.</p><?php endif; ?>
 		<?php else : ?>
 			<p class="sp-dcard__inc"><?php echo sp_icon( 'info', 15 ); // phpcs:ignore ?>هنوز کامل نیست</p>
 		<?php endif; ?>
@@ -88,9 +91,9 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 							<p class="sp-d3d__k">سود برآوردی با قیمت‌های فروش ثبت‌شده</p>
 							<p class="sp-d3d__big"><b><?php echo esc_html( $sp_money( abs( $sp_st['profit_batch'] ) ) ); ?></b><span>تومان <?php echo $sp_st['profit_batch'] < 0 ? 'زیان' : 'سود'; ?></span></p>
 						<?php else : ?>
-							<p class="sp-d3d__k">میز کارت آماده‌ست</p>
+							<p class="sp-d3d__k"><?php echo $sp_st['count'] ? 'قیمت فروش دستورات رو ثبت کن' : 'میز کارت آماده‌ست'; ?></p>
 							<p class="sp-d3d__big sp-d3d__big--sm"><b>بزن بریم!</b></p>
-							<p class="sp-d3d__sub">اولین کیک یا غذات رو حساب کن و ذخیره‌ش کن تا سودت این‌جا بیاد.</p>
+							<p class="sp-d3d__sub"><?php echo $sp_st['count'] ? 'هزینه‌ها و قیمت فروش رو کامل کن تا سود برآوردی اینجا بیاد.' : 'اولین کیک یا غذات رو حساب کن و ذخیره‌ش کن تا سودت این‌جا بیاد.'; ?></p>
 						<?php endif; ?>
 						<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>"><?php echo sp_icon( 'calc', 17 ); // phpcs:ignore ?>ماشین‌حساب</a>
 					</div>
@@ -101,11 +104,11 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 					<?php
 					$sp_tiles = array(
 						array( 'cake', 'cake', sp_fa( $sp_st['count'] ), 'دستور ذخیره‌شده' ),
-						array( 'profit', 'spark', $sp_money( $sp_st['profit_batch'] ), 'تومان سود / زیان برآوردی با قیمت ثبت‌شده' ),
+						array( 'profit', 'spark', $sp_st['ready'] ? $sp_money( $sp_st['profit_batch'] ) : '—', 'تومان سود / زیان برآوردی با قیمت ثبت‌شده' ),
 						array( 'margin', 'tag', $sp_st['ready'] ? sp_fa( round( $sp_st['margin'] ) ) . '٪' : '—', 'میانگین حاشیه سود با قیمت ثبت‌شده' ),
-						array( 'margin', 'tag', sp_fa( round( $sp_st['target_margin'] ) ) . '٪', 'میانگین سود هدف' ),
-						array( 'profit', 'spark', $sp_money( $sp_st['suggested_profit'] ), 'تومان سود برآوردی با قیمت پیشنهادی' ),
-						array( 'save', 'refund', $sp_money( $sp_st['saved'] ), 'تومان کسری قیمت‌های فروش نسبت به پیشنهاد' ),
+						array( 'margin', 'tag', $sp_st['priced'] ? sp_fa( round( $sp_st['target_margin'] ) ) . '٪' : '—', 'میانگین سود هدف' ),
+						array( 'profit', 'spark', $sp_st['priced'] ? $sp_money( $sp_st['suggested_profit'] ) : '—', 'تومان سود برآوردی با قیمت پیشنهادی' ),
+						array( 'save', 'refund', $sp_st['ready'] ? $sp_money( $sp_st['saved'] ) : '—', 'تومان کسری قیمت‌های فروش نسبت به پیشنهاد' ),
 					);
 					foreach ( $sp_tiles as $t ) :
 						?>
