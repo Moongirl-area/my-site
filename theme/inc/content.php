@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SP_CONTENT_VERSION', 9 );
+define( 'SP_CONTENT_VERSION', 10 );
 
 add_action( 'init', function () {
 	if ( (int) get_option( 'sp_content_version', 0 ) >= SP_CONTENT_VERSION ) {
@@ -23,6 +23,9 @@ add_action( 'init', function () {
 		update_option( 'sp_content_lock', time() );
 	}
 	sp_create_pages();
+	// Retire the public price pulse without touching reference ingredient prices.
+	$pulse = get_page_by_path( 'price-pulse', OBJECT, 'page' );
+	if ( $pulse ) { wp_trash_post( $pulse->ID ); }
 	sp_retitle_pages();
 	sp_create_starter_posts();
 	sp_trash_default_post();
@@ -35,7 +38,6 @@ function sp_pages() {
 	return array(
 		'calculator' => 'ماشین‌حساب قیمت کیک و غذای خانگی ۱۴۰۵',
 		'pricing'    => 'قیمت‌ها',
-		'price-pulse' => 'نبض قیمت مواد اولیه',
 		'founders'   => 'عضو بنیان‌گذار سودپز',
 		'learn'      => 'آموزش قیمت‌گذاری کیک و غذای خانگی',
 		'guide'      => 'راهنمای استفاده از سودپز',
