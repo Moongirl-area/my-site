@@ -74,7 +74,6 @@ $sp_guide_faq = array(
 				<div class="sp-guide-hero__total"><span>قیمت تمام‌شده</span><b><?php echo sp_icon( 'arrow', 18 ); // phpcs:ignore ?></b></div>
 				<div class="sp-guide-hero__profit"><span><?php echo sp_icon( 'spark', 17 ); // phpcs:ignore ?>سود هدف تو</span><b>قیمت پیشنهادی فروش</b></div>
 			</div>
-			<?php echo sp_soodi( 'waving', 'sp-guide-hero__soodi', 'سودی بهت خوش‌آمد می‌گه', true ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			<span class="sp-guide-hero__orbit sp-guide-hero__orbit--one" aria-hidden="true"></span>
 			<span class="sp-guide-hero__orbit sp-guide-hero__orbit--two" aria-hidden="true"></span>
 		</div>

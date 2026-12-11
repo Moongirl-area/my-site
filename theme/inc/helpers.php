@@ -24,17 +24,6 @@ function sp_en_digits( $str ) {
 	) );
 }
 
-/**
- * سودی، شخصیت سودپز. حالت‌ها در assets/img/soodi:
- * hero, happy, laugh, wink, thinking, worried, shocked, sad, celebrating, waving
- * (نسخه‌ی اصلی PNG هر حالت در brand/soodi ریپو است.)
- */
-function sp_soodi_url( $pose = 'hero' ) {
-	$rel = '/assets/img/soodi/' . sanitize_key( $pose ) . '.webp';
-	$ver = file_exists( SP_DIR . $rel ) ? filemtime( SP_DIR . $rel ) : SP_VERSION;
-	return SP_URI . $rel . '?v=' . $ver; // نسخه در آدرس تا کش مرورگر/CDN عکس قدیمی یا ۴۰۴ نگه ندارد
-}
-
 /** عرض و ارتفاع واقعی عکس برای جلوگیری از پرش صفحه (CLS). */
 function sp_img_dims( $path ) {
 	static $cache = array();
@@ -43,11 +32,6 @@ function sp_img_dims( $path ) {
 		$cache[ $path ] = $size ? ' width="' . (int) $size[0] . '" height="' . (int) $size[1] . '"' : '';
 	}
 	return $cache[ $path ];
-}
-
-function sp_soodi( $pose = 'hero', $class = '', $alt = 'سودی، شخصیت سودپز', $eager = false ) {
-	$dim = sp_img_dims( SP_DIR . '/assets/img/soodi/' . sanitize_key( $pose ) . '.webp' );
-	return '<img class="sp-soodi ' . esc_attr( $class ) . '" src="' . esc_url( sp_soodi_url( $pose ) ) . '" alt="' . esc_attr( $alt ) . '"' . $dim . ( $eager ? ' data-no-lazy="1"' : ' loading="lazy"' ) . ' decoding="async">';
 }
 
 /**

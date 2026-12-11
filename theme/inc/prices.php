@@ -117,7 +117,6 @@ function sp_calculator_data() {
 	}
 	return array(
 		'user'       => function_exists( 'sp_calc_user_data' ) ? sp_calc_user_data() : array( 'in' => false ),
-		'soodi'       => SP_URI . '/assets/img/soodi/',
 		'units'       => sp_units(),
 		'groups'      => sp_ing_groups(),
 		'ingredients' => $ings,

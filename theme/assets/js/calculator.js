@@ -745,18 +745,17 @@
 		}
 
 		var v = $('r-verdict'), current = num(R.current), what = 'هر ' + uu;
-		if (!R.items.length) verdict(v, 'info', 'thinking', 'مواد دستورت رو اضافه کن تا حساب کنم.');
-		else if (missing) verdict(v, 'info', 'thinking', 'قیمت ' + faNum(missing) + ' تا از مواد رو هنوز ننوشتی. تا ننویسی، حساب کامل نیست.');
+		if (!R.items.length) verdict(v, 'info', 'مواد دستورت رو اضافه کن تا حساب کنم.');
+		else if (missing) verdict(v, 'info', 'قیمت ' + faNum(missing) + ' تا از مواد رو هنوز ننوشتی. تا ننویسی، حساب کامل نیست.');
 		else if (current > 0 && unitCost > 0) {
 			var profit = current - unitCost, pct = Math.round(profit / current * 100);
-			if (profit < 0) verdict(v, 'bad', 'sad', '▼ با این قیمت، سر ' + what + ' ' + toman(-profit) + ' ضرر می‌کنی' + (!one ? '. یعنی سر کل این ' + faNum(n) + ' ' + uu + ' ' + toman(-profit * n) + '.' : '.'));
-			else if (pct < margin) verdict(v, 'warn', 'worried', '! سودت از ' + what + ' ' + toman(profit) + 'ه، یعنی ' + faNum(pct) + '٪. از ' + faNum(margin) + '٪ که می‌خواستی کمتره.');
-			else verdict(v, 'good', 'celebrating', '▲ از ' + what + ' ' + toman(profit) + ' سود می‌بری، یعنی ' + faNum(pct) + '٪. دمت گرم!');
+			if (profit < 0) verdict(v, 'bad', '▼ با این قیمت، سر ' + what + ' ' + toman(-profit) + ' ضرر می‌کنی' + (!one ? '. یعنی سر کل این ' + faNum(n) + ' ' + uu + ' ' + toman(-profit * n) + '.' : '.'));
+			else if (pct < margin) verdict(v, 'warn', '! سودت از ' + what + ' ' + toman(profit) + 'ه، یعنی ' + faNum(pct) + '٪. از ' + faNum(margin) + '٪ که می‌خواستی کمتره.');
+			else verdict(v, 'good', '▲ از ' + what + ' ' + toman(profit) + ' سود می‌بری، یعنی ' + faNum(pct) + '٪. دمت گرم!');
 		} else v.hidden = true;
 	}
-	function verdict(v, kind, pose, text) {
+	function verdict(v, kind, text) {
 		v.hidden = false; v.className = 'sp-verdict sp-verdict--' + kind; v.textContent = '';
-		if (D.soodi) { var img = document.createElement('img'); img.className = 'sp-verdict__soodi'; img.src = D.soodi + pose + '.webp'; img.alt = ''; img.width = 56; v.appendChild(img); }
 		var span = document.createElement('span'); span.textContent = text; v.appendChild(span);
 	}
 

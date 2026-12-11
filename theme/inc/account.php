@@ -356,7 +356,7 @@ add_filter( 'gform_required_indicator', function () {
 } );
 
 /**
- * قالب مشترک صفحه‌های ورود و عضویت: کارت دوتکه (ستون رنگی با سودی + فرم).
+ * قالب مشترک صفحه‌های ورود و عضویت: کارت دوتکه (ستون رنگی + فرم).
  * $mode: 'login' | 'register'
  */
 function sp_auth_page( $mode ) {
@@ -375,7 +375,6 @@ function sp_auth_page( $mode ) {
 		<div class="sp-authx__card">
 			<aside class="sp-authx__side">
 				<div class="sp-authx__blob" aria-hidden="true"></div>
-				<?php echo sp_soodi( $reg ? 'celebrating' : 'waving', 'sp-authx__soodi', 'سودی', true ); // phpcs:ignore ?>
 				<p class="sp-authx__kicker"><?php echo $reg ? 'عضویت رایگان' : 'سلام دوباره'; ?></p>
 				<h2 class="sp-authx__title"><?php echo $reg ? 'یه بار بنویس، همیشه داشته باش' : 'دستورهات منتظرتن'; ?></h2>
 				<ul class="sp-authx__perks">

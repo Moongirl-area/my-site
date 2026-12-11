@@ -63,7 +63,6 @@ $sp_firsts  = array(
 				<div class="sp-widget__good"><?php echo sp_icon( 'up', 16 ); ?> ۳۰٪ سود</div>
 			</div>
 
-			<?php echo sp_soodi( 'hero', 'sp-soodi--hero', 'سودی، حسابدار خوش‌اخلاق آشپزخونه', true ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 
 			<div class="sp-widget sp-widget--alert">
 				<span class="sp-widget__ico"><?php echo sp_icon( 'bell', 18 ); ?></span>
@@ -242,7 +241,7 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 	</div>
 </section>
 
-<!-- ۴. چطور کار می‌کنه (سه کارت با سودی) -->
+<!-- ۴. چطور کار می‌کنه (سه کارت) -->
 <section class="sp-section sp-how">
 	<div class="sp-wrap">
 		<p class="sp-script sp-center">چطور کار می‌کنه؟</p>
@@ -250,19 +249,16 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 		<ol class="sp-how__steps">
 			<li class="sp-how__step" style="--c:#E8673C">
 				<span class="sp-how__n">۱</span>
-				<div class="sp-how__art"><?php echo sp_soodi( 'thinking', 'sp-how__soodi', 'سودی در حال فکر کردن' ); // phpcs:ignore ?></div>
 				<h3><?php echo sp_icon( 'book', 20 ); ?>دستورت رو انتخاب کن</h3>
 				<p>از دستورهای آماده یکی رو بردار، یا دستور خودت رو با مقدار مواد بنویس.</p>
 			</li>
 			<li class="sp-how__step" style="--c:#149C98">
 				<span class="sp-how__n">۲</span>
-				<div class="sp-how__art"><?php echo sp_soodi( 'shocked', 'sp-how__soodi', 'سودی تعجب کرده' ); // phpcs:ignore ?></div>
 				<h3><?php echo sp_icon( 'calc', 20 ); ?>قیمت واقعی رو ببین</h3>
 				<p>مواد با قیمت امروز، دستمزدت، گاز فر یا اجاق، بسته‌بندی. همه با هم حساب می‌شن: کیک کیلویی، غذا پرسی.</p>
 			</li>
 			<li class="sp-how__step" style="--c:#E9A23B">
 				<span class="sp-how__n">۳</span>
-				<div class="sp-how__art"><?php echo sp_soodi( 'celebrating', 'sp-how__soodi', 'سودی جشن گرفته' ); // phpcs:ignore ?></div>
 				<h3><?php echo sp_icon( 'send', 20 ); ?>جواب «چنده؟» آماده‌اس </h3>
 				<p>قیمت هر کیلو، هر عدد یا هر پرس رو کپی کن و برای مشتری بفرست. قیمت مواد هر هفته از میادین و فروشگاه‌ها به‌روز می‌شه.</p>
 			</li>
@@ -434,9 +430,6 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 					<a class="sp-btn sp-final__btn" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?>جام رو نگه دار</a>
 					<a class="sp-final__link" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">مقایسه‌ی پلن‌ها <?php echo sp_icon( 'arrow', 16 ); ?></a>
 				</div>
-			</div>
-			<div class="sp-final__art">
-				<?php echo sp_soodi( 'celebrating', 'sp-final__soodi', 'سودی جشن گرفته' ); // phpcs:ignore ?>
 			</div>
 		</div>
 	</div>

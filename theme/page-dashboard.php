@@ -93,7 +93,6 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 						<?php endif; ?>
 						<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>"><?php echo sp_icon( 'calc', 17 ); // phpcs:ignore ?>ماشین‌حساب</a>
 					</div>
-					<?php echo sp_soodi( 'celebrating', 'sp-d3d__soodi', 'سودی', true ); // phpcs:ignore ?>
 				</div>
 
 				<div class="sp-dstats">
@@ -192,7 +191,6 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 					</div>
 				<?php else : ?>
 					<div class="sp-dbox sp-dbox--empty">
-						<?php echo sp_soodi( 'thinking', 'sp-dempty__soodi', 'سودی فکر می‌کند', false ); // phpcs:ignore ?>
 						<p class="sp-dempty">هنوز دستوری ذخیره نکردی.</p>
 						<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>">اولین دستورت رو بساز</a>
 					</div>
@@ -219,7 +217,6 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 					</div>
 				<?php else : ?>
 					<div class="sp-dbox sp-dbox--empty">
-						<?php echo sp_soodi( 'happy', 'sp-dempty__soodi', 'سودی', false ); // phpcs:ignore ?>
 						<p class="sp-dempty">هر مطلبی از مجله رو که خواستی بعداً بخونی، با دکمه‌ی «ذخیره برای بعد» این‌جا نگه دار.</p>
 						<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_blog_url() ); ?>">برو به مجله</a>
 					</div>

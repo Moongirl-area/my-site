@@ -2,7 +2,6 @@
 <footer class="sp-footer">
 	<div class="sp-wrap">
 		<div class="sp-fhelp">
-			<?php echo sp_soodi( 'waving', 'sp-fhelp__soodi', 'سودی دست تکان می‌دهد' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			<div class="sp-fhelp__txt">
 				<p class="sp-fhelp__h">سؤال داری؟</p>
 				<p class="sp-fhelp__p">هر چی درباره‌ی قیمت‌گذاری می‌خوای بدونی، بپرس.</p>

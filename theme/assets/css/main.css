@@ -576,23 +576,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 @media (max-width: 680px) { .sp-hero__art .sp-widget--alert { bottom: 0; width: 220px; } .sp-plate--hero2 { width: 150px; bottom: 70px; right: 0; } }
 .sp-result__big span span, .sp-result__row span span { display: inline; }
 
-/* سودی، شخصیت سودپز */
-.sp-soodi { display: block; height: auto; user-select: none; -webkit-user-drag: none; }
-.sp-soodi--hero { position: absolute; z-index: 3; left: 18px; bottom: 88px; width: 130px; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .2)); }
-.sp-soodi--404 { width: 160px; margin: 0 auto 4px; }
-.sp-page-head--soodi .sp-wrap { position: relative; }
-.sp-soodi--head { position: absolute; left: 0; bottom: -6px; width: 150px; }
-.sp-soodi--founders { width: 110px; margin-bottom: 4px; }
 .sp-verdict { display: flex; align-items: center; gap: 10px; }
-.sp-verdict__soodi { width: 56px; height: auto; flex: none; }
-@media (max-width: 860px) {
-	.sp-soodi--hero { width: 110px; left: 10px; }
-	.sp-soodi--head { width: 100px; }
-}
-@media (max-width: 600px) {
-	.sp-soodi--head { position: static; width: 90px; margin-bottom: 6px; }
-	.sp-soodi--hero { width: 90px; bottom: 62px; }
-}
 
 /* فوتر (نسخه‌ی ۳) */
 .sp-footer { position: relative; overflow: hidden; margin-top: 40px; padding: 0 0 26px; color: #EDE6DC; background:
@@ -600,8 +584,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	radial-gradient(520px 300px at 8% 100%, rgba(238, 154, 44, .16), transparent 70%),
 	#1E1A1B; border-radius: 40px 40px 0 0; }
 .sp-footer a { color: #EDE6DC; }
-.sp-fhelp { position: relative; display: flex; align-items: center; gap: 22px; margin: 44px 0 54px; padding: 22px 28px; padding-inline-start: 150px; background: linear-gradient(120deg, #2C2426, #2A2022); border: 1px solid rgba(255, 255, 255, .07); border-radius: 28px; box-shadow: 0 20px 50px rgba(0, 0, 0, .25); }
-.sp-fhelp__soodi { position: absolute; inset-inline-start: 22px; bottom: 0; width: 112px; }
+.sp-fhelp { position: relative; display: flex; align-items: center; gap: 22px; margin: 44px 0 54px; padding: 22px 28px; background: linear-gradient(120deg, #2C2426, #2A2022); border: 1px solid rgba(255, 255, 255, .07); border-radius: 28px; box-shadow: 0 20px 50px rgba(0, 0, 0, .25); }
 .sp-fhelp__txt { flex: 1; }
 .sp-fhelp__h { font-family: var(--display); font-weight: 800; font-size: 22px; color: #fff; margin: 0 0 2px; }
 .sp-fhelp__p { margin: 0; color: #B9B1A7; font-size: 15px; }
@@ -626,13 +609,12 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-footer__mark { position: absolute; left: 50%; bottom: -0.32em; transform: translateX(-50%); font-family: var(--display); font-weight: 800; font-size: clamp(120px, 22vw, 300px); line-height: 1; color: rgba(255, 255, 255, .035); white-space: nowrap; pointer-events: none; user-select: none; }
 @media (max-width: 900px) {
 	.sp-footer__inner { grid-template-columns: 1fr; }
-	.sp-fhelp { flex-wrap: wrap; padding-inline-start: 132px; }
+	.sp-fhelp { flex-wrap: wrap; }
 	.sp-fhelp__btns { width: 100%; }
 }
 @media (max-width: 600px) {
 	.sp-footer { border-radius: 28px 28px 0 0; }
-	.sp-fhelp { padding: 20px; padding-top: 96px; text-align: center; justify-content: center; }
-	.sp-fhelp__soodi { inset-inline-start: 50%; transform: translateX(50%); top: -20px; bottom: auto; width: 100px; }
+	.sp-fhelp { padding: 20px; text-align: center; justify-content: center; }
 	.sp-fhelp__btns { flex-direction: column; }
 	.sp-fhelp__btns .sp-btn { width: 100%; white-space: nowrap; padding: 12px 18px; }
 	.sp-footer__cols { grid-template-columns: 1fr 1fr; }
@@ -673,9 +655,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-motion .sp-float--4 { animation-delay: -4.2s; animation-duration: 7s; }
 .sp-motion .sp-widget--price { animation: sp-bob 6s ease-in-out infinite; }
 .sp-motion .sp-widget--alert { animation: sp-bob 7s ease-in-out -3s infinite; }
-.sp-motion .sp-soodi--hero { animation: sp-sway 4.5s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes sp-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
-@keyframes sp-sway { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
 
 /* ورود متن بالای صفحه */
 .sp-motion .sp-hero__text > * { animation: sp-rise .8s cubic-bezier(.2, .7, .2, 1) both; }
@@ -764,19 +744,15 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-marquee__track, .sp-mq-live i { animation: none; }
 }
 
-/* ۴. چطور کار می‌کنه: سه کارت با سودی */
+/* ۴. چطور کار می‌کنه: سه کارت */
 .sp-how { padding-top: 30px; padding-bottom: 120px; }
 .sp-how__steps { list-style: none; margin: 46px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; position: relative; }
-.sp-how__steps::before { content: ""; position: absolute; top: 118px; left: 12%; right: 12%; border-top: 3px dashed rgba(233, 162, 59, .45); z-index: 0; }
-.sp-how__step { position: relative; z-index: 1; background: #fff; border-radius: 28px; padding: 26px 26px 28px; text-align: center; box-shadow: 0 1px 2px rgba(35, 35, 38, .04), 0 18px 44px rgba(35, 35, 38, .08); border-top: 5px solid var(--c); transition: transform .9s cubic-bezier(.25, 1.35, .5, 1); will-change: transform; }
+.sp-how__steps::before { content: ""; position: absolute; top: 24px; left: 12%; right: 12%; border-top: 3px dashed rgba(233, 162, 59, .45); z-index: 0; }
+.sp-how__step { position: relative; z-index: 1; background: #fff; border-radius: 28px; padding: 36px 26px 28px; text-align: center; box-shadow: 0 1px 2px rgba(35, 35, 38, .04), 0 18px 44px rgba(35, 35, 38, .08); border-top: 5px solid var(--c); transition: transform .9s cubic-bezier(.25, 1.35, .5, 1); will-change: transform; }
 .sp-how__step::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 30px 60px rgba(35, 35, 38, .14); opacity: 0; transition: opacity .9s cubic-bezier(.22, 1, .36, 1); pointer-events: none; z-index: -1; }
 .sp-how__step:hover { transform: translateY(-8px) scale(1.012); }
 .sp-how__step:hover::after { opacity: 1; }
 .sp-how__n { position: absolute; top: -20px; inset-inline-start: 24px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--c); color: #fff; font-family: var(--display); font-weight: 800; font-size: 19px; box-shadow: 0 0 0 6px var(--paper); }
-.sp-how__art { display: grid; place-items: center; width: 150px; height: 150px; margin: 0 auto 14px; border-radius: 50%; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 18%, #fff) 0 62%, transparent 63%); }
-.sp-how__soodi { width: 118px; transform-origin: 50% 90%; transition: transform 1s cubic-bezier(.25, 1.35, .5, 1); }
-.sp-how__step:hover .sp-how__soodi { transform: translateY(-4px) scale(1.04); animation: sp-wiggle 2.4s ease-in-out .3s infinite; }
-@keyframes sp-wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -3deg; } 75% { rotate: 3deg; } }
 .sp-how__step h3 { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--display); font-size: 20px; margin: 0 0 8px; }
 .sp-how__step h3 .sp-ico { color: var(--c); }
 .sp-how__step p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.85; }
@@ -786,8 +762,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 }
 @media (max-width: 680px) {
 	.sp-how { padding-top: 10px; padding-bottom: 80px; }
-	.sp-how__art { width: 124px; height: 124px; }
-	.sp-how__soodi { width: 96px; }
 }
 
 /* ۷. اعتماد (نسخه‌ی ۴: اینفوگرافیک) */
@@ -852,7 +826,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 
 /* ۸. کارت بنیان‌گذار (نسخه‌ی ۳) */
 .sp-final { padding: 10px 0 90px; }
-.sp-final__card { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: 1fr 300px; align-items: center; gap: 30px; padding: 56px 60px; border-radius: 36px; color: #fff; background: radial-gradient(500px 300px at 15% 110%, rgba(255, 205, 140, .35), transparent 70%), linear-gradient(125deg, #F07A45 0%, #E8673C 40%, #C2364A 85%, #910825 100%); box-shadow: 0 30px 70px rgba(194, 54, 74, .28); }
+.sp-final__card { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: 1fr; align-items: center; gap: 30px; padding: 56px 60px; border-radius: 36px; color: #fff; background: radial-gradient(500px 300px at 15% 110%, rgba(255, 205, 140, .35), transparent 70%), linear-gradient(125deg, #F07A45 0%, #E8673C 40%, #C2364A 85%, #910825 100%); box-shadow: 0 30px 70px rgba(194, 54, 74, .28); }
 .sp-final__ring { position: absolute; z-index: -1; border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, .28); pointer-events: none; }
 .sp-final__ring--a { width: 380px; height: 380px; left: -40px; top: 50%; margin-top: -190px; }
 .sp-final__ring--b { width: 540px; height: 540px; left: -120px; top: 50%; margin-top: -270px; border-style: solid; border-color: rgba(255, 255, 255, .1); }
@@ -872,15 +846,8 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-final__btn:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 18px 40px rgba(0, 0, 0, .22); color: var(--ink); }
 .sp-final__link { display: inline-flex; align-items: center; gap: 6px; color: #fff; font-weight: 700; text-decoration: none; padding: 10px 4px; border-bottom: 2px solid rgba(255, 255, 255, .4); transition: border-color .4s ease, gap .5s cubic-bezier(.25, 1.35, .5, 1); }
 .sp-final__link:hover { color: #fff; border-color: #fff; gap: 10px; }
-.sp-final__art { position: relative; display: grid; place-items: center; }
-.sp-final__art::before { content: ""; position: absolute; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 70%); }
-.sp-final__soodi { position: relative; width: 290px; filter: drop-shadow(0 18px 24px rgba(80, 0, 20, .3)); }
-.sp-motion .sp-final__soodi { animation: sp-bob 5s ease-in-out infinite; }
 @media (max-width: 900px) {
 	.sp-final__card { grid-template-columns: 1fr; padding: 40px 28px 34px; text-align: center; }
-	.sp-final__art { order: -1; }
-	.sp-final__soodi { width: 200px; }
-	.sp-final__art::before { width: 170px; height: 170px; }
 	.sp-final__h { margin-inline: auto; }
 	.sp-final__prices, .sp-final__cta { justify-content: center; }
 }
@@ -975,7 +942,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-hero__art > .sp-plate--hero2 { transform: perspective(1000px) translate3d(calc(var(--mx) * -20px), calc(var(--my) * -16px), 0) rotateX(calc(var(--my) * -8deg)) rotateY(calc(var(--mx) * 10deg)); transition: transform .9s cubic-bezier(.22, 1, .36, 1); }
 	.sp-hero__art > .sp-widget { transform: translate3d(calc(var(--mx) * -30px), calc(var(--my) * -24px), 0); transition: transform .8s cubic-bezier(.22, 1, .36, 1); }
 	.sp-hero__art > .sp-float { transform: translate3d(calc(var(--mx) * -44px), calc(var(--my) * -36px), 0); transition: transform .7s cubic-bezier(.22, 1, .36, 1); }
-	.sp-hero__art > .sp-soodi--hero { transform: translate3d(calc(var(--mx) * -36px), calc(var(--my) * -26px), 0); transition: transform .8s cubic-bezier(.22, 1, .36, 1); }
 	.sp-hero__art > .sp-blob { transform: translate3d(calc(var(--mx) * 26px), calc(var(--my) * 22px), 0); transition: transform 1.2s cubic-bezier(.22, 1, .36, 1); }
 }
 /* بشقاب‌ها: نور لبه برای حجم */
@@ -988,7 +954,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-tilt:hover .sp-glare { opacity: 1; }
 .sp-trust__item .sp-glare, .sp-how__step .sp-glare, .sp-pain .sp-glare, .sp-feature .sp-glare, .sp-hblog .sp-bcard .sp-glare, .sp-door .sp-glare, .sp-compare__card .sp-glare { mix-blend-mode: normal; background: radial-gradient(360px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 50%), linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .18) 50%, transparent 60%); }
 /* کارت بنیان‌گذار: عمق داخل کارت */
-.sp-final__soodi { transform: translate3d(calc(var(--px, 0) * -34px), calc(var(--py, 0) * -26px), 0); transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
 .sp-final__prices { transform: translate3d(calc(var(--px, 0) * 12px), calc(var(--py, 0) * 10px), 0); transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
 .sp-final__ring { transform: translate3d(calc(var(--px, 0) * 24px), calc(var(--py, 0) * 20px), 0); }
 
@@ -1162,8 +1127,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-authx__side { position: relative; overflow: hidden; padding: 44px 40px; color: #fff; background: linear-gradient(150deg, #F08A4B 0%, #E8673C 45%, #C9364A 100%); display: flex; flex-direction: column; }
 .sp-authx__blob { position: absolute; inset: auto -90px -110px auto; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 70%); }
 .sp-authx__side::before { content: ""; position: absolute; top: -60px; left: -60px; width: 220px; height: 220px; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .35); }
-.sp-authx__soodi { position: relative; width: 150px; height: auto; margin: 0 0 18px; filter: drop-shadow(0 14px 22px rgba(80, 20, 10, .28)); animation: sp-authfloat 5s ease-in-out infinite; }
-@keyframes sp-authfloat { 50% { transform: translateY(-8px) rotate(-2deg); } }
 .sp-authx__kicker { position: relative; margin: 0 0 6px; font-weight: 800; font-size: 14px; opacity: .85; }
 .sp-authx__title { position: relative; margin: 0 0 24px; font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1.45; color: #fff; }
 .sp-authx__perks { position: relative; list-style: none; margin: auto 0 0; padding: 0; display: grid; gap: 12px; }
@@ -1189,7 +1152,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-authx { padding: 18px 12px 50px; }
 	.sp-authx__card { grid-template-columns: 1fr; border-radius: 26px; }
 	.sp-authx__side { padding: 26px 24px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 14px; }
-	.sp-authx__soodi { width: 78px; margin: 0; }
 	.sp-authx__kicker, .sp-authx__title { flex: 1; min-width: 160px; }
 	.sp-authx__title { font-size: 21px; margin: 0; }
 	.sp-authx__kicker { display: none; }
@@ -1197,7 +1159,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-authx__main { padding: 26px 22px 30px; }
 	.sp-authx__h1 { font-size: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .sp-authx__soodi { animation: none; } }
 /* اصلاح: فاصله‌ی عنوان و مزیت‌ها، فاصله‌ی فیلدهای فرم */
 .sp-authx__perks { margin-top: 6px; }
 .sp-authx__title { margin-bottom: 22px; }
@@ -1284,7 +1245,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-d3d__big span { font-size: 15px; color: #E8D3C6; }
 .sp-d3d__big--sm b { font-size: 34px; }
 .sp-d3d__sub { margin: -6px 0 14px; max-width: 42ch; font-size: 13.5px; line-height: 1.9; color: #D9C4B8; }
-.sp-d3d__soodi { position: relative; z-index: 2; width: 172px; height: auto; margin-inline-start: auto; filter: drop-shadow(0 22px 26px rgba(0, 0, 0, .45)); animation: sp-float3d 6s ease-in-out infinite; }
 
 /* کارت‌های عددی */
 .sp-dstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
@@ -1304,7 +1264,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-dbox__note { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
 .sp-dbox--empty { text-align: center; padding: 34px 22px; }
 .sp-dempty { margin: 8px 0 14px; color: var(--muted); }
-.sp-dempty__soodi { width: 110px; height: auto; margin: 0 auto 6px; display: block; }
 
 /* نمودار سود: ستون‌های تخت با موشن */
 .sp-cols { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; align-items: end; padding: 6px 2px 0; }
@@ -1406,9 +1365,8 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 @media (max-width: 620px) {
 	.sp-dash { padding: 14px 0 50px; }
 	.sp-d3d { flex-direction: column; align-items: flex-start; gap: 0; padding: 22px; min-height: 0; }
-	.sp-d3d__soodi { position: absolute; inset-inline-end: 10px; bottom: 6px; width: 96px; margin: 0; }
 	.sp-d3d__big b { font-size: 32px; }
-	.sp-d3d__sub, .sp-d3d__big { max-width: 60%; }
+	.sp-d3d__sub, .sp-d3d__big { max-width: 100%; }
 	.sp-d3d__orb { inset-inline-start: 55%; }
 	.sp-dstat b { font-size: 21px; }
 	.sp-cols { gap: 8px; }
@@ -1417,7 +1375,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-dplan__card { padding: 20px; gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-	.sp-col__t i, .sp-col__v, .sp-ring__s, .sp-dpie__key li, .sp-ring__c, .sp-d3d__orb, .sp-d3d__cube, .sp-d3d__soodi, .sp-dpanel { animation: none; }
+	.sp-col__t i, .sp-col__v, .sp-ring__s, .sp-dpie__key li, .sp-ring__c, .sp-d3d__orb, .sp-d3d__cube, .sp-dpanel { animation: none; }
 }
 
 /* ---------- پرداخت کارت‌به‌کارت ---------- */
@@ -1508,7 +1466,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-guide-hero__profit { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 14px 15px; border-radius: 14px; background: var(--coral); font-size: 13px; }
 .sp-guide-hero__profit span { display: inline-flex; align-items: center; gap: 6px; }
 .sp-guide-hero__profit b { font-size: 14px; }
-.sp-guide-hero__soodi { position: absolute; z-index: 3; width: 130px; inset-inline-start: -8px; bottom: -28px; filter: drop-shadow(0 10px 12px rgba(35,35,38,.13)); }
 .sp-guide-hero__orbit { position: absolute; z-index: -1; display: block; border: 1px dashed rgba(232,103,60,.3); border-radius: 50%; }
 .sp-guide-hero__orbit--one { width: 440px; height: 440px; }
 .sp-guide-hero__orbit--two { width: 520px; height: 520px; border-color: rgba(20,156,152,.16); }
@@ -1624,7 +1581,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-guide-hero__grid { grid-template-columns: 1fr; gap: 25px; }
 	.sp-guide-hero__visual { min-height: 330px; }
 	.sp-guide-hero__visual-card { width: min(390px, calc(100% - 35px)); }
-	.sp-guide-hero__soodi { width: 105px; inset-inline-start: 0; bottom: -18px; }
 	.sp-guide-quick-grid,.sp-guide-step-grid,.sp-guide-columns { grid-template-columns: 1fr 1fr; }
 	.sp-guide-toc { position: static; }
 	.sp-guide-toc .sp-wrap { justify-content: flex-start; }
