@@ -1,5 +1,5 @@
 <?php
-/** Cost radar, onboarding and public reference price history. */
+/** Cost radar and onboarding. */
 if (!defined('ABSPATH')) exit;
 
 function sp_v1_num($v) {
@@ -116,35 +116,8 @@ function sp_v1_radar($uid,$recipes){
     </section>
     <?php
 }
-/** Record only actual approved reference prices from activation onward. */
-function sp_v1_history_record($value){
-    $history=get_option('sp_v1_price_history',array());if(!is_array($history))$history=array();
-    $day=wp_date('Y-m-d');$allowed=sp_ingredients();
-    foreach((array)$value as $key=>$entry){
-        if(!isset($allowed[$key]))continue;
-        $p=sp_v1_num(is_array($entry)?($entry['p']??0):$entry);if($p<=0)continue;
-        $points=(array)($history[$key]??array());$last=end($points);
-        if($last&&abs((float)$last['p']-$p)<0.00001)continue;
-        $points[]=array('day'=>$day,'p'=>$p,'src'=>sanitize_key(is_array($entry)?($entry['src']??'manual'):'manual'));
-        $history[$key]=array_slice($points,-120);
-    }
-    update_option('sp_v1_price_history',$history,false);
-}
-add_action('update_option_sp_prices',function($old,$new){sp_v1_history_record($new);},20,2);
-add_action('add_option_sp_prices',function($option,$value){sp_v1_history_record($value);},20,2);
-add_action('init',function(){
-    if(get_option('sp_v1_prices_started'))return;
-    if(!add_option('sp_v1_prices_started',time(),'','no'))return;
-    sp_v1_history_record(get_option('sp_prices',array()));
-},40);
-function sp_v1_spark($points){
-    if(count($points)<2)return '';
-    $values=array_column($points,'p');$min=min($values);$max=max($values);$range=max(1,$max-$min);$n=count($values);$xy=array();
-    foreach($values as $i=>$v)$xy[]=round(8+($i/($n-1))*224,1).','.round(48-($v-$min)/$range*40,1);
-    return '<svg viewBox="0 0 240 56" role="img" aria-label="روند قیمت‌های ثبت‌شده، فاصله نقاط بر اساس ترتیب ثبت"><polyline fill="none" stroke="#23704A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="'.esc_attr(implode(' ',$xy)).'"/></svg>';
-}
 add_action('wp_enqueue_scripts',function(){
-    if(!is_page(array('dashboard','price-pulse')))return;
+    if(!is_page('dashboard'))return;
     $f=SP_DIR.'/assets/css/phase-one.css';
     wp_enqueue_style('sp-v1',SP_URI.'/assets/css/phase-one.css',array(),filemtime($f));
 });
