@@ -194,13 +194,13 @@ function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 
 		$is_wait = in_array( $st, array( 'wait', 'pending', 'hold' ), true );
 		$is_no   = in_array( $st, array( 'no', 'bad', 'rejected', 'cancel' ), true );
-		$is_ok   = ! $is_wait && ! $is_no;
+		$is_ok   = 'ok' === $st;
 
 		if ( $is_wait ) {
 			$pending_pays++;
 		} elseif ( $is_no ) {
 			$rejected_pays++;
-		} else {
+		} elseif ( $is_ok ) {
 			$total_paid_subs++;
 			$total_revenue += $amount;
 			$monthly_paid_map[ $p_ym ] = isset( $monthly_paid_map[ $p_ym ] ) ? $monthly_paid_map[ $p_ym ] + 1 : 1;
@@ -360,7 +360,7 @@ function soodpaz_render_admin_overview() {
 	$refresh_url  = add_query_arg( array( 'tab' => 'overview', 'sp_refresh' => '1' ), get_permalink() );
 
 	$target_base = max( 1, $stats['monthly_target'] );
-	$goal_val    = $stats['subs_this_month'] > 0 ? $stats['subs_this_month'] : $stats['total_paid_subs'];
+	$goal_val    = $stats['subs_this_month'];
 	$goal_pct    = min( 100, round( ( $goal_val / $target_base ) * 100 ) );
 
 	$max_bar = 1;
