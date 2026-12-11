@@ -50,10 +50,10 @@ function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
     $cost=($mat+$wage+$other)/$n;
     $target=min(90,sp_v1_num($r['margin']??0)); $sale=sp_v1_num($r['current']??0);
     $raw=$cost/(1-$target/100); $step=$raw>=1000000?10000:($raw>=200000?5000:($raw>=20000?1000:500));
-    $recommended=ceil($raw/$step)*$step; // upward rounding preserves the target margin
+    $recommended=round($raw/$step)*$step; // same rounding as the calculator
     $margin=$sale>0?100*($sale-$cost)/$sale:null;
     $state=(!$used||$miss||$cost<=0)?'incomplete':($sale<=0?'unset':($sale<$cost?'loss':($margin<$target?'low':'good')));
-    return array('cost'=>$cost,'sale'=>$sale,'margin'=>$margin,'target'=>$target,'recommended'=>$recommended,'state'=>$state,'unit'=>$r['yu']??'عدد','missing'=>$miss);
+    return array('cost'=>$cost,'sale'=>$sale,'margin'=>$margin,'target'=>$target,'recommended'=>$recommended,'state'=>$state,'unit'=>$r['yu']??'عدد','missing'=>$miss,'n'=>$n,'mat'=>$mat,'wage'=>$wage,'other'=>$other);
 }
 function sp_v1_money($n){return sp_fa(number_format((float)$n,0,'.',','));}
 function sp_v1_segments(){return array('sweet'=>'قناد خانگی','food'=>'آشپز خانگی','both'=>'هر دو','other'=>'سایر / در حال بررسی');}
@@ -69,10 +69,12 @@ add_action('admin_post_sp_v1_onboard',function(){
 });
 function sp_v1_onboarding($uid,$recipes){
     $segment=sp_v1_segment($uid);$has=!!$recipes;$complete=false;$priced=false;
-    foreach($recipes as $r){$s=$r['sum']??array();if(!empty($s['c'])&&empty($s['miss']))$complete=true;if(sp_v1_num($r['current']??0)>0)$priced=true;}
+    list($plan,$store,$reference,$ingredients,$units)=sp_v1_cost_context($uid);
+    foreach($recipes as $r){if(!is_array($r))continue;$s=sp_v1_radar_cost($r,$store,$reference,$ingredients,$units);if($s['state']!=='incomplete' && sp_v1_num($r['hours']??0)>0 && sp_v1_num($r['wage']??0)>0)$complete=true;if($s['sale']>0)$priced=true;}
     $hidden=get_user_meta($uid,'sp_v1_onboard_hidden',true);
-    $steps=array(array($has,'اولین دستور رو ذخیره کن','یک دستور آماده انتخاب کن یا دستور خودت رو بساز.'),array($complete,'هزینه واقعی رو کامل کن','قیمت مواد، دستمزد و بسته‌بندی رو بررسی کن.'),array($priced,'قیمت فروشت رو ثبت کن','تا رادار سود بتونه وضعیت محصولت رو نشون بده.'));
+    $steps=array(array($has,'اولین دستور رو ذخیره کن','یک دستور آماده انتخاب کن یا دستور خودت رو بساز.'),array($complete,'هزینه واقعی رو کامل کن','قیمت مواد و دستمزد خودت رو وارد کن؛ هزینه‌های جانبی رو هم بررسی کن.'),array($priced,'قیمت فروشت رو ثبت کن','تا رادار سود بتونه وضعیت محصولت رو نشون بده.'));
     $done=count(array_filter($steps,function($s){return $s[0];}));
+    if($done===3 && $segment!=='unknown' && !$hidden)return;
     ?>
     <section class="sp-dbox sp-v1-onboard" dir="rtl">
       <div class="sp-v1-flex"><h2>از اینجا شروع کن</h2><span><?php echo esc_html(sp_fa($done).' از ۳'); ?></span></div>
@@ -89,13 +91,17 @@ function sp_v1_onboarding($uid,$recipes){
     </section>
     <?php
 }
-function sp_v1_radar($uid,$recipes){
+function sp_v1_cost_context($uid){
     $plan=sp_user_plan($uid);$store=sp_user_store($uid);
     $reference=sp_current_prices();$ingredients=sp_ingredients();$units=sp_units();
     if($plan==='free'){
         sp_free_setup($uid);$snap=get_user_meta($uid,'sp_price_snap',true);
         foreach((array)($snap['prices']??array()) as $k=>$p)$reference[$k]=$p;
     }
+    return array($plan,$store,$reference,$ingredients,$units);
+}
+function sp_v1_radar($uid,$recipes){
+    list($plan,$store,$reference,$ingredients,$units)=sp_v1_cost_context($uid);
     $labels=array('loss'=>'زیان‌ده','low'=>'کمتر از سود هدف','good'=>'سودآور','unset'=>'قیمت فروش ثبت نشده','incomplete'=>'نیازمند تکمیل');
     $counts=array_fill_keys(array_keys($labels),0);$rows=array();
     foreach($recipes as $id=>$r){if(!is_array($r))continue;$s=sp_v1_radar_cost($r,$store,$reference,$ingredients,$units);$counts[$s['state']]++;$rows[]=array('id'=>$id,'name'=>$r['name']??'دستور بدون نام','data'=>$s);}
