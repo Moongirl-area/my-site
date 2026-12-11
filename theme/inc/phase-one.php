@@ -4,6 +4,7 @@ if (!defined('ABSPATH')) exit;
 
 function sp_v1_num($v) {
     if (!is_scalar($v)) return 0.0;
+    if (is_int($v)||is_float($v)) return is_finite((float)$v)?abs((float)$v):0.0;
     $s = strtr((string)$v, array_combine(preg_split('//u','۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',-1,PREG_SPLIT_NO_EMPTY),str_split('01234567890123456789')));
     $s = str_replace(array('٫','/'),'.',$s);
     $s = preg_replace('/[^0-9.]/','',$s);
@@ -109,7 +110,7 @@ function sp_v1_radar($uid,$recipes){
       <article class="sp-v1-tile sp-v1-<?php echo esc_attr($s['state']); ?>">
        <div class="sp-v1-flex"><b><?php echo esc_html($row['name']); ?></b><span class="sp-v1-state"><?php echo esc_html($labels[$s['state']]); ?></span></div>
        <?php if($s['state']==='incomplete'): ?><p>مواد، مقدار یا قیمت‌ها رو کامل کن. <?php if($s['missing'])echo esc_html(sp_fa($s['missing']).' ماده نیازمند بررسی'); ?></p>
-       <?php else: ?><dl><dt>هزینه هر <?php echo esc_html($s['unit']); ?></dt><dd><?php echo esc_html(sp_v1_money($s['cost']).' تومان'); ?></dd><dt>قیمت فروش فعلی</dt><dd><?php echo $s['sale']?esc_html(sp_v1_money($s['sale']).' تومان'):'—'; ?></dd><dt>سود / زیان هر واحد</dt><dd><?php echo $s['sale']?esc_html(($s['sale']<$s['cost']?'−':'').sp_v1_money(abs($s['sale']-$s['cost'])).' تومان'):'—'; ?></dd><dt>حاشیه سود فعلی / هدف</dt><dd><?php echo $s['margin']!==null?esc_html(sp_fa(round($s['margin'],1)).'٪ / '.sp_fa($s['target']).'٪'):'—'; ?></dd><dt>قیمت پیشنهادی برای حفظ سود هدف</dt><dd><?php echo esc_html(sp_v1_money($s['recommended']).' تومان'); ?></dd></dl><?php endif; ?>
+       <?php else: ?><dl><dt>هزینه هر <?php echo esc_html($s['unit']); ?></dt><dd><?php echo esc_html(sp_v1_money($s['cost']).' تومان'); ?></dd><dt>قیمت فروش فعلی</dt><dd><?php echo $s['sale']?esc_html(sp_v1_money($s['sale']).' تومان'):'—'; ?></dd><dt>سود / زیان هر واحد</dt><dd><?php echo $s['sale']?esc_html(($s['sale']<$s['cost']?'−':'').sp_v1_money(abs($s['sale']-$s['cost'])).' تومان'):'—'; ?></dd><dt>حاشیه سود فعلی / هدف</dt><dd><?php echo $s['margin']!==null?esc_html(sp_fa(round($s['margin'],1),false).'٪ / '.sp_fa($s['target']).'٪'):'—'; ?></dd><dt>قیمت پیشنهادی برای حفظ سود هدف</dt><dd><?php echo esc_html(sp_v1_money($s['recommended']).' تومان'); ?></dd></dl><?php endif; ?>
        <a class="sp-btn sp-btn--paper sp-btn--sm" href="<?php echo esc_url(add_query_arg('r',$row['id'],sp_url('calculator'))); ?>">بررسی دستور</a>
       </article><?php endforeach; ?></div>
     </section>
