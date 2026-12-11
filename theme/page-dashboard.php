@@ -43,6 +43,7 @@ $sp_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_money ) {
 $sp_tabs = array(
 	'home'  => array( 'خلاصه', 'spark' ),
 	'recs'  => array( 'دستورهای من', 'cake', count( $sp_recs ) ),
+	'radar' => array( 'رادار سود و ضرر', 'tag' ),
 	'reads' => array( 'خوندنی‌ها', 'book', count( $sp_posts ) ),
 	'plan'  => array( 'اشتراک', 'clock' ),
 	'pay'   => array( 'ارتقا به پرو', 'spark' ),
@@ -95,13 +96,14 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 					</div>
 				</div>
 
+				<?php sp_v1_onboarding( $sp_uid, $sp_recs ); ?>
 				<div class="sp-dstats">
 					<?php
 					$sp_tiles = array(
 						array( 'cake', 'cake', sp_fa( $sp_st['count'] ), 'دستور ذخیره‌شده' ),
 						array( 'profit', 'spark', $sp_money( $sp_st['profit_batch'] ), 'تومان سود، اگه از هر کدوم یه بار بفروشی' ),
 						array( 'margin', 'tag', sp_fa( round( $sp_st['margin'] ) ) . '٪', 'میانگین سود هدفت' ),
-						array( 'save', 'refund', $sp_money( $sp_st['saved'] ), $sp_st['saved'] > 0 ? 'تومان که با قیمت فعلیت از دست می‌دی' : 'تومان ضرر پنهان (قیمت فعلیت رو بنویس)' ),
+						array( 'save', 'refund', $sp_money( $sp_st['saved'] ), $sp_st['saved'] > 0 ? 'تومان فاصله با قیمت پیشنهادی' : 'تومان فاصله با قیمت پیشنهادی' ),
 					);
 					foreach ( $sp_tiles as $t ) :
 						?>
@@ -179,6 +181,7 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 				</div>
 			</div>
 
+			<div class="sp-dpanel" data-panel="radar" hidden><?php sp_v1_radar( $sp_uid, $sp_recs ); ?></div>
 			<!-- ===== تب دستورها ===== -->
 			<div class="sp-dpanel" data-panel="recs" hidden>
 				<div class="sp-dhead">
