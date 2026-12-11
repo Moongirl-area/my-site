@@ -31,6 +31,8 @@
   }
   var settings=document.getElementById('sp-growth-optout');
   if(settings)settings.addEventListener('click',function(){forget();settings.textContent='تحلیل اختیاری غیرفعال شد';});
+  var optin=document.getElementById('sp-growth-optin');
+  if(optin)optin.addEventListener('click',function(){setPref('yes');start();optin.textContent='تحلیل اختیاری فعال شد';var panel=document.querySelector('.sp-v1-consent');if(panel)panel.remove();});
   var choice=pref();
   if(choice==='yes'){start();return;}
   if(choice==='no')return;
