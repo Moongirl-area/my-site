@@ -20,3 +20,5 @@ jobs:
         run: find theme -name "*.php" -print0 | xargs -0 -n1 php -l
       - name: بررسی نحو JavaScript
         run: find theme/assets/js -name "*.js" -print0 | xargs -0 -n1 node --check
+      - name: بررسی محاسبات رادار و قیف رشد
+        run: php tests/phase-one-test.php
