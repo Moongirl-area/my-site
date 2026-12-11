@@ -74,6 +74,8 @@ require_once SP_DIR . '/inc/blog.php';
 require_once SP_DIR . '/inc/blog-import.php';
 require_once SP_DIR . '/inc/blog-seo.php';
 require_once SP_DIR . '/inc/content-hub.php';
+require_once SP_DIR . '/inc/phase-one.php';
+require_once SP_DIR . '/inc/growth.php';
 require_once get_template_directory() . '/inc/admin-overview.php';
 require_once SP_DIR . '/inc/admin-updates.php';
 
