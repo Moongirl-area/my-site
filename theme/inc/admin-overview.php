@@ -32,7 +32,7 @@ function soodpaz_pending_receipts_count() {
 		"SELECT DISTINCT pm.post_id
 		 FROM {$wpdb->postmeta} pm
 		 INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-		 WHERE pm.meta_key = 'sp_amount' AND p.post_status != 'trash'
+		 WHERE pm.meta_key = 'sp_amount' AND p.post_type = 'sp_pay' AND p.post_status != 'trash'
 		 ORDER BY p.ID DESC LIMIT 200"
 	);
 	$wait = 0;
@@ -49,7 +49,7 @@ function soodpaz_pending_receipts_count() {
  */
 function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 	if ( ! $force_refresh ) {
-		$cached = get_transient( 'soodpaz_admin_ov_v2' );
+		$cached = get_transient( 'soodpaz_admin_ov_v3' );
 		if ( false !== $cached && is_array( $cached ) ) {
 			return $cached;
 		}
@@ -67,6 +67,7 @@ function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 		'order'   => 'DESC',
 	) );
 
+	$all_users = array_values( array_filter( $all_users, function( $u ) { return ! user_can( $u, 'manage_options' ); } ) );
 	$total_users       = count( $all_users );
 	$users_this_month  = 0;
 	$users_last_month  = 0;
@@ -193,13 +194,13 @@ function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 
 		$is_wait = in_array( $st, array( 'wait', 'pending', 'hold' ), true );
 		$is_no   = in_array( $st, array( 'no', 'bad', 'rejected', 'cancel' ), true );
-		$is_ok   = ! $is_wait && ! $is_no;
+		$is_ok   = 'ok' === $st;
 
 		if ( $is_wait ) {
 			$pending_pays++;
 		} elseif ( $is_no ) {
 			$rejected_pays++;
-		} else {
+		} elseif ( $is_ok ) {
 			$total_paid_subs++;
 			$total_revenue += $amount;
 			$monthly_paid_map[ $p_ym ] = isset( $monthly_paid_map[ $p_ym ] ) ? $monthly_paid_map[ $p_ym ] + 1 : 1;
@@ -266,8 +267,8 @@ function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 		? round( ( ( $revenue_this_month - $revenue_last_month ) / $revenue_last_month ) * 100 )
 		: ( $revenue_this_month > 0 ? 100 : 0 );
 
-	$active_pro_total = max( $total_paid_subs, $user_plan_counts['pro'] );
-	$conversion_rate  = $total_users > 0 ? round( ( $active_pro_total / $total_users ) * 100, 1 ) : 0;
+	$active_pro_total = $user_plan_counts['pro']; // unique accounts with active pro access, including manually granted access.
+	$conversion_rate  = $total_users > 0 ? round( ( $active_pro_total / $total_users ) * 100, 1 ) : 0; // active pro share, not purchase conversion.
 	$published_posts  = (int) ( wp_count_posts( 'post' )->publish ?? 0 );
 
 	// ۴. داده‌های نمودار اینفوگرافیک ۸ ماه اخیر
@@ -312,7 +313,7 @@ function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 		'activities'         => $activities,
 	);
 
-	set_transient( 'soodpaz_admin_ov_v2', $data, 5 * MINUTE_IN_SECONDS );
+	set_transient( 'soodpaz_admin_ov_v3', $data, 5 * MINUTE_IN_SECONDS );
 	return $data;
 }
 
@@ -359,7 +360,7 @@ function soodpaz_render_admin_overview() {
 	$refresh_url  = add_query_arg( array( 'tab' => 'overview', 'sp_refresh' => '1' ), get_permalink() );
 
 	$target_base = max( 1, $stats['monthly_target'] );
-	$goal_val    = $stats['subs_this_month'] > 0 ? $stats['subs_this_month'] : $stats['total_paid_subs'];
+	$goal_val    = $stats['subs_this_month'];
 	$goal_pct    = min( 100, round( ( $goal_val / $target_base ) * 100 ) );
 
 	$max_bar = 1;
@@ -927,10 +928,10 @@ function soodpaz_render_admin_overview() {
 					</div>
 				</div>
 
-				<!-- نرخ تبدیل و بنیان‌گذاران -->
+				<!-- سهم پرو فعال و بنیان‌گذاران -->
 				<div class="sp-kv-tile">
 					<div class="sp-kv-lbl">
-						<span>نرخ تبدیل به پرو</span>
+						<span>سهم پرو فعال به پرو</span>
 						<span class="sp-kv-tile__ico">⚡</span>
 					</div>
 					<div>

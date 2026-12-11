@@ -169,11 +169,14 @@ add_action( 'admin_post_sp_pay_act', function () {
 		wp_die( 'پیدا نشد.' );
 	}
 	if ( 'ok' === $act ) {
+		if ( 'ok' === sp_pay_status( $id ) ) { wp_safe_redirect( admin_url( 'admin.php?page=soodpaz-pays' ) ); exit; }
 		$plan = sp_pay_plan( (string) get_post_meta( $id, 'sp_plan', true ) );
 		$days = isset( $_POST['days'] ) && (int) $_POST['days'] > 0 ? (int) $_POST['days'] : (int) $plan['days'];
 		$uid  = (int) $p->post_author;
 		$from = max( time(), (int) get_user_meta( $uid, 'sp_pro_until', true ) );
 		update_user_meta( $uid, 'sp_pro_until', $from + $days * DAY_IN_SECONDS );
+		update_post_meta( $id, 'sp_growth_period_start', $from );
+		update_post_meta( $id, 'sp_growth_period_end', $from + $days * DAY_IN_SECONDS );
 		delete_user_meta( $uid, 'sp_admin_force_free' );
 		delete_user_meta( $uid, 'sp_price_snap' );
 		if ( 'founder' === (string) get_post_meta( $id, 'sp_plan', true ) && ! get_user_meta( $uid, 'sp_founder', true ) ) {
