@@ -15,7 +15,7 @@ $prices=sp_price_info();$history=get_option('sp_v1_price_history',array());$grou
 <div class="sp-v1-flex"><b><?php echo esc_html($ing['name']); ?></b><span><?php echo esc_html($groups[$ing['group']]??''); ?></span></div>
 <strong class="sp-v1-price"><?php echo $p>0?esc_html(sp_v1_money($p).' تومان / '.$ing['unit']):'قیمت مرجع ثبت نشده'; ?></strong>
 <p><?php echo esc_html('منبع: '.($p?($sources[$pi['src']??'']??'بررسی سودپز'):'—').' | تاریخ قیمت: '.(!empty($pi['date'])?sp_jdate(strtotime($pi['date'].' 12:00:00')):'ثبت نشده')); ?></p>
-<?php if($p>0&&$delta!==null): ?><p>تغییر نسبت به ثبت قبلی: <?php echo esc_html(($delta>0?'+':'').sp_fa(round($delta,1)).'٪'); ?></p><?php echo sp_v1_spark($points); // escaped points in renderer ?>
+<?php if($p>0&&$delta!==null): ?><p>تغییر نسبت به ثبت قبلی: <?php echo esc_html(($delta>0?'+':'').sp_fa(round($delta,1),false).'٪'); ?></p><?php echo sp_v1_spark($points); // escaped points in renderer ?>
 <details><summary>تاریخچه قیمت</summary><ul><?php foreach(array_reverse(array_slice($points,-12)) as $pt): ?><li><?php echo esc_html(sp_jdate(strtotime($pt['day'].' 12:00:00')).' — '.sp_v1_money($pt['p']).' تومان'); ?></li><?php endforeach; ?></ul></details>
 <?php else: ?><p>هنوز برای رسم روند، دو قیمت متفاوت ثبت نشده.</p><?php endif; ?>
 </article><?php endforeach; ?>
