@@ -44,13 +44,17 @@ add_action('rest_api_init',function(){
         'callback'=>function(WP_REST_Request $r){
             if(current_user_can('manage_options'))return array('ok'=>true);
             global $wpdb;$t=sp_growth_table();$id=sp_growth_cookie();
-            if(!$id||get_option('sp_growth_schema')!=='1')return new WP_Error('missing','Invalid session',array('status'=>400));
             $event=$r->get_param('event');
             if($event==='forget'){
-                $wpdb->delete($t,array('visitor'=>$id));
-                if(is_user_logged_in())delete_user_meta(get_current_user_id(),'sp_growth_source');
+                if($id&&get_option('sp_growth_schema')==='1')$wpdb->delete($t,array('visitor'=>$id));
+                if(is_user_logged_in()){
+                    $uid=get_current_user_id();
+                    if(get_option('sp_growth_schema')==='1')$wpdb->delete($t,array('user_id'=>$uid));
+                    delete_user_meta($uid,'sp_growth_source');
+                }
                 return array('ok'=>true);
             }
+            if(!$id||get_option('sp_growth_schema')!=='1')return new WP_Error('missing','Invalid session',array('status'=>400));
             if(!in_array($event,array('visit','calculator'),true))return new WP_Error('invalid','Invalid event',array('status'=>400));
             $now=gmdate('Y-m-d H:i:s');$source=sp_growth_source($r->get_param('source')?:'direct');
             $wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$t} (visitor,source,first_at) VALUES (%s,%s,%s)",$id,$source,$now));
