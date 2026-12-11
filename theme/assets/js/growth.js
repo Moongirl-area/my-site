@@ -13,7 +13,7 @@
   }
   var firstSource=source();
   function send(event){
-    if(!cookie())return Promise.resolve();
+    if(!cookie()&&!(event==='forget'&&c.nonce))return Promise.resolve();
     var headers={'Content-Type':'application/json'};if(c.nonce)headers['X-WP-Nonce']=c.nonce;
     return fetch(c.url,{method:'POST',credentials:'same-origin',headers:headers,body:JSON.stringify({event:event,source:firstSource}),keepalive:true}).catch(function(){});
   }
