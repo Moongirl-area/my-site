@@ -1,6 +1,29 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+/** Pick a fixed cohort once. Later activity or admin changes must not rotate access. */
+function sp_sm_initial_pilot() {
+	$admins = get_users( array( 'role'=>'administrator', 'fields'=>'ID' ) );
+	$owners = array();
+	$size = 40;
+	$page = 1;
+	do {
+		$ids = get_users( array(
+			'fields'=>'ID', 'role__not_in'=>array( 'administrator' ),
+			'meta_key'=>'_sp_ua_last_active', 'orderby'=>array( 'meta_value_num'=>'DESC', 'ID'=>'DESC' ),
+			'meta_query'=>array( array( 'key'=>'sp_calc_store', 'compare'=>'EXISTS' ) ),
+			'number'=>$size, 'paged'=>$page++,
+		) );
+		foreach ( $ids as $uid ) {
+			$recipes = sp_user_store( $uid )['recipes'] ?? array();
+			if ( ! is_array( $recipes ) || ! $recipes ) continue;
+			$owners[] = (int) $uid;
+			if ( count( $owners ) === $size ) break 2;
+		}
+	} while ( count( $ids ) === $size );
+	return array( 'mode'=>'pilot', 'owners'=>array_merge( array_map( 'intval', $admins ), $owners ) );
+}
+
 function sp_sm_install() {
 	global $wpdb;
 	if ( '1' === get_option( 'sp_sm_schema' ) ) return;
@@ -35,6 +58,10 @@ function sp_sm_install() {
 	) $charset;" );
 	foreach ( array( $menus, $images ) as $table ) {
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) !== $table ) return;
+	}
+	// First rollout only. Never replace an existing off switch or administrator selection.
+	if ( false === get_option( 'sp_sm_config' ) && in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'soodpaz.com', 'www.soodpaz.com' ), true ) ) {
+		add_option( 'sp_sm_config', sp_sm_initial_pilot(), '', false );
 	}
 	update_option( 'sp_sm_schema', '1', false );
 }
