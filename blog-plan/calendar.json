@@ -365,14 +365,14 @@
       "n": 19,
       "day": 10,
       "date": "2026-12-12",
-      "publish_at": "2026-12-12T10:00:00+03:30",
+      "publish_at": "2026-12-12T18:28:00+03:30",
       "category": "ingredients",
       "slug": "egg-price-cake-cost",
       "focus_keyword": "قیمت تخم مرغ",
       "working_title": "قیمت تخم‌مرغ و اثرش روی هزینه‌ی کیک و غذا",
       "pillar": false,
       "intent": "قیمت مواد",
-      "status": "planned"
+      "status": "published"
     },
     {
       "n": 32,
@@ -385,7 +385,7 @@
       "working_title": "آش رشته‌ی خانگی کاسه‌ای چند تموم می‌شه؟",
       "pillar": false,
       "intent": "قیمت تمام‌شده",
-      "status": "planned"
+      "status": "published"
     },
     {
       "n": 43,
