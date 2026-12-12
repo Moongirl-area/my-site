@@ -36,7 +36,7 @@ function sp_growth_source($raw){
     if(in_array($s,array('instagram','ig'),true))return 'instagram';
     if(in_array($s,array('telegram','tg'),true))return 'telegram';
     if(in_array($s,array('google','bing','search'),true))return 'search';
-    return in_array($s,array('whatsapp','youtube','referral','partner','email','direct','other'),true)?$s:'other';
+    return in_array($s,array('sales_menu','whatsapp','youtube','referral','partner','email','direct','other'),true)?$s:'other';
 }
 add_action('rest_api_init',function(){
     register_rest_route('soodpaz/v1','/growth-visit',array(
@@ -112,7 +112,7 @@ function sp_growth_finance($users){
     return compact('paid','revenue','month','missing_date','active','grants','mrr','covered','unpriced','repeat','eligible','renewed','lost');
 }
 function sp_growth_segment_label($s){return sp_v1_segments()[$s]??'نامشخص';}
-function sp_growth_channel_label($s){$labels=array('instagram'=>'اینستاگرام','telegram'=>'تلگرام','search'=>'جست‌وجو','direct'=>'مستقیم / بدون ارجاع','whatsapp'=>'واتساپ','youtube'=>'یوتیوب','referral'=>'معرفی','partner'=>'همکار','email'=>'ایمیل','other'=>'سایر','unknown'=>'نامشخص / بدون رضایت');return $labels[$s]??$labels['unknown'];}
+function sp_growth_channel_label($s){$labels=array('sales_menu'=>'منوی فروش','instagram'=>'اینستاگرام','telegram'=>'تلگرام','search'=>'جست‌وجو','direct'=>'مستقیم / بدون ارجاع','whatsapp'=>'واتساپ','youtube'=>'یوتیوب','referral'=>'معرفی','partner'=>'همکار','email'=>'ایمیل','other'=>'سایر','unknown'=>'نامشخص / بدون رضایت');return $labels[$s]??$labels['unknown'];}
 function sp_growth_rate($n,$d){return $d?sp_fa(round(100*$n/$d,1),false).'٪':'—';}
 function sp_growth_add(&$bucket,$active,$paid,$activation){
     if(!$bucket)$bucket=array('registered'=>0,'activated'=>0,'paid'=>0,'active'=>0);

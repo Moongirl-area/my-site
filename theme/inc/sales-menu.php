@@ -1,0 +1,266 @@
+<?php
+/** Sales menu. Never expose a draft or a calculator record to a visitor. */
+defined( 'ABSPATH' ) || exit;
+require_once __DIR__ . '/sales-schema.php';
+require_once __DIR__ . '/sales-images.php';
+require_once __DIR__ . '/sales-public.php';
+require_once __DIR__ . '/sales-admin.php';
+
+function sp_sm_config() {
+	return wp_parse_args( get_option( 'sp_sm_config', array() ), array( 'mode' => 'off', 'owners' => array(), 'limit' => 20 ) );
+}
+function sp_sm_enabled( $uid ) {
+	$c = sp_sm_config();
+	return '1' === get_option( 'sp_sm_schema' ) && ( 'all' === $c['mode'] ||
+		( 'pilot' === $c['mode'] && in_array( (int) $uid, $c['owners'], true ) ) );
+}
+function sp_sm_row( $uid ) {
+	global $wpdb;
+	return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}sp_sales_menus WHERE owner=%d", $uid ), ARRAY_A );
+}
+function sp_sm_url( $slug = '' ) {
+	return home_url( '/menu/' . ( $slug ? $slug . '/' : '' ) );
+}
+function sp_sm_units() {
+	return array_values( array_unique( array_merge(
+		array( 'عدد', 'کیلوگرم', 'گرم', 'پرس', 'بسته', 'دیس', 'قیمت توافقی' ),
+		array_diff( sp_yield_units(), array( 'کیلو' ) )
+	) ) );
+}
+function sp_sm_text( $value, $length = 80 ) {
+	return is_string( $value ) ? mb_substr( sanitize_text_field( $value ), 0, $length ) : '';
+}
+function sp_sm_error( $message, $status = 400 ) {
+	return new WP_Error( 'sales_menu', $message, array( 'status' => $status ) );
+}
+function sp_sm_allow( $key, $limit, $seconds = 60 ) {
+	$key = 'sp_sm_' . wp_hash( $key . '|' . floor( time() / $seconds ) );
+	$count = (int) get_transient( $key );
+	if ( $count >= $limit ) return false;
+	set_transient( $key, $count + 1, $seconds );
+	return true;
+}
+
+/** Use exactly the same reference snapshot and recipe entitlement as the calculator. */
+function sp_sm_recipes( $uid ) {
+	list( $plan, $store, $prices, $ingredients, $units ) = sp_v1_cost_context( $uid );
+	$free = 'free' === $plan ? sp_free_setup( $uid ) : null;
+	$result = array();
+	foreach ( (array) ( $store['recipes'] ?? array() ) as $id => $recipe ) {
+		if ( ! is_array( $recipe ) || ( null !== $free && (string) $id !== $free ) ) continue;
+		$s = sp_v1_radar_cost( $recipe, $store, $prices, $ingredients, $units );
+		$unit = 'کیلو' === $s['unit'] ? 'کیلوگرم' : $s['unit'];
+		if ( 'incomplete' === $s['state'] || $s['recommended'] <= 0 || ! in_array( $unit, sp_sm_units(), true ) ) continue;
+		$result[ $id ] = array(
+			'name' => sp_sm_text( $recipe['name'] ?? '' ), 'price' => $s['recommended'],
+			'unit' => $unit, 'cost' => $s['cost'],
+		);
+	}
+	return $result;
+}
+
+/** Validate a full draft, including the ownership of each reference. */
+function sp_sm_clean( $data, $row, $uid, $recipes ) {
+	if ( ! is_array( $data ) || ! is_array( $data['products'] ?? null ) ) return sp_sm_error( 'فرم ناقصه.' );
+	$slug = is_string( $data['slug'] ?? null ) ? strtolower( trim( $data['slug'] ) ) : '';
+	if ( ! preg_match( '/^(?=.{3,48}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D', $slug ) ||
+		preg_match( '/^(?:admin|api|www|soodpaz|support|official|login|register|dashboard|media|image|wp|menu|calculator|help|report|test)(?:-|$)/', $slug ) ||
+		( $row && $row['slug'] !== $slug ) ) return sp_sm_error( 'نام لینک مجاز نیست. با حرف انگلیسی شروع کن و فقط از حروف، عدد و خط تیره استفاده کن.' );
+	$d = array( 'slug' => $slug );
+	foreach ( array( 'name' => 70, 'bio' => 220, 'city' => 60, 'terms' => 350 ) as $key => $length ) {
+		$d[ $key ] = sp_sm_text( $data[ $key ] ?? '', $length );
+	}
+	if ( ! $d['name'] ) return sp_sm_error( 'نام کسب‌وکار رو وارد کن.' );
+	// Do not even store contact data unless the matching opt-in was checked.
+	$d['instagram'] = '';
+	$d['phone'] = '';
+	$d['channel'] = 'tel';
+	if ( true === ( $data['showInstagram'] ?? false ) ) {
+		$handle = preg_replace( '~^(?:https://(?:www\.)?instagram\.com/|@)~i', '', sp_sm_text( $data['instagram'] ?? '' ) );
+		$d['instagram'] = rtrim( $handle, '/' );
+		if ( ! preg_match( '/^(?!.*\.\.)[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?$/iD', $d['instagram'] ) )
+			return sp_sm_error( 'شناسه اینستاگرام معتبر نیست.' );
+	}
+	if ( true === ( $data['showPhone'] ?? false ) ) {
+		$phone = sp_en_digits( sp_sm_text( $data['phone'] ?? '' ) );
+		if ( ! preg_match( '/^\+?[0-9 -]+$/D', $phone ) || ! ( $d['phone'] = sp_norm_mobile( $phone ) ) )
+			return sp_sm_error( 'شماره موبایل رو بررسی کن.' );
+		$d['channel'] = 'whatsapp' === ( $data['channel'] ?? '' ) ? 'whatsapp' : 'tel';
+	}
+	$d['showPhone'] = (bool) $d['phone'];
+	$d['showInstagram'] = (bool) $d['instagram'];
+	if ( ! $d['phone'] && ! $d['instagram'] ) return sp_sm_error( 'برای سفارش، نمایش حداقل یک راه ارتباطی رو تأیید کن.' );
+	$d['cover'] = sp_sm_text( $data['cover'] ?? '' );
+	$d['logo'] = sp_sm_text( $data['logo'] ?? '' );
+	if ( count( $data['products'] ) > sp_sm_config()['limit'] ) return sp_sm_error( 'تعداد محصول‌ها از سقف مجاز بیشتره.' );
+	$d['products'] = array();
+	$old = $row ? json_decode( $row['draft'], true ) : array();
+	$existing = array_column( $old['products'] ?? array(), 'recipe' );
+	foreach ( $data['products'] as $item ) {
+		if ( ! is_array( $item ) ) return sp_sm_error( 'محصول نامعتبره.' );
+		$p = array();
+		foreach ( array( 'name'=>80, 'description'=>180, 'category'=>40, 'unit'=>30, 'image'=>64, 'recipe'=>100 ) as $k => $len ) {
+			$p[ $k ] = sp_sm_text( $item[ $k ] ?? '', $len );
+		}
+		if ( ! $p['name'] || ! in_array( $p['unit'], sp_sm_units(), true ) ) return sp_sm_error( 'نام و واحد هر محصول رو بررسی کن.' );
+		$price = $item['price'] ?? '';
+		$p['price'] = 'قیمت توافقی' === $p['unit'] ? 0 : $price;
+		if ( 'قیمت توافقی' !== $p['unit'] && ( ! is_int( $price ) || $price < 1 || $price > 99999999999 ) )
+			return sp_sm_error( 'قیمت رو به تومان و به صورت عدد مثبت بنویس.' );
+		$id = $p['recipe'];
+		if ( '' !== $id ) {
+			if ( in_array( $id, array_column( $d['products'], 'recipe' ), true ) ) return sp_sm_error( 'این دستور قبلاً به منو اضافه شده.' );
+			if ( ! isset( $recipes[ $id ] ) && ! in_array( $id, $existing, true ) ) return sp_sm_error( 'دستور در دسترس نیست.', 403 );
+			if ( isset( $recipes[ $id ] ) && $recipes[ $id ]['unit'] !== $p['unit'] ) return sp_sm_error( 'واحد فروش باید با دستور یکسان باشه. واحد دستور رو بررسی کن یا اتصال رو بردار.' );
+		}
+		$p['hidden'] = true === ( $item['hidden'] ?? false );
+		$p['available'] = true === ( $item['available'] ?? false );
+		$d['products'][] = $p;
+	}
+	if ( ! sp_sm_owns_images( $uid, $d ) ) return sp_sm_error( 'تصویر در دسترس نیست. دوباره بارگذاری کن.' );
+	return $d;
+}
+
+/** Explicit allowlist, separated from the private baseline and recipes. */
+function sp_sm_snapshot( $draft ) {
+	$public = array_intersect_key( $draft, array_flip( array( 'name','bio','city','terms','cover','logo','slug' ) ) );
+	$public['phone'] = $draft['showPhone'] ? $draft['phone'] : '';
+	$public['channel'] = $draft['channel'];
+	$public['instagram'] = $draft['showInstagram'] ? $draft['instagram'] : '';
+	$public['products'] = array();
+	foreach ( $draft['products'] as $p ) {
+		if ( $p['hidden'] ) continue;
+		$public['products'][] = array_intersect_key( $p, array_flip( array( 'name','description','category','image','price','unit','available' ) ) );
+	}
+	return $public;
+}
+
+function sp_sm_save( $body, $row, $uid, $action ) {
+	global $wpdb;
+	$table = $wpdb->prefix . 'sp_sales_menus';
+	$revision = (int) ( $row['revision'] ?? 0 );
+	$conflict = sp_sm_error( 'نسخه تغییر کرده یا این لینک گرفته شده. لینک دیگری انتخاب کن یا صفحه رو تازه کن.', 409 );
+	if ( $revision !== ( $body['revision'] ?? null ) ) return $conflict;
+	$where = array( 'owner'=>$uid, 'revision'=>$revision, 'blocked'=>0 );
+	$update = array( 'revision'=>$revision + 1 );
+	$result = array( 'revision'=>$revision + 1 );
+	$added = 0;
+	if ( 'disable' === $action && $row ) {
+		$update['active'] = 0;
+		$update['indexable'] = 0;
+	} elseif ( 'preview' === $action || ( 'publish' === $action && $row ) ) {
+		$recipes = sp_sm_recipes( $uid );
+		$previous = $row ? json_decode( $row['draft'], true ) : array();
+		// Publish only the saved revision that was previewed.
+		$d = sp_sm_clean( 'preview' === $action ? ( $body['draft'] ?? null ) : $previous, $row, $uid, $recipes );
+		if ( is_wp_error( $d ) ) return $d;
+		$public = sp_sm_snapshot( $d );
+		if ( ! $public['products'] ) return sp_sm_error( 'حداقل یک محصول قابل نمایش اضافه کن.' );
+		if ( 'preview' === $action ) {
+			$update['draft'] = wp_json_encode( $d );
+			$added = count( $d['products'] ) - count( $previous['products'] ?? array() );
+			$result['draft'] = $d;
+			ob_start();
+			sp_sm_render( $public, true );
+			$result['html'] = ob_get_clean();
+		} else {
+			$base = array();
+			$before = json_decode( $row['baseline'] ?? '[]', true );
+			foreach ( $d['products'] as $p ) {
+				$id = $p['recipe'];
+				if ( ! $id || $p['hidden'] ) continue;
+				// Unrelated edits must not reset a cost increase warning.
+				$base[ $id ] = array( 'price'=>$p['price'], 'unit'=>$p['unit'],
+					'cost'=>( $before[ $id ]['price'] ?? null ) === $p['price'] ? $before[ $id ]['cost'] : ( $recipes[ $id ]['cost'] ?? null ) );
+			}
+			$update['baseline'] = wp_json_encode( $base );
+			$update['snapshot'] = wp_json_encode( $public );
+			$update['active'] = 1;
+			$update['indexable'] = 0;
+		}
+	} else return sp_sm_error( 'درخواست معتبر نیست.' );
+	if ( $row ) {
+		if ( 1 !== $wpdb->update( $table, $update, $where ) ) return $conflict;
+	} else {
+		$update += array( 'owner'=>$uid, 'slug'=>$d['slug'], 'created'=>current_time( 'mysql' ) );
+		$errors = $wpdb->suppress_errors();
+		$ok = $wpdb->insert( $table, $update );
+		$wpdb->suppress_errors( $errors );
+		if ( ! $ok ) return $conflict;
+		sp_sm_log( $uid, 'sales_menu_created' );
+	}
+	for ( $i=0; $i<$added; $i++ ) sp_sm_log( $uid, 'sales_menu_product_added' );
+	if ( 'publish' === $action ) sp_sm_log( $uid, 'sales_menu_published' );
+	return $result;
+}
+
+function sp_sm_owner_request( WP_REST_Request $request ) {
+	global $wpdb;
+	$uid = get_current_user_id();
+	$row = sp_sm_row( $uid );
+	if ( ! empty( $row['blocked'] ) ) return sp_sm_error( 'این منو توسط مدیریت متوقف شده.', 403 );
+	if ( ! sp_sm_allow( 'owner'.$uid, 50 ) ) return sp_sm_error( 'یک دقیقه بعد دوباره امتحان کن.', 429 );
+	if ( 'image' === $request['op'] ) return sp_sm_upload( $request, $uid );
+	$body = $request->get_json_params();
+	if ( 'feedback' === $request['op'] && $row ) {
+		$rating = $body['rating'] ?? 0;
+		if ( ! is_int( $rating ) || $rating < 1 || $rating > 5 ) return sp_sm_error( 'یک امتیاز انتخاب کن.' );
+		$ok = $wpdb->update( $wpdb->prefix.'sp_sales_menus', array( 'rating'=>$rating, 'feedback'=>sp_sm_text( $body['feedback'] ?? '', 350 ) ), array( 'owner'=>$uid ) );
+		return false === $ok ? sp_sm_error( 'ثبت نشد.' ) : array( 'ok'=>true );
+	}
+	if ( 'event' === $request['op'] ) {
+		$type = $body['event'] ?? '';
+		if ( ! in_array( $type, array( 'sales_menu_feature_viewed','sales_menu_creation_started','sales_menu_share_clicked','sales_menu_link_copied' ), true ) ) return sp_sm_error( 'رویداد نامعتبره.' );
+		sp_sm_log( $uid, $type );
+		return array( 'ok'=>true );
+	}
+	return sp_sm_save( $body, $row, $uid, $request['op'] );
+}
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'soodpaz/v1', '/sales-menu/(?P<op>preview|publish|disable|feedback|image|event)', array(
+		'methods'=>'POST', 'callback'=>'sp_sm_owner_request',
+		'permission_callback'=>function ( $r ) {
+			return is_user_logged_in() && sp_sm_enabled( get_current_user_id() ) && (bool) wp_verify_nonce( $r->get_header( 'X-WP-Nonce' ), 'wp_rest' );
+		},
+	) );
+} );
+
+add_action( 'delete_user', function ( $uid ) {
+	global $wpdb;
+	if ( '1' !== get_option( 'sp_sm_schema' ) ) return;
+	foreach ( array( 'sp_sales_menus','sp_sales_images' ) as $name ) $wpdb->delete( $wpdb->prefix.$name, array( 'owner'=>$uid ) );
+} );
+
+function sp_sm_dashboard( $uid ) {
+	$row = sp_sm_row( $uid );
+	$recipes = sp_sm_recipes( $uid );
+	$warnings = array();
+	foreach ( json_decode( $row['baseline'] ?? '[]', true ) as $id=>$base ) {
+		if ( empty( $row['active'] ) || ! isset( $recipes[ $id ] ) || $base['unit'] !== $recipes[ $id ]['unit'] ) continue;
+		$r = &$recipes[ $id ];
+		$r['live'] = $base['price'];
+		$r['margin'] = sp_v1_margin( $r['live'], $r['cost'] );
+		if ( $base['cost'] && $r['cost'] > $base['cost'] ) {
+			$warnings[] = $r['name'];
+			$r['warn'] = true;
+		}
+		unset( $r );
+	}
+	$published = json_decode( $row['snapshot'] ?? 'null', true );
+	$state = array(
+		'liveName'=>$published['name'] ?? '',
+		'unpublished'=>$published && $published !== sp_sm_snapshot( json_decode( $row['draft'], true ) ),
+		'draft'=>json_decode( $row['draft'] ?? 'null', true ), 'active'=>! empty( $row['active'] ),
+		'revision'=>(int) ( $row['revision'] ?? 0 ), 'blocked'=>! empty( $row['blocked'] ),
+		'recipes'=>(object) $recipes, 'units'=>sp_sm_units(), 'limit'=>sp_sm_config()['limit'],
+		'nonce'=>wp_create_nonce( 'wp_rest' ), 'api'=>rest_url( 'soodpaz/v1/sales-menu/' ),
+		'root'=>sp_sm_url(), 'rating'=>(int) ( $row['rating'] ?? 0 ), 'feedback'=>$row['feedback'] ?? '',
+	);
+	return array( $state, $warnings );
+}
+
+add_action( 'wp_enqueue_scripts', function () {
+	if ( ! is_page( 'dashboard' ) || ! sp_sm_enabled( get_current_user_id() ) ) return;
+	wp_enqueue_style( 'sp-sales', SP_URI.'/assets/css/sales-menu.css', array( 'sp-main' ), filemtime( SP_DIR.'/assets/css/sales-menu.css' ) );
+	wp_enqueue_script( 'sp-sales', SP_URI.'/assets/js/sales-menu.js', array( 'sp-account' ), filemtime( SP_DIR.'/assets/js/sales-menu.js' ), true );
+}, 35 );

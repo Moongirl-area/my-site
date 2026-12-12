@@ -1,0 +1,263 @@
+(() => {
+	'use strict';
+	const root = document.querySelector('#sm-editor');
+	if (!root) return;
+	const c = JSON.parse(document.getElementById('sm-state').textContent);
+	const tab = document.querySelector('[data-tab="sales"]');
+	const panel = root.closest('[data-panel]');
+	const fa = n => Number(n).toLocaleString('fa-IR', { maximumFractionDigits: 1 });
+	const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+	const url = () => c.root + draft.slug + '/';
+	const recipe = id => Object.prototype.hasOwnProperty.call(c.recipes, id) ? c.recipes[id] : null;
+	let draft = c.draft || { products: [], channel: 'tel' };
+	let step = 0, opened = -1, preview = '', busy = false, viewed = false;
+	const say = (text, bad = false) => {
+		const box = root.querySelector('[role=status]');
+		box.textContent = text;
+		box.classList.toggle('sm-error', bad);
+		if (bad) box.scrollIntoView({ block: 'nearest' });
+	};
+	async function api(op, data) {
+		const form = data instanceof FormData;
+		const headers = { 'X-WP-Nonce': c.nonce };
+		if (!form) headers['Content-Type'] = 'application/json';
+		const res = await fetch(c.api + op, { method:'POST', credentials:'same-origin', headers,
+			body: form ? data : JSON.stringify(data), keepalive: op === 'event' });
+		const body = await res.json();
+		if (!res.ok) throw new Error(body.message || 'ذخیره نشد. دوباره امتحان کن.');
+		return body;
+	}
+	const log = event => api('event', { event }).catch(() => {});
+	const button = (action, text, style = 'sm-light', attrs = '') =>
+		'<button type="button" class="sm-btn ' + style + '" data-do="' + action + '" ' + attrs + '>' + text + '</button>';
+	const field = (obj, key, label, max, attrs = '') =>
+		'<label>' + label + '<input data-key="' + key + '" maxlength="' + max + '" value="' + esc(obj[key]) + '" ' + attrs + '></label>';
+	const check = (obj, key, label) => '<label class="sm-check"><input type="checkbox" data-key="' + key + '" ' + (obj[key] ? 'checked' : '') + '>' + label + '</label>';
+	const photo = (obj, key, label) => '<div class="sm-photo">' +
+		(obj[key] ? '<img alt="" src="' + esc(c.root + 'image/' + obj[key] + '.jpg') + '">' : '') +
+		'<label>' + label + '<span class="sm-pick">' + (obj[key] ? 'تغییر عکس' : 'انتخاب عکس') + '<input type="file" data-photo="' + key + '" accept="image/jpeg,image/png,image/webp"></span></label>' +
+		(obj[key] ? button('remove-photo','حذف عکس','sm-link','data-photo-key="' + key + '"') : '') + '</div>';
+	const steps = ['کسب‌وکار', 'محصولات', 'انتشار'];
+	function business() {
+		return '<div class="sm-form">' +
+			field(draft,'name','نام کسب‌وکار',70,'required placeholder="مثلاً شیرینی‌خانه نازنین"') +
+			field(draft,'slug','نام لینک اختصاصی',48,'required dir="ltr" placeholder="nazanin-cake" ' + (c.revision ? 'readonly' : '')) +
+			'<small class="sm-wide">لینک بعد از ذخیره پیش‌نویس ثابت می‌مونه. <bdi dir="ltr" id="sm-url">' + esc(url()) + '</bdi></small>' +
+			photo(draft,'logo','لوگو یا عکس پروفایل') + photo(draft,'cover','عکس کاور (اختیاری)') +
+			field(draft,'bio','معرفی کوتاه',220) + field(draft,'city','شهر یا محدوده (اختیاری)',60) +
+			'<h3 class="sm-wide">مشتری چطور سفارش بده؟</h3>' +
+			'<div>' + field(draft,'phone','موبایل سفارش',20,'dir="ltr" inputmode="tel" placeholder="09…"') +
+			'<label>راه ارتباطی<select data-key="channel"><option value="tel">تماس تلفنی</option><option value="whatsapp" ' + (draft.channel === 'whatsapp' ? 'selected' : '') + '>واتساپ</option></select></label>' +
+			check(draft,'showPhone','شماره‌ام عمومی باشه') + '</div><div>' +
+			field(draft,'instagram','آدرس اینستاگرام',80,'dir="ltr" placeholder="@nazanin"') +
+			check(draft,'showInstagram','اینستاگرامم عمومی باشه') + '</div>' +
+			'<div class="sm-wide">' + field(draft,'terms','شرایط سفارش (اختیاری)',350,'placeholder="مثلاً دو روز قبل سفارش بده"') +
+			'<small>فقط راه‌های تماس انتخابی ذخیره و منتشر می‌شن. در متن‌ها و عکس‌ها اطلاعات خصوصی نذار.</small></div></div>' +
+			'<div class="sm-actions">' + button('products','ادامه و افزودن محصول','') + button('close',c.revision ? 'لغو تغییرات ذخیره‌نشده' : 'بازگشت') + '</div>';
+	}
+	function product(p,i) {
+		const r = recipe(p.recipe);
+		const options = c.units.map(u => '<option ' + (p.unit === u ? 'selected' : '') + '>' + esc(u) + '</option>').join('');
+		return '<div class="sm-product" data-index="' + i + '"><div class="sm-line">' +
+			button('toggle',esc(p.name || 'محصول جدید') + (p.hidden ? ' · مخفی' : '') + (p.available ? '' : ' · ناموجود'),'sm-link') +
+			'<small>' + (p.price ? fa(p.price) + ' تومان' : esc(p.unit)) + '</small>' +
+			button('up','↑','sm-light','aria-label="بالاتر" ' + (i ? '' : 'disabled')) +
+			button('down','↓','sm-light','aria-label="پایین‌تر" ' + (i === draft.products.length - 1 ? 'disabled' : '')) +
+			button('toggle',opened === i ? 'بستن' : 'ویرایش') + '</div>' +
+			(opened === i ? '<div class="sm-form">' +
+				field(p,'name','نام محصول',80,'required') + field(p,'category','دسته‌بندی',40,'list="sm-groups" placeholder="مثلاً کیک"') +
+				field(p,'description','توضیح کوتاه',180) + photo(p,'image','عکس محصول') +
+				field(p,'price','قیمت فروش (تومان)',15,'inputmode="numeric" ' + (p.unit === 'قیمت توافقی' ? 'disabled' : 'required')) +
+				'<label>واحد فروش<select data-key="unit" ' + (p.recipe ? 'disabled' : '') + '>' + options + '</select></label>' +
+				check(p,'available','موجوده') + check(p,'hidden','در منو مخفی باشه') +
+				(p.recipe ? '<div class="sm-wide sm-advice">' +
+					(r ? 'متصل به «' + esc(r.name) + '» · پیشنهاد فعلی ' + fa(r.price) + ' تومان ' +
+					(r.unit === p.unit ? button('suggest','استفاده از پیشنهاد') : 'واحد دستور عوض شده') : 'دستور حذف شده، ناقصه یا در پلن فعلی در دسترس نیست.') +
+					button('unlink','قطع اتصال','sm-link') + '</div>' : '') +
+				'<div class="sm-actions sm-wide">' + button('toggle','انجام شد','') + button('delete','حذف محصول','sm-link sm-error') + '</div></div>' : '') + '</div>';
+	}
+	function products() {
+		const entries = Object.entries(c.recipes).filter(([id]) => !draft.products.some(p => p.recipe === id));
+		return '<h3>محصولات من · ' + fa(draft.products.length) + ' از ' + fa(c.limit) + '</h3>' +
+			'<p>محصول‌های هر دسته کنار هم نمایش داده می‌شن. ترتیب دسته‌ها با اولین محصولشون مشخص می‌شه.</p>' +
+			'<datalist id="sm-groups">' + [...new Set(draft.products.map(p => p.category).filter(Boolean))].map(s => '<option value="' + esc(s) + '"></option>').join('') + '</datalist>' +
+			draft.products.map(product).join('') +
+			'<div class="sm-actions">' + (entries.length ? '<select id="sm-source" aria-label="دستور ذخیره‌شده"><option value="">انتخاب دستور قیمت‌گذاری‌شده</option>' +
+			entries.map(([id,r]) => '<option value="' + esc(id) + '">' + esc(r.name) + ' · ' + fa(r.price) + ' تومان</option>').join('') + '</select>' : '') +
+			button('manual','+ افزودن دستی محصول') + '</div>' +
+			'<div class="sm-actions">' + button('preview','ذخیره پیش‌نویس و پیش‌نمایش','') + button('business','مرحله قبل') + '</div>';
+	}
+	function overview() {
+		if (c.blocked) return '<p>مدیریت نمایش این منو رو متوقف کرده. برای پیگیری با پشتیبانی تماس بگیر.</p>';
+		if (!c.revision) return '<div class="sm-empty"><div><h2>از قیمت‌گذاری تا اولین سفارش</h2>' +
+			'<p>محصولاتت رو قیمت‌گذاری کردی؟ حالا منوی فروش اختصاصی خودت رو بساز و لینکش رو برای مشتری‌هات بفرست.</p>' +
+			button('start','ساخت رایگان منوی فروش','') + '</div></div>';
+		const linked = Object.entries(c.recipes).filter(([,r]) => r.live);
+		return '<h2>' + esc(c.active ? c.liveName : draft.name) + ' · ' + (c.active ? 'منتشر شده' : 'غیرفعال') + '</h2>' +
+			(c.active && c.unpublished ? '<p>تغییرات پیش‌نویس هنوز عمومی نشده. برای انتشار، ویرایش منو رو باز کن.</p>' : '') +
+			(c.active ? '<a class="sm-url" dir="ltr" href="' + esc(url()) + '" target="_blank" rel="noopener">' + esc(url()) + '</a>' +
+			'<div class="sm-actions">' + button('copy','کپی لینک','') + (navigator.share ? button('share','اشتراک‌گذاری') : '') +
+			'<a class="sm-btn sm-light" href="' + esc(url()) + '" target="_blank" rel="noopener">مشاهده منوی عمومی</a></div>' +
+			'<details><summary>لینک رو چطور در بیوی اینستاگرام بذارم؟</summary>لینک رو کپی کن. توی پروفایل، «ویرایش نمایه» و بعد «پیوندها» رو بزن. «افزودن پیوند خارجی» رو انتخاب کن، لینک رو بچسبون و ذخیره کن.</details>' : '<p>پیش‌نویست ذخیره شده. برای انتشار، پیش‌نمایش رو بررسی کن.</p>') +
+			'<div class="sm-actions">' + button('business','ویرایش منو') + (c.active ? button('disable','غیرفعال کردن','sm-link sm-error') : '') + '</div>' +
+			linked.map(([id,r]) => '<div class="sm-advice ' + (r.warn ? 'sm-warning' : '') + '"><strong>' + esc(r.name) + '</strong>' +
+				(r.warn ? '<p>هزینه درست کردن این محصول بیشتر شده و سودت کاهش پیدا کرده. بهتره قیمت فروشش رو دوباره بررسی کنی.</p>' : '') +
+				'<p>هزینه هر ' + esc(r.unit) + ' ' + fa(r.cost) + ' · فروش ' + fa(r.live) + ' تومان · حاشیه سود ' + fa(r.margin) + '٪</p>' +
+				button('review','بررسی پیشنهاد ' + fa(r.price) + ' تومانی','sm-light','data-id="' + esc(id) + '"') + '</div>').join('') +
+			'<details><summary>منوی فروش سودپز چقدر به کارت اومده؟</summary><div class="sm-actions">' +
+			[1,2,3,4,5].map(n => '<label><input type="radio" name="sm-rating" value="' + n + '" ' + (n === c.rating ? 'checked' : '') + '>' + fa(n) + '</label>').join('') +
+			'</div><label>نظر کوتاه (اختیاری)<input id="sm-feedback" maxlength="350" value="' + esc(c.feedback) + '"></label>' + button('feedback','ثبت بازخورد') + '</details>';
+	}
+	function render(scroll = false) {
+		root.innerHTML = '<div class="sm-box"><div class="sm-line"><h2>منوی فروش من <small>آزمایشی</small></h2></div>' +
+			(step ? '<div class="sm-steps">' + steps.map((s,i) => '<span class="' + (step === i+1 ? 'sm-current' : '') + '">' + fa(i+1) + ' · ' + s + '</span>').join('') + '</div>' : '') +
+			(step === 1 ? business() : step === 2 ? products() : step === 3 ?
+				'<p>این پیش‌نویس هنوز منتشر نشده. با تأیید، قیمت‌ها، عکس‌ها و راه‌های تماس زیر برای همه قابل مشاهده می‌شن.</p><div class="sm-preview" inert>' + preview + '</div>' +
+				'<div class="sm-actions">' + button('publish', c.active ? 'تأیید و انتشار تغییرات' : 'تأیید و انتشار منو','') + button('products','بازگشت به محصولات') + '</div>' : overview()) +
+			'<p role="status" aria-live="polite"></p></div>';
+		if (scroll) root.scrollIntoView({ block:'start' });
+	}
+	function add(data) {
+		const id = data.recipe;
+		const existing = id ? draft.products.findIndex(p => p.recipe === id) : -1;
+		const r = id ? recipe(id) : data;
+		if (!r) return say('دستور در دسترس نیست. وضعیت ذخیره و پلن رو بررسی کن.', true);
+		if (existing === -1) {
+			if (draft.products.length >= c.limit) return say('سقف تعداد محصول‌ها پر شده.', true);
+			draft.products.push({ recipe:id || '', name:r.name || '', unit:r.unit || c.units[0], price:r.price || '', available:true, hidden:false });
+		}
+		opened = existing === -1 ? draft.products.length - 1 : existing;
+		if (!c.revision && !step) log('sales_menu_creation_started');
+		step = c.revision || step === 2 ? 2 : 1;
+		render(true);
+		if (step === 1) say(id ? 'دستور متصل برای مرحله دوم آماده است.' : 'نام و قیمت برای مرحله دوم آماده است. برای هشدار تغییر هزینه، دستور ذخیره‌شده رو انتخاب کن.');
+		else root.querySelector('[data-index="' + opened + '"]').scrollIntoView({ block:'nearest' });
+	}
+	function item(el) {
+		const row = el.closest('[data-index]');
+		return row ? draft.products[+row.dataset.index] : draft;
+	}
+	root.addEventListener('input', e => {
+		const el = e.target, key = el.dataset.key;
+		if (!key) return;
+		const obj = item(el);
+		obj[key] = el.type === 'checkbox' ? el.checked : el.value;
+		if (key === 'price') {
+			const raw = el.value.replace(/[۰-۹٠-٩]/g, d => d.charCodeAt(0) & 15).replace(/[,٬ ]/g,'');
+			obj.price = /^\d+$/.test(raw) ? Number(raw) : '';
+		}
+		if (key === 'slug') document.getElementById('sm-url').textContent = url();
+		if (key === 'unit') render();
+	});
+	async function run(fn, message) {
+		if (busy) return;
+		busy = true;
+		root.inert = true;
+		say(message);
+		try { await fn(); }
+		catch (err) { say(err instanceof TypeError || err instanceof SyntaxError ? 'ارتباط برقرار نشد. دوباره امتحان کن.' : err.message, true); }
+		finally { busy = false; root.inert = false; }
+	}
+	root.addEventListener('change', e => {
+		const el = e.target;
+		if (el.id === 'sm-source' && el.value) add({ recipe:el.value });
+		if (!el.dataset.photo || !el.files[0]) return;
+		const f = el.files[0], key = el.dataset.photo;
+		if (f.size > 4194304) return say('حداکثر حجم عکس ۴ مگابایته.', true);
+		const form = new FormData();
+		form.append('photo', f); form.append('kind', key);
+		run(async () => {
+			item(el)[key] = (await api('image',form)).token;
+			render();
+			say('عکس آماده است.');
+		}, 'در حال بارگذاری عکس…');
+	});
+	root.addEventListener('click', async e => {
+		const b = e.target.closest('button[data-do]');
+		if (!b || busy) return;
+		const cmd = b.dataset.do, ps = draft.products;
+		const i = Number(b.closest('[data-index]')?.dataset.index);
+		switch (cmd) {
+			case 'start': log('sales_menu_creation_started'); step = 1; break;
+			case 'close':
+				if (c.revision) { location.reload(); return; }
+				step = 0; break;
+			case 'business': step = 1; break;
+			case 'products':
+				if (!draft.name?.trim() || !/^(?=.{3,48}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/i.test(draft.slug || ''))
+					return say('نام کسب‌وکار و لینک ۳ تا ۴۸ حرفی انگلیسی رو کامل کن.', true);
+				if (!(draft.showPhone && draft.phone) && !(draft.showInstagram && draft.instagram))
+					return say('حداقل یک راه سفارش وارد کن و نمایش عمومی اون رو انتخاب کن.', true);
+				step = 2; break;
+			case 'manual': return add({});
+			case 'review': return add({ recipe:b.dataset.id });
+			case 'remove-photo': item(b)[b.dataset.photoKey] = ''; break;
+			case 'toggle': opened = opened === i ? -1 : i; break;
+			case 'delete':
+				if (!confirm('محصول از پیش‌نویس حذف بشه؟')) return;
+				ps.splice(i,1); opened = -1; break;
+			case 'up': case 'down': {
+				const j = i + (cmd === 'up' ? -1 : 1);
+				[ps[i],ps[j]] = [ps[j],ps[i]]; opened = -1; break;
+			}
+			case 'unlink': ps[i].recipe = ''; break;
+			case 'suggest': ps[i].price = recipe(ps[i].recipe).price; break;
+			case 'copy':
+				log('sales_menu_link_copied');
+				try { await navigator.clipboard.writeText(url()); say('لینک کپی شد.'); }
+				catch { window.prompt('کپی لینک',url()); } return;
+			case 'share':
+				log('sales_menu_share_clicked');
+				try { await navigator.share({ title:c.liveName, url:url() }); }
+				catch (err) { if (err.name !== 'AbortError') say('لینک رو کپی کن.'); } return;
+			case 'feedback': return run(async () => {
+				const rating = Number(root.querySelector('[name=sm-rating]:checked')?.value);
+				const feedback = root.querySelector('#sm-feedback').value;
+				await api('feedback',{ rating, feedback });
+				Object.assign(c,{ rating, feedback }); say('ممنون، نظرت ثبت شد.');
+			},'در حال ثبت…');
+			case 'preview': return run(async () => {
+				const result = await api(cmd,{ draft, revision:c.revision });
+				c.revision = result.revision;
+				draft = result.draft; c.unpublished = true; preview = result.html; step = 3; render(true);
+			},'در حال ذخیره پیش‌نویس…');
+			case 'publish': case 'disable':
+				if (cmd === 'disable' && !confirm('لینک عمومی غیرفعال بشه؟ پیش‌نویست باقی می‌مونه.')) return;
+				return run(async () => {
+					await api(cmd,{ revision:c.revision });
+					try { sessionStorage.setItem('sm-saved',cmd); } catch { /* Storage is optional. */ }
+					location.reload();
+				},'در حال ذخیره…');
+		}
+		render(['start','business','products','close'].includes(cmd));
+	});
+	document.querySelectorAll('[data-add-recipe]').forEach(b => b.onclick = () => {
+		tab.click(); if (!c.blocked) add({ recipe:b.dataset.addRecipe });
+	});
+	function view() {
+		if (panel.hidden || c.blocked || viewed) return;
+		viewed = true;
+		log('sales_menu_feature_viewed');
+		try {
+			const pending = JSON.parse(sessionStorage.getItem('sp_menu_transfer') || 'null');
+			sessionStorage.removeItem('sp_menu_transfer');
+			if (pending && Date.now() - pending.at < 30 * 60000) add(pending.product);
+			const saved = sessionStorage.getItem('sm-saved');
+			sessionStorage.removeItem('sm-saved');
+			if (saved) say(saved === 'publish' ? 'منوت منتشر شد.' : 'لینک غیرفعال شد.');
+		} catch { /* The editor also works when browser storage is disabled. */ }
+	}
+	// Keep the floating bell clear of the editor on narrow screens.
+	function placeBell() {
+		const bell = document.getElementById('sp-notify');
+		const rail = document.querySelector('.sp-rail__foot');
+		if (!bell || !rail) return;
+		if (!panel.hidden && matchMedia('(max-width:720px)').matches) rail.append(bell);
+		else if (rail.contains(bell)) document.body.append(bell);
+	}
+	document.addEventListener('DOMContentLoaded', placeBell);
+	matchMedia('(max-width:720px)').addEventListener?.('change', placeBell);
+	render();
+	new MutationObserver(() => { placeBell(); view(); }).observe(panel, { attributes:true, attributeFilter:['hidden'] });
+	view();
+})();

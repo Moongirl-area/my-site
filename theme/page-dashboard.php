@@ -39,6 +39,9 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_mon
 			<p class="sp-dcard__inc"><?php echo sp_icon( 'info', 15 ); // phpcs:ignore ?>هنوز کامل نیست</p>
 		<?php endif; ?>
 		<a class="sp-dcard__go" href="<?php echo esc_url( add_query_arg( 'r', $id, sp_url( 'calculator' ) ) ); ?>"><?php echo $lock ? 'ببینش' : 'باز کن و ویرایش کن'; ?><?php echo sp_icon( 'arrow', 16 ); // phpcs:ignore ?></a>
+		<?php if ( $ok && ! $lock && sp_sm_enabled( get_current_user_id() ) ) : ?>
+			<button type="button" class="sp-btn sp-btn--paper sp-btn--sm" data-add-recipe="<?php echo esc_attr( $id ); ?>">افزودن به منوی فروش</button>
+		<?php endif; ?>
 	</article>
 	<?php
 };
@@ -51,6 +54,11 @@ $sp_tabs = array(
 	'plan'  => array( 'اشتراک', 'clock' ),
 	'pay'   => array( 'ارتقا به پرو', 'spark' ),
 );
+$sp_sales = sp_sm_enabled( $sp_uid );
+if ( $sp_sales ) {
+	list( $sp_menu, $sp_warnings ) = sp_sm_dashboard( $sp_uid );
+	$sp_tabs = array_slice( $sp_tabs, 0, 2, true ) + array( 'sales'=>array( 'منوی فروش من', 'book', 'آزمایشی' ) ) + $sp_tabs;
+}
 $sp_pays    = sp_user_pays( $sp_uid );
 $sp_pending = sp_has_pending_pay( $sp_uid );
 $sp_card    = sp_settings();
@@ -82,7 +90,18 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 		<div class="sp-dmain">
 
 			<!-- ===== تب خلاصه ===== -->
+			<?php if ( $sp_sales ) : ?>
+			<div class="sp-dpanel" data-panel="sales" hidden>
+				<script type="application/json" id="sm-state"><?php echo wp_json_encode( $sp_menu, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
+				<div class="sm sm-editor" id="sm-editor"><p>در حال بارگذاری منو…</p></div>
+			</div>
+			<?php endif; ?>
 			<div class="sp-dpanel is-on" data-panel="home">
+				<?php if ( ! empty( $sp_warnings ) ) : ?>
+				<section class="sp-dbox sm-warning"><b>سود فروش کاهش پیدا کرده</b>
+					<p><?php echo esc_html( implode( '، ', $sp_warnings ) ); ?> · هزینه بیشتر شده. قیمت فروش رو دوباره بررسی کن.</p>
+					<button class="sp-btn sp-btn--paper" data-tab-go="sales">بررسی قیمت منو</button></section>
+				<?php endif; ?>
 				<div class="sp-d3d">
 					<div class="sp-d3d__bg" aria-hidden="true"><i class="sp-d3d__orb"></i><i class="sp-d3d__ring"></i></div>
 					<div class="sp-d3d__txt">

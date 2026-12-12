@@ -199,6 +199,12 @@ $sp_date = sp_prices_latest_date();
 							<textarea id="r-quote" rows="4" aria-label="متن قیمت برای فرستادن به مشتری"></textarea>
 							<button class="sp-btn sp-btn--paper sp-btn--sm" type="button" id="r-copy"><?php echo sp_icon( 'story', 18 ); ?><span>کپی برای دایرکت</span></button>
 						</div>
+						<?php if ( sp_sm_enabled( get_current_user_id() ) ) :
+							$dest = sp_dash_url().'#sales';
+							if ( ! is_user_logged_in() ) $dest = add_query_arg( 'redirect_to', rawurlencode( $dest ), sp_url( 'register' ) ); ?>
+						<button type="button" class="sp-btn sp-btn--paper sp-btn--block" id="sm-transfer" data-url="<?php echo esc_url( $dest ); ?>">افزودن به منوی فروش</button>
+						<small id="sm-transfer-status" role="status"></small>
+						<?php endif; ?>
 						<div id="r-cta">
 							<p class="sp-result__cta" id="r-cta-note">این قیمت مال امروزه. هفته‌ی بعد که مواد گرون شد، باید از اول حساب کنی. سودپز پرو این کار رو خودش برات می‌کنه.</p>
 							<a class="sp-btn sp-btn--primary sp-btn--block" id="r-cta-btn" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">عضو بنیان‌گذار شو</a>

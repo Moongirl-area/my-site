@@ -22,6 +22,9 @@ function sp_v1_buy($ing,$qty,$unit,$units) {
     if ($b['d']==='v') return $d>0?$g/$d/$b['f']:null;
     return $each>0?$g/$each:null;
 }
+function sp_v1_margin($sale,$cost) {
+    return $sale>0 ? 100*($sale-$cost)/$sale : null;
+}
 /** Same price precedence, unit conversions and overheads as calculator.js. No write to recipes. */
 function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
     $n=sp_v1_num($r['yq']??0)?:1;
@@ -51,7 +54,7 @@ function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
     $target=min(90,sp_v1_num($r['margin']??0)); $sale=sp_v1_num($r['current']??0);
     $raw=$cost/(1-$target/100); $step=$raw>=1000000?10000:($raw>=200000?5000:($raw>=20000?1000:500));
     $recommended=round($raw/$step)*$step; // same rounding as the calculator
-    $margin=$sale>0?100*($sale-$cost)/$sale:null;
+    $margin=sp_v1_margin($sale,$cost);
     $state=(!$used||$miss||$cost<=0)?'incomplete':($sale<=0?'unset':($sale<$cost?'loss':($margin<$target?'low':'good')));
     return array('cost'=>$cost,'sale'=>$sale,'margin'=>$margin,'target'=>$target,'recommended'=>$recommended,'state'=>$state,'unit'=>$r['yu']??'عدد','missing'=>$miss,'n'=>$n,'mat'=>$mat,'wage'=>$wage,'other'=>$other);
 }

@@ -8,6 +8,7 @@
   function setPref(v){try{localStorage.setItem(key,v);}catch(e){}}
   function source(){
     var p=new URLSearchParams(location.search),s=p.get('utm_source');
+    if(c.inline && p.get('via')==='menu')return 'sales_menu';
     if(s)return s.slice(0,40);
     try{var h=new URL(document.referrer).hostname.toLowerCase();if(h===location.hostname)return 'direct';if(/(^|\.)instagram\.com$/.test(h))return 'instagram';if(/(^|\.)t\.me$|(^|\.)telegram\.org$/.test(h))return 'telegram';if(/(^|\.)google\.[a-z.]+$|(^|\.)bing\.com$/.test(h))return 'search';if(/(^|\.)youtube\.com$/.test(h))return 'youtube';if(/(^|\.)whatsapp\.com$/.test(h))return 'whatsapp';return 'other';}catch(e){return 'direct';}
   }
@@ -40,5 +41,5 @@
   var p=document.createElement('p');p.textContent='اجازه می‌دی برای بهتر شدن سودپز، مسیر بازدید تا ثبت‌نام رو با یک شناسه مرورگر ثبت کنیم؟ این انتخاب اختیاریه.';
   var a=document.createElement('a');a.href=c.privacy;a.textContent=' حریم خصوصی';p.appendChild(a);box.appendChild(p);
   ['موافقم','نه، ممنون'].forEach(function(label,i){var b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',function(){setPref(i?'no':'yes');if(!i)start();box.remove();});box.appendChild(b);});
-  document.body.appendChild(box);
+  (document.querySelector('.sm-consent')||document.body).appendChild(box);
 })();

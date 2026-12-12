@@ -33,6 +33,7 @@
 	var btns = rail.querySelectorAll('[data-tab]');
 	var panels = document.querySelectorAll('[data-panel]');
 	function show(name, push) {
+		if (!Array.prototype.some.call(panels, function (panel) { return panel.dataset.panel === name; })) name = 'home';
 		var found = false;
 		Array.prototype.forEach.call(panels, function (p) {
 			var on = p.dataset.panel === name;

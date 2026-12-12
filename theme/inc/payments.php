@@ -183,6 +183,7 @@ add_action( 'admin_post_sp_pay_act', function () {
 			update_user_meta( $uid, 'sp_founder', current_time( 'Y-m-d' ) ); // قیمت قفل‌شده‌ی بنیان‌گذار
 		}
 		update_post_meta( $id, 'sp_status', 'ok' );
+		do_action( 'sp_payment_approved', $uid );
 		update_post_meta( $id, 'sp_done', current_time( 'Y-m-d H:i' ) );
 		$u = get_userdata( $uid );
 		if ( $u && $u->user_email && false === strpos( $u->user_email, '@users.soodpaz.com' ) ) {

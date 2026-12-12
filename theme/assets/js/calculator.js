@@ -61,7 +61,7 @@
 	function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 	function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 	function mergeIn(src, keys) { keys.forEach(function (k) { var o = src && src[k]; if (o && typeof o === 'object') for (var id in o) if (!(id in store[k])) store[k][id] = o[id]; }); }
-	var saveTimer = 0, savePending = false, saveFail = false;
+	var saving = Promise.resolve(), saveTimer = 0, savePending = false, saveFail = false;
 	function persist() {
 		if (!ME.in) return; // مهمان: چیزی نگه داشته نمی‌شود
 		savePending = true; saveFail = false; renderCta();
@@ -70,9 +70,9 @@
 	}
 	function doSave() {
 		clearTimeout(saveTimer);
-		if (!ME.in || !savePending) return;
+		if (!ME.in || !savePending) return saving;
 		savePending = false;
-		fetch(ME.rest, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': ME.nonce },
+		return saving = fetch(ME.rest, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': ME.nonce },
 			body: JSON.stringify({ recipes: store.recipes, prices: store.prices, ings: store.ings, prefs: store.prefs, last: store.last }) })
 			.then(function (r) { if (!r.ok) throw 0; saveFail = false; renderCta(); })
 			.catch(function () { saveFail = true; renderCta(); status('ذخیره نشد؛ اینترنت رو چک کن'); });
@@ -770,6 +770,30 @@
 		else { ta.select(); document.execCommand('copy'); done(); }
 	});
 	if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { resultVisible = en[0].isIntersecting; if (R) calc(); }, { threshold: 0.25 }).observe($('sp-result'));
+
+	// Transfer only the sale fields. Never include a recipe body or cost in a URL.
+	var transfer = $('sm-transfer');
+	if (transfer) transfer.addEventListener('click', async function () {
+		var note = $('sm-transfer-status');
+		if (!R.sum || !R.sum.p || R.sum.miss || !norm(R.name)) {
+			note.textContent = 'نام محصول و قیمت مواد رو کامل کن.'; return;
+		}
+		if (R.id && !canEdit()) { note.textContent = 'این دستور در پلن فعلی فقط خواندنیه.'; return; }
+		transfer.disabled = true;
+		try {
+			if (ME.in && R.id) {
+				await saving;
+				await doSave();
+				if (saveFail) { note.textContent = 'اول ذخیره دستور رو دوباره امتحان کن.'; return; }
+			}
+			sessionStorage.setItem('sp_menu_transfer', JSON.stringify({
+				at: Date.now(), product: R.id ? { recipe: R.id } : { name: R.name, price: R.sum.p, unit: R.yu === 'کیلو' ? 'کیلوگرم' : R.yu }
+			}));
+			location.assign(transfer.dataset.url);
+		} catch (e) {
+			note.textContent = 'ذخیره موقت مرورگر در دسترس نیست. از بخش دستورهای من استفاده کن.';
+		} finally { transfer.disabled = false; }
+	});
 
 	/* ---------- شروع ---------- */
 	document.addEventListener('sp:kitchen', function () { open(store.last[kitchen()] || 'lib:'); });

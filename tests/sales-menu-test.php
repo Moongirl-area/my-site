@@ -1,0 +1,113 @@
+<?php
+// Run via WP-CLI on a disposable local WordPress database with the theme active.
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'local' !== wp_get_environment_type() ||
+	! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost','127.0.0.1' ), true ) ) {
+	throw new RuntimeException( 'Local test database only' );
+}
+global $wpdb;
+function menu_check( $ok, $name ) {
+	if ( ! $ok ) throw new RuntimeException( $name );
+	echo "PASS $name\n";
+}
+function menu_request( $op, $body, $with_nonce = true ) {
+	$req = new WP_REST_Request( 'POST', '/soodpaz/v1/sales-menu/'.$op );
+	$req->set_header( 'Content-Type','application/json' );
+	if ( $with_nonce ) $req->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+	$req->set_body( wp_json_encode( $body ) );
+	return rest_do_request( $req );
+}
+
+$tag = 'qa-'.bin2hex( random_bytes( 6 ) );
+$visitor = bin2hex( random_bytes( 16 ) );
+$previous = get_option( 'sp_sm_config' );
+$accounts = array();
+$activity = $wpdb->prefix.'sp_user_activity';
+try {
+	sp_sm_install();
+	menu_check( 'sales_menu' === sp_growth_source( 'sales_menu' ), 'growth source accepted' );
+	update_option( 'sp_sm_config', array( 'mode'=>'all','limit'=>2 ) );
+	$_COOKIE['sp_growth_id'] = $visitor;
+	$wpdb->insert( sp_growth_table(), array( 'source'=>'sales_menu','visitor'=>$visitor,'first_at'=>gmdate( 'Y-m-d H:i:s' ) ) );
+	foreach ( array( 'a','b' ) as $prefix ) {
+		$id = wp_create_user( $prefix.$tag, wp_generate_password( 48 ) );
+		menu_check( ! is_wp_error( $id ), 'create disposable user '.$prefix );
+		$accounts[] = $id;
+	}
+	list( $a, $b ) = $accounts;
+	do_action( 'sp_payment_approved', $a );
+	$events = $wpdb->get_col( $wpdb->prepare( "SELECT event_type FROM $activity WHERE user_id=%d", $a ) );
+	menu_check( in_array( 'sales_menu_attributed_signup', $events, true ) && in_array( 'sales_menu_attributed_subscription', $events, true ) &&
+		! get_user_meta( $b,'sp_growth_source',true ), 'first-touch signup and approval event, no visitor reuse' );
+	unset( $_COOKIE['sp_growth_id'] );
+	wp_set_current_user( $a );
+	$recipe = array( 'name'=>'PrivateMarker', 'yu'=>'عدد','items'=>array( array( 'k'=>'egg','q'=>1,'u'=>'عدد' ) ),'margin'=>25 );
+	$store = array( 'prices'=>array( 'egg'=>75000 ), 'recipes'=>array( 'private-id'=>$recipe, 'locked'=>$recipe ) );
+	update_user_meta( $a, 'sp_calc_store', $store );
+	update_user_meta( $a, 'sp_admin_force_free', 1 );
+	update_user_meta( $a, 'sp_free_recipe', 'private-id' );
+	$recipes = sp_sm_recipes( $a );
+	menu_check( count( $recipes ) === 1 && $recipes['private-id']['price'] == 100000, 'free plan limits and existing price recommendation' );
+	$product = array( 'name'=>'Cake', 'price'=>100000,'unit'=>'عدد','recipe'=>'private-id','available'=>true,'cost'=>75000 );
+	$hidden = array( 'name'=>'HiddenMarker','unit'=>'قیمت توافقی','hidden'=>true );
+	$d = array( 'slug'=>$tag, 'name'=>'<b>Shop</b>', 'bio'=>'<script>alert(1)</script>', 'phone'=>'09121234567',
+		'showInstagram'=>true,'instagram'=>'@shop_name','products'=>array( $product,$hidden ) );
+	$preview = function ( $draft, $rev = 0 ) {
+		return menu_request( 'preview', array( 'revision'=>$rev,'draft'=>$draft ) );
+	};
+	menu_check( menu_request( 'preview', array(), false )->get_status() === 403, 'require REST nonce' );
+	foreach ( array( 'admin','name?x','../path',"x' OR 1=1",'a--b' ) as $bad ) {
+		menu_check( $preview( array( 'slug'=>$bad )+$d )->get_status() === 400, 'invalid or reserved slug' );
+	}
+	menu_check( $preview( array( 'instagram'=>'https://example.org/shop' )+$d )->get_status() === 400, 'disallow arbitrary external URLs' );
+	menu_check( $preview( array( 'showInstagram'=>false )+$d )->get_status() === 400, 'explicit contact consent' );
+	menu_check( $preview( array( 'products'=>array( $hidden ) )+$d )->get_status() === 400, 'empty menu blocked' );
+	menu_check( $preview( array( 'products'=>array( $product,$hidden,$hidden ) )+$d )->get_status() === 400, 'configurable cap includes hidden products' );
+	menu_check( $preview( array( 'products'=>array( array( 'recipe'=>'locked' )+$product ) )+$d )->get_status() === 403, 'no locked recipe import' );
+	$res = $preview( $d );
+	menu_check( 200 === $res->get_status() && ! sp_sm_live( $tag ), 'draft private' );
+	menu_check( false === strpos( $res->get_data()['html'], '<script>' ), 'preview escaped' );
+	menu_check( menu_request( 'publish', array( 'revision'=>0 ) )->get_status() === 409, 'stale revision rejected' );
+	menu_check( menu_request( 'publish', array( 'revision'=>1 ) )->get_status() === 200, 'publish confirmed revision' );
+	$live = sp_sm_live( $tag );
+	menu_check( $live && ! $live['indexable'] && ! preg_match( '/private-id|HiddenMarker|PrivateMarker|09121234567|cost|75000|recipe|<script>/i', wp_json_encode( $live ) ), 'public allowlist and default noindex' );
+	wp_set_current_user( $b );
+	menu_check( $preview( $d )->get_status() === 403, 'cannot link a different owner’s recipe' );
+	$manual = $d;
+	unset( $manual['products'][0]['recipe'] );
+	menu_check( $preview( $manual )->get_status() === 409, 'duplicate slug rejected' );
+	menu_check( menu_request( 'disable', array( 'owner'=>$a,'revision'=>2 ) )->get_status() !== 200 && sp_sm_live( $tag ), 'cannot disable another menu' );
+	wp_set_current_user( $a );
+	$store['prices']['egg'] = 90000;
+	update_user_meta( $a, 'sp_calc_store', $store );
+	list( $state, $warnings ) = sp_sm_dashboard( $a );
+	menu_check( count( $warnings ) === 1 && $state['recipes']->{'private-id'}['margin'] == 10 && sp_sm_live( $tag )['products'][0]['price'] === 100000, 'ingredient increase changes private margin only' );
+	$d['products'][0]['price'] = 120000;
+	menu_check( 200 === $preview( $d,2 )->get_status() && sp_sm_live( $tag )['products'][0]['price'] === 100000, 'preview price stays private' );
+	menu_check( 200 === menu_request( 'publish', array( 'revision'=>3 ) )->get_status() && sp_sm_live( $tag )['products'][0]['price'] === 120000, 'explicit price confirmation' );
+	update_option( 'sp_sm_config', array( 'mode'=>'pilot','owners'=>array( $b ) ) );
+	menu_check( ! sp_sm_live( $tag ) && menu_request( 'disable', array( 'revision'=>4 ) )->get_status() === 403, 'pilot group gates both routes' );
+	update_option( 'sp_sm_config', array( 'mode'=>'off' ) );
+	menu_check( ! sp_sm_live( $tag ) && ! sp_sm_enabled( $b ), 'global off' );
+	update_option( 'sp_sm_config', array( 'mode'=>'all' ) );
+	menu_check( 200 === menu_request( 'disable', array( 'revision'=>4 ) )->get_status() && ! sp_sm_live( $tag ), 'seller deactivation' );
+	$now = current_datetime();
+	foreach ( array( 7,30 ) as $day ) {
+		$when = $now->modify( '-'.( 32-$day ).' days' )->modify( '+1 hour' );
+		$wpdb->insert( $activity, array( 'user_id'=>$a, 'event_type'=>'sales_menu_feature_viewed', 'page'=>'sales-menu', 'created_at'=>$when->format( 'Y-m-d H:i:s' ) ) );
+	}
+	$before = sp_sm_metrics();
+	$wpdb->update( $wpdb->prefix.'sp_sales_menus', array( 'created'=>$now->modify( '-32 days' )->format( 'Y-m-d H:i:s' ) ), array( 'owner'=>$a ) );
+	$after = sp_sm_metrics();
+	foreach ( array( 7,30 ) as $day ) {
+		$key = 'بازگشت روز '.sp_fa( $day );
+		menu_check( (int) $after[ $key ] === 1 + (int) $before[ $key ], 'retention cohort day '.$day );
+	}
+	menu_check( sp_sm_allow( $tag,1 ) && ! sp_sm_allow( $tag,1 ), 'rate limit' );
+} finally {
+	wp_set_current_user( 0 );
+	require_once ABSPATH.'wp-admin/includes/user.php';
+	foreach ( $accounts as $id ) wp_delete_user( $id );
+	$wpdb->delete( sp_growth_table(), array( 'visitor'=>$visitor ) );
+	if ( false === $previous ) delete_option( 'sp_sm_config' );
+	else update_option( 'sp_sm_config', $previous );
+}

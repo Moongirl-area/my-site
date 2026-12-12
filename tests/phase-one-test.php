@@ -26,3 +26,8 @@ $r['current']=50000;$s=sp_v1_radar_cost($r,array(),array('flour'=>40000,'egg'=>5
 $b=null;sp_growth_add($b,true,true,false);sp_growth_add($b,false,false,true);expect($b['registered'],2,'unique cohort tally');expect($b['paid'],1,'paid tally');expect($b['activated'],1,'activation tally');
 expect(sp_growth_rate(1,3),'33.3٪','rate precision');expect(sp_growth_rate(0,0),'—','undefined denominator');
 echo "Phase-one arithmetic checks passed\n";
+
+expect(sp_v1_margin(100000,75000),25,'25% sale margin, not 33.33% markup');
+expect(sp_v1_margin(100000,120000),-20,'negative sale margin');
+expect(sp_v1_margin(0,75000),null,'no division by zero');
+echo "Sales menu margin checks passed\n";

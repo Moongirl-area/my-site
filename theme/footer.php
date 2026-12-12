@@ -31,6 +31,7 @@
 					<h4>سودپز</h4>
 					<nav aria-label="محصول">
 						<a href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>">ماشین‌حساب رایگان</a>
+						<?php if ( sp_sm_enabled( 0 ) ) : ?><a href="<?php echo esc_url( sp_sm_url() ); ?>">منوی فروش آنلاین رایگان</a><?php endif; ?>
 						<a href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">قیمت‌ها</a>
 						<a href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">عضو بنیان‌گذار</a>
 						<a href="<?php echo esc_url( sp_url( 'guide' ) ); ?>">راهنمای استفاده</a>
