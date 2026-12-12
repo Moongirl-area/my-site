@@ -1,0 +1,37 @@
+{
+  "slug": "ash-reshteh-cost",
+  "category": "cost-breakdown",
+  "title": "قیمت آش رشته خانگی ۱۴۰۵؛ هر کاسه چند تموم می‌شه؟",
+  "seo_title": "قیمت آش رشته خانگی ۱۴۰۵؛ هر کاسه چند تموم می‌شه؟",
+  "focus_keyword": "قیمت آش رشته",
+  "meta_description": "قیمت آش رشته خانگی ۱۴۰۵ رو با جدول نمونه ۱۰ کاسه، حبوبات، کشک، دستمزد و ظرف حساب کن؛ فرمول قیمت هر کاسه با ۳۰٪ حاشیه سود.",
+  "publish_at": "2026-12-12T18:30:00+03:30",
+  "cta": "food",
+  "pillar": false,
+  "faq": [
+    {
+      "q": "هر کاسه آش رشته چقدر تمام می‌شه؟",
+      "a": "در سناریوی فرضی ده کاسه ۴۰۰ گرمی، هزینه هر کاسه ۸۳٬۴۵۰ تومان است؛ هزینه خودت را با فاکتور و بازده واقعی حساب کن."
+    },
+    {
+      "q": "قیمت فروش هر کاسه با ۳۰٪ حاشیه سود چقدره؟",
+      "a": "در همان سناریو حدود ۱۱۹٬۲۱۴ تومان؛ قیمت تمام‌شده تقسیم بر ۰٫۷."
+    },
+    {
+      "q": "آش کیلویی یا کاسه‌ای رو چطور قیمت بذارم؟",
+      "a": "هزینه تولید، بسته‌بندی و تحویل رو بر وزن یا تعداد واقعی قابل‌فروش تقسیم کن."
+    }
+  ],
+  "sources": [
+    {
+      "title": "سنجاق، جدول قیمت کترینگ و تهیه غذا، به‌روزرسانی ۱۹ آذر ۱۴۰۵ (بازه انواع آش، نه قیمت تمام‌شده)",
+      "url": "https://sanjagh.pro/price/کترینگ-و-تهیه-غذا",
+      "accessed_at": "2026-12-12"
+    }
+  ],
+  "image": {
+    "alt": "آش رشته خانگی در کاسه سرامیکی با کشک، پیازداغ و نعناع داغ",
+    "prompt": "Realistic 16:9 editorial photograph: homemade Persian ash reshteh in a ceramic bowl with kashk, fried onions and mint, rustic kitchen counter, gentle natural daylight, no text, logos or faces."
+  },
+  "draft_status": "blocked_missing_image_and_verified_publish_slot"
+}

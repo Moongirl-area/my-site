@@ -1,0 +1,37 @@
+{
+  "slug": "egg-price-cake-cost",
+  "category": "ingredients",
+  "title": "قیمت تخم مرغ ۱۴۰۵؛ اثرش روی هزینه کیک و غذا",
+  "seo_title": "قیمت تخم مرغ ۱۴۰۵؛ اثرش روی هزینه کیک و غذا",
+  "focus_keyword": "قیمت تخم مرغ",
+  "meta_description": "قیمت تخم مرغ ۱۴۰۵ چطور روی هزینه کیک و غذا اثر می‌ذاره؟ با دو نمونه قیمت خرید آذر، جدول تغییر هزینه دستور و فرمول حفظ ۳۰٪ سود حساب کن.",
+  "publish_at": "2026-12-12T10:00:00+03:30",
+  "cta": "calculator",
+  "pillar": false,
+  "faq": [
+    {
+      "q": "قیمت هر تخم مرغ رو چطور حساب کنم؟",
+      "a": "مبلغ فاکتور و سهم حمل رو بر تعداد سالم و قابل استفاده تقسیم کن."
+    },
+    {
+      "q": "گرونی تخم مرغ چقدر به قیمت کیک اضافه می‌کنه؟",
+      "a": "اختلاف قیمت هر دانه رو در تعداد مصرفی ضرب کن؛ برای حفظ درصد حاشیه سود، هزینه جدید رو بر یک منهای نرخ حاشیه سود تقسیم کن."
+    },
+    {
+      "q": "قیمت درب مرغداری رو وارد دستور کنم؟",
+      "a": "نه، ملاک مبلغ واقعی خرید خودت با واحد یکسانه."
+    }
+  ],
+  "sources": [
+    {
+      "title": "نبض قیمت، گزارش ۱۹ آذر ۱۴۰۵",
+      "url": "https://nabzgheymat.ir/قیمت-تخم-مرغ-امروز-پنجشنبه-۱۹-آذر-۱۴۰۵-ب/",
+      "accessed_at": "2026-12-12"
+    }
+  ],
+  "image": {
+    "alt": "تخم مرغ تازه در شانه کنار کاسه، آرد و همزن روی میز آشپزخانه",
+    "prompt": "Realistic 16:9 editorial photograph: fresh brown and white eggs in an open pulp carton, a small ceramic bowl, flour and whisk on a warm Iranian home bakery wooden counter, gentle daylight, no text, logo or faces."
+  },
+  "draft_status": "blocked_missing_image_and_verified_publish_slot"
+}
