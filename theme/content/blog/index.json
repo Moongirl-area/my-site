@@ -1,5 +1,5 @@
 {
- "version": "9323a897ee94e2f1e5f8587ad8263028",
+ "version": "8a7778c3f4dedddef919555c0befd61e",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -21,6 +21,12 @@
   "catering/nazri-100-serving-cost",
   "cost-breakdown/kotlet-cost",
   "cake-pricing/cupcake-price-per-piece",
-  "home-food/meat-cost-per-serving"
+  "home-food/meat-cost-per-serving",
+  "cost-breakdown/carrot-cake-cost",
+  "catering/office-lunch-pricing",
+  "ingredients/egg-price-cake-cost",
+  "cost-breakdown/ash-reshteh-cost",
+  "home-food/weekly-home-food-menu-pricing",
+  "cost-breakdown/roulade-cost"
  ]
 }
