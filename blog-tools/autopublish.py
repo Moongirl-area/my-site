@@ -83,9 +83,13 @@ def main():
                 else: picture(image_prompt,source)
                 subprocess.run([sys.executable,str(ROOT/"blog-tools/image.py"),str(source),str(stage)],check=True)
                 meta=json.loads((stage/"meta.json").read_text(encoding="utf-8"))
-                validate(stage,meta,html)
                 folder.parent.mkdir(parents=True,exist_ok=True)
                 shutil.move(str(stage),str(folder))
+                try:
+                    validate(folder,meta,html)
+                except Exception:
+                    shutil.rmtree(folder)
+                    raise
             slot["status"]="published"
             completed.append(slot["slug"])
         except Exception as exc:
