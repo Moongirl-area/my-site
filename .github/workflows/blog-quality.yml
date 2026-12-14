@@ -1,0 +1,28 @@
+name: Blog publication quality gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'theme/content/blog/**'
+      - 'blog-plan/calendar.json'
+      - 'blog-tools/blog_quality_gate.py'
+      - '.github/workflows/blog-quality.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '15 15 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install image support
+        run: python3 -m pip install --quiet Pillow
+      - name: Check all articles and build index
+        run: python3 blog-tools/build_index.py
+      - name: Verify future publication slots and images
+        run: python3 blog-tools/blog_quality_gate.py
