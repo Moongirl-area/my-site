@@ -1,6 +1,11 @@
 name: Soodpaz autonomous article production
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'blog-tools/autopublish.py'
+      - '.github/workflows/blog-autopublish.yml'
   schedule:
     - cron: '0 12 * * *'
   workflow_dispatch:
