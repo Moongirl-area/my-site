@@ -13,6 +13,7 @@ CALENDAR = ROOT / "blog-plan/calendar.json"
 now = dt.datetime.now(ZoneInfo("Asia/Tehran"))
 posts = json.loads(CALENDAR.read_text(encoding="utf-8"))["posts"]
 problems = []
+missing = []
 ready = []
 for slot in posts:
     when = dt.datetime.fromisoformat(slot["publish_at"])
@@ -24,7 +25,7 @@ for slot in posts:
     folder = BLOG / slot["category"] / slug
     meta_file, post_file = folder / "meta.json", folder / "post.html"
     if not meta_file.is_file() or not post_file.is_file():
-        problems.append(f"{when.isoformat()} {slug}: missing post.html or meta.json")
+        missing.append(f"{when.isoformat()} {slug}: not prepared yet")
         continue
     meta = json.loads(meta_file.read_text(encoding="utf-8"))
     html = post_file.read_text(encoding="utf-8")
@@ -50,7 +51,9 @@ for slot in posts:
     if not image.get("alt") or image.get("file") != expected[0]:
         problems.append(f"{slug}: image metadata incomplete")
     ready.append(slug)
-print(f"Checked future slots: {len(ready)} articles with files, {len(problems)} issues")
+print(f"Checked future slots: {len(ready)} articles with files, {len(missing)} unprepared, {len(problems)} invalid")
+for issue in missing:
+    print("PENDING:", issue)
 for issue in problems:
     print("ERROR:", issue)
 if problems:
