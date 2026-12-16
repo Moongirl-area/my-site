@@ -9,6 +9,7 @@
     python3 blog-tools/brief.py --slots 4 # چهار اسلات بعدی
 """
 import json, os, re, sys, glob, datetime
+from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BLOG = os.path.join(ROOT, 'theme/content/blog')
@@ -25,11 +26,14 @@ def main():
     if '--slots' in sys.argv:
         n_slots = int(sys.argv[sys.argv.index('--slots') + 1])
 
-    today = datetime.date.today()
+    now = datetime.datetime.now(ZoneInfo('Asia/Tehran'))
+    today = now.date()
     tomorrow = (today + datetime.timedelta(days=1)).isoformat()
 
     cal = jload(os.path.join(PLAN, 'calendar.json'))
-    planned = [p for p in cal['posts'] if p.get('status') == 'planned']
+    all_planned = [p for p in cal['posts'] if p.get('status') == 'planned']
+    planned = [p for p in all_planned if datetime.datetime.fromisoformat(p['publish_at']) >= now]
+    overdue = [p for p in all_planned if datetime.datetime.fromisoformat(p['publish_at']) < now]
     planned.sort(key=lambda p: (p.get('publish_at', ''), p.get('n', 0)))
 
     print('# امروز %s — کار برای %s' % (today.isoformat(), tomorrow))
@@ -39,7 +43,11 @@ def main():
         print('  #%s %s %s/%s | kw: %s | %s'
               % (p['n'], p['publish_at'][:16], p['category'], p['slug'],
                  p.get('focus_keyword', ''), p.get('intent', '')))
-    print('  مانده: %d planned' % len(planned))
+    print('  مانده: %d planned آینده' % len(planned))
+    if overdue:
+        print('  عقب‌افتاده (انتشار با تاریخ گذشته ممنوع؛ باززمان‌بندی با دلیل):')
+        for p in overdue:
+            print('    %s %s' % (p['publish_at'][:16], p['slug']))
 
     # نسبت تجاری/مناسبتی از سه مطلب آخرِ منتشرشده
     pub = [p for p in cal['posts'] if p.get('status') == 'published']
