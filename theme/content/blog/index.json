@@ -1,5 +1,5 @@
 {
- "version": "8a7778c3f4dedddef919555c0befd61e",
+ "version": "ee12d19d3a90528e467055485e400c47",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -27,6 +27,8 @@
   "ingredients/egg-price-cake-cost",
   "cost-breakdown/ash-reshteh-cost",
   "home-food/weekly-home-food-menu-pricing",
-  "cost-breakdown/roulade-cost"
+  "cost-breakdown/roulade-cost",
+  "catering/catering-pricing-per-person",
+  "cake-pricing/custom-decorated-cake-price"
  ]
 }
