@@ -14,34 +14,76 @@ $sp_posts = $sp_saved ? get_posts( array( 'post__in' => $sp_saved, 'orderby' => 
 $sp_money = function ( $v ) { return sp_fa( round( $v ) ); };
 
 /** کارت یک دستور. */
-$sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_money, $sp_st ) {
-	$s    = $sp_st['costs'][ $id ] ?? array();
-	$ok   = ! empty( $s['recommended'] ) && ($s['state'] ?? 'incomplete') !== 'incomplete';
-	$food = ( $r['kitchen'] ?? 'sweet' ) === 'food';
+$sp_templates = sp_recipes();
+$sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st, $sp_templates ) {
+	$sp_money = 'sp_v1_money';
+	if ( ! is_array( $r ) ) { return; }
+	$s = $sp_st['costs'][ $id ] ?? array();
+	$ok = isset( $s['state'] ) && 'incomplete' !== $s['state'];
+	$food = 'food' === ( $r['kitchen'] ?? 'sweet' );
 	$lock = $sp_free && (string) $id !== $sp_freei;
+	$name = ( $r['name'] ?? '' ) ?: 'دستور بدون نام';
+	$unit = ( $s['unit'] ?? '' ) ?: 'واحد';
+	$template = is_string( $r['from'] ?? null ) ? ( $sp_templates[ $r['from'] ] ?? array() ) : array();
+	$image = ( $template['kitchen'] ?? null ) === ( $r['kitchen'] ?? 'sweet' ) && ! empty( $template['img'] ) ? sp_img_url( $template['img'] ) : '';
+	$profit = $ok && $s['sale'] > 0 ? round( $s['sale'] - $s['cost'] ) : null;
+	$status = ! $ok ? 'incomplete' : ( null === $profit ? 'unset' : ( $profit < 0 ? 'loss' : ( $profit > 0 ? 'gain' : 'even' ) ) );
+	$labels = array( 'incomplete' => 'نیاز به تکمیل', 'unset' => 'فروش ثبت نشده', 'loss' => 'زیان‌ده', 'gain' => 'سودآور', 'even' => 'سربه‌سر' );
+	$change = $s['price_change'] ?? null;
+	$rows = $change['rows'] ?? array();
+	$delta = $change['delta'] ?? 0;
+	$link = add_query_arg( 'r', $id, sp_url( 'calculator' ) );
 	?>
-	<article class="sp-dcard<?php echo $lock ? ' is-lock' : ''; ?>">
-		<div class="sp-dcard__top">
-			<span class="sp-dcard__k sp-dcard__k--<?php echo $food ? 'food' : 'sweet'; ?>"><?php echo sp_icon( $food ? 'pot' : 'cake', 18 ); // phpcs:ignore ?></span>
-			<b><?php echo esc_html( $r['name'] ?? 'بدون اسم' ); ?></b>
-			<?php if ( $lock ) : ?><span class="sp-dcard__lock" title="توی پلن رایگان فقط‌خواندنیه"><?php echo sp_icon( 'lock', 15 ); // phpcs:ignore ?></span><?php endif; ?>
-		</div>
-		<p class="sp-dcard__y"><?php echo esc_html( sp_fa( $r['yq'] ?? 1 ) . ' ' . ( $r['yu'] ?? '' ) ); ?></p>
-		<?php if ( $ok ) : ?>
-			<div class="sp-dcard__nums">
-				<span><small>قیمت پیشنهادی هر <?php echo esc_html( $s['unit'] ?? '' ); ?></small><b><bdi dir="ltr"><?php echo esc_html( $sp_money( $s['recommended'] ) ); ?></bdi></b></span>
-				<span class="is-profit"><small>سود پیشنهادی هر <?php echo esc_html( $s['unit'] ?? '' ); ?></small><b><bdi dir="ltr"><?php echo esc_html( $sp_money( $s['recommended'] - $s['cost'] ) ); ?></bdi></b></span>
+	<article class="sp-recipecard" data-recipe-card data-name="<?php echo esc_attr( $name ); ?>" data-status="<?php echo esc_attr( $status ); ?>" data-changed="<?php echo $rows ? 'yes' : 'no'; ?>">
+		<header class="sp-recipecard__head">
+			<span class="sp-recipecard__media<?php echo $food ? ' is-food' : ''; ?>">
+				<?php if ( $image ) : ?>
+					<img src="<?php echo esc_url( $image ); ?>" loading="lazy" decoding="async" width="60" height="60" alt="">
+				<?php else : ?>
+					<?php echo sp_icon( $food ? 'pot' : 'cake', 24 ); // phpcs:ignore ?>
+				<?php endif; ?>
+			</span>
+			<div class="sp-recipecard__title">
+				<h3><a href="<?php echo esc_url( $link ); ?>"><?php echo esc_html( $name ); ?></a></h3>
+				<p><?php echo esc_html( sp_fa( $r['yq'] ?? 1 ) . ' ' . ( $r['yu'] ?? '' ) ); ?><?php if ( $lock ) : ?> · فقط‌خواندنی<?php endif; ?></p>
 			</div>
-			<?php if ( $s['sale'] > 0 ) : ?>
-				<div class="sp-dcard__nums"><span><small>قیمت فروش ثبت‌شده</small><b><bdi dir="ltr"><?php echo esc_html( $sp_money( $s['sale'] ) ); ?></bdi></b></span><span class="<?php echo $s['sale'] < $s['cost'] ? 'is-loss' : 'is-profit'; ?>"><small>سود / زیان هر واحد</small><b><bdi dir="ltr"><?php echo esc_html( $sp_money( $s['sale'] - $s['cost'] ) ); ?></bdi></b></span></div>
-			<?php else : ?><p class="sp-dcard__inc">قیمت فروش هنوز ثبت نشده.</p><?php endif; ?>
-		<?php else : ?>
-			<p class="sp-dcard__inc"><?php echo sp_icon( 'info', 15 ); // phpcs:ignore ?>هنوز کامل نیست</p>
+		</header>
+		<div class="sp-recipecard__result is-<?php echo esc_attr( $status ); ?>">
+			<span class="sp-recipecard__badge"><?php echo esc_html( $labels[ $status ] ); ?></span>
+			<?php if ( null !== $profit ) : ?>
+				<p><b><bdi dir="ltr"><?php echo esc_html( ( $profit < 0 ? '−' : ( $profit > 0 ? '+' : '' ) ) . $sp_money( abs( $profit ) ) ); ?></bdi></b> <span>تومان / هر <?php echo esc_html( $unit ); ?></span></p>
+				<small>با قیمت فروش ثبت‌شده</small>
+			<?php elseif ( ! $ok ) : ?>
+				<small>مقدار یا قیمت مواد رو بررسی کن.</small>
+			<?php else : ?>
+				<small>قیمت فروشت رو ثبت کن تا سودت معلوم شه.</small>
+			<?php endif; ?>
+		</div>
+		<?php if ( $ok ) : ?>
+			<dl class="sp-recipecard__values">
+				<div><dt>هزینهٔ هر <?php echo esc_html( $unit ); ?></dt><dd><?php echo esc_html( $sp_money( $s['cost'] ) ); ?></dd></div>
+				<div><dt>فروش ثبت‌شده</dt><dd><?php echo $s['sale'] > 0 ? esc_html( $sp_money( $s['sale'] ) ) : '—'; ?></dd></div>
+				<div><dt>فروش پیشنهادی</dt><dd><?php echo $s['recommended'] > 0 ? esc_html( $sp_money( $s['recommended'] ) ) : '—'; ?></dd></div>
+			</dl>
+			<?php if ( $rows ) : ?>
+				<details class="sp-recipecard__change<?php echo $delta > 0 ? ' is-up' : ( $delta < 0 ? ' is-down' : '' ); ?>">
+					<summary><?php if ( $delta ) : ?>
+						<b><bdi dir="ltr"><?php echo esc_html( ( $delta > 0 ? '+' : '−' ) . $sp_money( abs( $delta ) ) ); ?></bdi></b>
+						<?php echo esc_html( 'تومان تغییر هزینهٔ مواد / هر ' . $unit ); ?>
+					<?php else : ?>
+						<?php echo esc_html( sp_fa( count( $rows ) ) . ' ماده با تغییر قیمت' ); ?>
+					<?php endif; ?></summary>
+					<ul><?php foreach ( $rows as $row ) : ?><li><span><?php echo esc_html( $row['name'] ); ?></span><b><bdi dir="ltr"><?php echo esc_html( ( $row['effect'] > 0 ? '+' : '−' ) . $sp_money( abs( $row['effect'] ) ) ); ?></bdi> تومان</b></li><?php endforeach; ?></ul>
+					<small>نسبت به قیمت‌های ذخیره‌شده، با همین مقدار مواد.</small>
+				</details>
+			<?php endif; ?>
 		<?php endif; ?>
-		<a class="sp-dcard__go" href="<?php echo esc_url( add_query_arg( 'r', $id, sp_url( 'calculator' ) ) ); ?>"><?php echo $lock ? 'ببینش' : 'باز کن و ویرایش کن'; ?><?php echo sp_icon( 'arrow', 16 ); // phpcs:ignore ?></a>
-		<?php if ( $ok && ! $lock && sp_sm_enabled( get_current_user_id() ) ) : ?>
-			<button type="button" class="sp-btn sp-btn--paper sp-btn--sm" data-add-recipe="<?php echo esc_attr( $id ); ?>">افزودن به منوی فروش</button>
-		<?php endif; ?>
+		<footer class="sp-recipecard__actions">
+			<a class="sp-recipecard__edit" href="<?php echo esc_url( $link ); ?>"><?php echo $lock ? 'دیدن دستور' : 'بررسی و ویرایش'; ?><?php echo sp_icon( 'arrow', 15 ); // phpcs:ignore ?></a>
+			<?php if ( $ok && ! $lock && sp_sm_enabled( get_current_user_id() ) ) : ?>
+				<button type="button" class="sp-btn sp-btn--paper sp-btn--sm" data-add-recipe="<?php echo esc_attr( $id ); ?>">افزودن به منوی فروش</button>
+			<?php endif; ?>
+		</footer>
 	</article>
 	<?php
 };
@@ -219,15 +261,22 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 
 			<div class="sp-dpanel" data-panel="radar" hidden><?php sp_v1_radar( $sp_uid, $sp_recs ); ?></div>
 			<!-- ===== تب دستورها ===== -->
-			<div class="sp-dpanel" data-panel="recs" hidden>
+			<div class="sp-dpanel sp-recipe-library" data-panel="recs" data-recipe-library hidden>
 				<div class="sp-dhead">
 					<h2><?php echo sp_icon( 'cake', 22 ); // phpcs:ignore ?>دستورهای من</h2>
 					<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( add_query_arg( 'new', '1', sp_url( 'calculator' ) ) ); ?>"><?php echo sp_icon( 'plus', 16 ); // phpcs:ignore ?>دستور تازه</a>
 				</div>
 				<?php if ( $sp_recs ) : ?>
-					<div class="sp-dcards">
+					<p class="sp-recipe-library__intro">وضعیت سود هر دستور با قیمت فروش خودته. همهٔ مبلغ‌ها به تومانه.</p>
+					<div class="sp-recipe-library__tools" data-recipe-tools hidden>
+						<label><span>جست‌وجوی دستور</span><input type="search" data-recipe-search placeholder="مثلاً چیزکیک"></label>
+						<label><span>نمایش</span><select data-recipe-filter><option value="">همهٔ دستورها</option><option value="changed">تغییر قیمت مواد</option><option value="loss">زیان‌ده‌ها</option><option value="incomplete">نیاز به تکمیل</option></select></label>
+					</div>
+					<p class="sp-recipe-library__empty" data-recipe-empty role="status" hidden>دستوری با این فیلتر پیدا نشد.</p>
+					<div class="sp-recipe-library__grid">
 						<?php foreach ( $sp_recs as $sp_id => $sp_r ) { $sp_render_recipe_card( $sp_id, $sp_r ); } ?>
 					</div>
+					<p class="sp-recipe-library__note">مقایسهٔ قیمت مواد برای دستورهای قدیمی از اولین ذخیرهٔ بعدی شروع می‌شه.</p>
 				<?php else : ?>
 					<div class="sp-dbox sp-dbox--empty">
 						<p class="sp-dempty">هنوز دستوری ذخیره نکردی.</p>
