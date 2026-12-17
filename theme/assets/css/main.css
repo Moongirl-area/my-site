@@ -1934,3 +1934,31 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
   .sp-feature-grid--editorial .sp-benefit { border-radius: 17px; gap: 7px; }
   #sp-ilist, #r-current-label { scroll-margin-block-start: 160px; }
 }
+
+/* Keep the complete footer visible without a second long, single-column link list. */
+@media (max-width: 600px) {
+	.sp-footer { margin-top: 28px; }
+	.sp-fhelp { gap: 12px; margin-block: 22px 24px; padding: 14px; border-radius: 20px; }
+	.sp-fhelp__txt { flex: 1 0 100%; }
+	.sp-fhelp__h { font-size: 19px; }
+	.sp-fhelp__p { font-size: 13px; line-height: 1.65; }
+	.sp-fhelp__btns { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 8px; }
+	.sp-fhelp__btns .sp-btn { min-block-size: 44px; min-inline-size: 0; gap: 5px; padding: 7px 6px; font-size: 13px; line-height: 1.35; white-space: normal; }
+	.sp-fhelp__btns .sp-ico { flex: none; }
+	.sp-footer__inner { gap: 20px; }
+	.sp-footer__tag { margin-block: 6px 2px; font-size: 18px; }
+	.sp-footer__note { margin-block-end: 10px; }
+	.sp-fbadges { gap: 5px; }
+	.sp-fbadges li { padding: 4px 7px; gap: 4px; font-size: 11px; }
+	.sp-footer__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 12px; }
+	.sp-footer__cols > div { min-inline-size: 0; }
+	.sp-footer__cols h4 { margin: 0 0 4px; font-size: 14px; }
+	.sp-footer__cols h4::before { flex: none; }
+	.sp-footer__cols nav { gap: 0; }
+	.sp-footer__cols > :last-child { grid-column: 1 / -1; border-block-start: 1px solid rgba(255, 255, 255, .10); padding-block-start: 12px; }
+	.sp-footer__cols > :last-child nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+	.sp-footer__links a { display: flex; align-items: center; min-block-size: 44px; min-inline-size: 0; inline-size: auto; padding-block: 4px; font-size: 14px; line-height: 1.45; overflow-wrap: break-word; }
+	.sp-footer__links a:focus-visible, .sp-fhelp__btns a:focus-visible, .sp-totop:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
+	.sp-footer__bar { margin-top: 12px; padding-top: 12px; gap: 6px; font-size: 12px; }
+	.sp-totop { min-block-size: 44px; }
+}
