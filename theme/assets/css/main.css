@@ -1787,8 +1787,9 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 }
 .sp-result__amount { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; margin:0; }
 .sp-result__amount bdi {
-  font-family:var(--display); font-size:clamp(26px,8vw,49px); font-weight:900; line-height:1.16;
-  min-width:0; max-width:100%; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+  font-family:"Vazirmatn",sans-serif; font-size:clamp(26px,8vw,49px); font-weight:800; line-height:1.16;
+  min-width:0; max-width:100%; overflow-wrap:anywhere; font-variant-numeric:proportional-nums;
+  letter-spacing:-.025em; font-kerning:normal;
 }
 .sp-result__amount span,.sp-result__note { color:var(--sr-light-text); font-size:13px; }
 .sp-result__note { margin:5px 0 14px; }
