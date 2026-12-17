@@ -120,13 +120,13 @@
 		window.addEventListener('pageshow', function (event) { if (event.persisted) load(); });
 	}
 
-	function initLoginPreview(dialog) {
-		if (!dialog || typeof dialog.showModal !== 'function') return;
-		var key = 'sp_notice_preview_' + dialog.dataset.previewKey;
+	function initLoginPreview(toast) {
+		if (!toast) return;
+		var key = 'sp_notice_preview_' + toast.dataset.previewKey;
 		var opened = false;
+		var live = document.getElementById('sp-inbox-toast-live');
 		function persist() {
-			return request(dialog.dataset.endpoint, dialog.dataset.nonce, {}).then(function () {
-				// نگه‌داشتن مقدار فقط تا ثبت قطعی در حساب لازم است.
+			return request(toast.dataset.endpoint, toast.dataset.nonce, {}).then(function () {
 				try { localStorage.removeItem(key); } catch (error) {}
 			}).catch(function () {});
 		}
@@ -137,13 +137,25 @@
 			try {
 				if (localStorage.getItem(key) === '1') { persist(); return; }
 			} catch (error) {}
-			dialog.showModal();
+			toast.hidden = false;
+			if (live) live.textContent = 'اعلان جدید: ' + toast.querySelector('strong').textContent.trim() + '، ' + toast.querySelector('p').textContent.trim();
 			try { localStorage.setItem(key, '1'); } catch (error) {}
 			persist();
 		}
+		function close(animate) {
+			if (toast.hidden || toast.classList.contains('is-leaving')) return;
+			if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				toast.hidden = true;
+				return;
+			}
+			toast.classList.add('is-leaving');
+			window.setTimeout(function () { toast.hidden = true; }, 180);
+		}
 		document.addEventListener('visibilitychange', openWhenVisible);
+		toast.querySelector('.sp-inbox-toast__close').addEventListener('click', function () { close(true); });
+		toast.querySelector('a').addEventListener('click', function () { close(false); });
+		toast.addEventListener('keydown', function (event) { if (event.key === 'Escape') close(true); });
 		openWhenVisible();
-		dialog.querySelector('a').addEventListener('click', function () { if (dialog.open) dialog.close(); });
 	}
 	function init() {
 		var root = document.getElementById('sp-inbox');
