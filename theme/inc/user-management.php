@@ -140,6 +140,22 @@ function sp_um_send_notification( $title, $body, $url, $segment, $ids = array() 
 	return array( 'sent' => $inserted, 'recipients' => count( $recipients ) );
 }
 
+/** فقط اولین بازدیدِ پس از ایجاد نشست ورود، پیش‌نمایش اعلان دارد. */
+function sp_um_login_notice_key( $token ) {
+	return 'sp_notice_login_' . hash( 'sha256', $token );
+}
+
+function sp_um_login_notice_pending() {
+	$token = wp_get_session_token();
+	return $token && get_transient( sp_um_login_notice_key( $token ) );
+}
+
+add_action( 'set_logged_in_cookie', function ( $cookie, $expire, $expiration, $uid, $scheme, $token ) {
+	if ( $uid && $token ) {
+		set_transient( sp_um_login_notice_key( $token ), 1, 15 * MINUTE_IN_SECONDS );
+	}
+}, 10, 6 );
+
 /** API صندوق اعلان کاربر. */
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'soodpaz/v1', '/notifications', array(
@@ -149,9 +165,25 @@ add_action( 'rest_api_init', function () {
 			global $wpdb;
 			$uid = get_current_user_id();
 			$table = sp_um_notifications_table();
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id,title,body,url,created_at,read_at FROM {$table} WHERE recipient_id = %d ORDER BY id DESC LIMIT 30", $uid ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id,title,body,url,created_at,read_at FROM {$table} WHERE recipient_id = %d ORDER BY (read_at IS NULL) DESC, id DESC LIMIT 30", $uid ), ARRAY_A );
 			$unread = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE recipient_id = %d AND read_at IS NULL", $uid ) );
 			return rest_ensure_response( array( 'items' => $rows, 'unread' => $unread ) );
+		},
+	) );
+	register_rest_route( 'soodpaz/v1', '/notifications/login-preview', array(
+		'methods' => 'POST',
+		'permission_callback' => function () { return is_user_logged_in(); },
+		'callback' => function () {
+			$token = wp_get_session_token();
+			if ( ! $token || ! delete_transient( sp_um_login_notice_key( $token ) ) ) {
+				return rest_ensure_response( array( 'unread' => 0 ) );
+			}
+			global $wpdb;
+			$uid = get_current_user_id();
+			$table = sp_um_notifications_table();
+			$item = $wpdb->get_row( $wpdb->prepare( "SELECT title,body FROM {$table} WHERE recipient_id = %d AND read_at IS NULL ORDER BY id DESC LIMIT 1", $uid ), ARRAY_A );
+			$unread = $item ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE recipient_id = %d AND read_at IS NULL", $uid ) ) : 0;
+			return rest_ensure_response( array( 'item' => $item, 'unread' => $unread ) );
 		},
 	) );
 	register_rest_route( 'soodpaz/v1', '/notifications/read', array(
@@ -172,21 +204,43 @@ add_action( 'rest_api_init', function () {
 	) );
 } );
 
-/** صندوق اعلان اعضا در فوتر، بدون دکمهٔ شناور روی محتوای صفحه. */
-add_action( 'sp_footer_notifications', function () {
-	if ( ! is_user_logged_in() || is_admin() ) { return; }
-	$endpoint = rest_url( 'soodpaz/v1/notifications' );
-	$nonce = wp_create_nonce( 'wp_rest' );
+/** صندوق اعلان عضو، در بخش‌های میز کار. */
+function sp_um_render_inbox() {
 	?>
-	<div class="sp-notify" id="sp-notify" data-endpoint="<?php echo esc_url( $endpoint ); ?>" data-nonce="<?php echo esc_attr( $nonce ); ?>">
-		<button class="sp-notify__bell" type="button" aria-expanded="false" aria-controls="sp-notify-panel"><?php echo sp_icon( 'bell', 20 ); ?><span>اعلان‌های من</span><i class="sp-notify__count" hidden>0</i></button>
-		<section class="sp-notify__panel" id="sp-notify-panel" hidden aria-label="اعلان‌های من">
-			<header><b>اعلان‌های من</b><button type="button" class="sp-notify__all">همه خوانده شد</button></header>
-			<div class="sp-notify__items"><p class="sp-notify__empty">در حال دریافت اعلان‌ها…</p></div>
-		</section>
-	</div>
+	<section class="sp-inbox sp-dbox" id="sp-inbox" aria-labelledby="sp-inbox-title"
+		data-endpoint="<?php echo esc_url( rest_url( 'soodpaz/v1/notifications' ) ); ?>"
+		data-read="<?php echo esc_url( rest_url( 'soodpaz/v1/notifications/read' ) ); ?>"
+		data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
+		<header class="sp-inbox__head">
+			<div>
+				<h2 id="sp-inbox-title"><?php echo sp_icon( 'bell', 22 ); ?> اعلان‌ها</h2>
+				<p data-inbox-summary aria-live="polite">در حال دریافت اعلان‌ها…</p>
+			</div>
+			<button type="button" class="sp-inbox__action" data-inbox-all hidden>خواندن همه</button>
+			<button type="button" class="sp-inbox__action" data-inbox-retry hidden>تلاش دوباره</button>
+		</header>
+		<div class="sp-inbox__items"></div>
+	</section>
 	<?php
-}, 99 );
+}
+
+/** پاپ‌آپ روی اولین صفحهٔ فرانت‌اند پس از ورود، بدون دکمهٔ شناور. */
+add_action( 'wp_footer', function () {
+	if ( ! is_user_logged_in() || ! sp_um_login_notice_pending() ) { return; }
+	?>
+	<dialog class="sp-inbox-dialog" id="sp-inbox-login" aria-labelledby="sp-inbox-login-title"
+		data-endpoint="<?php echo esc_url( rest_url( 'soodpaz/v1/notifications/login-preview' ) ); ?>"
+		data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
+		<div class="sp-inbox-dialog__icon" aria-hidden="true"><?php echo sp_icon( 'bell', 23 ); ?></div>
+		<h2 id="sp-inbox-login-title">اعلان‌های نخونده</h2>
+		<div class="sp-inbox-dialog__preview"><strong></strong><p></p></div>
+		<div class="sp-inbox-dialog__actions">
+			<a class="sp-inbox__action sp-inbox__action--primary" href="<?php echo esc_url( sp_dash_url() . '#notifications' ); ?>">دیدن همهٔ اعلان‌ها</a>
+			<form method="dialog"><button type="submit" class="sp-inbox__action" autofocus>بعداً</button></form>
+		</div>
+	</dialog>
+	<?php
+}, 8 );
 
 /** پنل مدیریت کاربران و اشتراک‌ها. */
 function sp_um_users_page() {
@@ -757,21 +811,42 @@ add_action( 'admin_head', function () {
 	</style>';
 }, 99 );
 
-/** استایل پنل اعلان کاربر در فرانت‌اند. */
-add_action( 'wp_head', function () {
-	if ( ! is_user_logged_in() ) { return; }
-	echo '<style>
-	.sp-notify{display:grid;justify-items:start;gap:8px;margin-block:0 20px}.sp-notify__bell{min-height:44px;padding:8px 14px;border:1px solid #e8e0d6;border-radius:999px;background:#fff;color:#3b2418;display:inline-flex;align-items:center;gap:8px;font:inherit;cursor:pointer}.sp-notify__count{text-align:center;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#e75f36;color:#fff;font:700 11px/18px Vazirmatn,Tahoma,sans-serif}.sp-notify__panel{width:min(360px,100%);max-height:min(430px,65vh);overflow:auto;background:#fff;border:1px solid #e8e0d6;border-radius:16px;box-shadow:0 18px 50px #33251b24;color:#252525}.sp-notify__panel[hidden]{display:none}.sp-notify__panel header{position:sticky;top:0;background:#fff;padding:13px 15px;border-bottom:1px solid #eee;display:flex;justify-content:space-between}.sp-notify__all{border:0;background:none;color:#b24b2b;cursor:pointer;font:inherit;font-size:12px}.sp-notify__items{padding:8px}.sp-notify__item{padding:12px;border-radius:10px;border-bottom:1px solid #f0ece7}.sp-notify__item.is-unread{background:#fff7f1}.sp-notify__item b{display:block;font-size:13px}.sp-notify__item p{margin:5px 0;font-size:12.5px;line-height:1.8;color:#666;white-space:pre-line}.sp-notify__item a{font-size:12px;color:#c4512e;font-weight:700}.sp-notify__item time{display:block;font-size:10px;color:#999;margin-top:5px}.sp-notify__empty{padding:18px;text-align:center;color:#888;font-size:13px}
-	</style>';
-}, 50 );
-
-/** اسکریپت زنگوله اعلان؛ داده‌ها فقط از API همان حساب کاربر خوانده می‌شود. */
+/** استایل و اسکریپت فرانت‌اند صندوق اعلان. */
 add_action( 'wp_enqueue_scripts', function () {
-	if ( ! is_user_logged_in() ) { return; }
-	$path = SP_DIR . '/assets/js/notifications.js';
-	wp_enqueue_script( 'sp-notifications', SP_URI . '/assets/js/notifications.js', array(), file_exists( $path ) ? filemtime( $path ) : SP_VERSION, true );
+	if ( ! is_user_logged_in() || ( ! is_page( 'dashboard' ) && ! sp_um_login_notice_pending() ) ) { return; }
+	$js  = '/assets/js/notifications.js';
+	wp_add_inline_style( 'sp-main', <<<'SP_INBOX_CSS'
+.sp-inbox,.sp-inbox-dialog{--inbox-ink:#3b2418;--inbox-muted:#6b5445;--inbox-accent:#913a22;--inbox-line:#e9dfd4;color:var(--inbox-ink)}
+#sp-inbox-badge[hidden],.sp-inbox__action[hidden]{display:none!important}
+.sp-rail .sp-rail__b #sp-inbox-badge{direction:ltr;flex:none;min-width:20px;padding-inline:5px;background:#9a3f26;color:#fff;font-weight:800}
+.sp-inbox__head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.sp-inbox__head h2{margin:0;display:flex;align-items:center;gap:8px}
+.sp-inbox__head p{color:var(--inbox-muted);margin:4px 0 0;font-size:.9rem}
+.sp-inbox__items{display:grid;gap:10px}
+.sp-inbox__item{padding:14px;border:1px solid var(--inbox-line);border-radius:14px;background:#fff;min-width:0}
+.sp-inbox__item.is-unread{background:#fff5ed;border-inline-start:3px solid #b95633}
+.sp-inbox__item h3{font-size:1rem;line-height:1.65;margin:0;overflow-wrap:anywhere}
+.sp-inbox__new{display:inline-block;margin-inline-start:8px;padding:1px 7px;border-radius:999px;background:#f7dfd0;color:var(--inbox-accent);font-size:.73rem}
+.sp-inbox__body,.sp-inbox-dialog__preview p{color:var(--inbox-muted);white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px;line-height:1.85}
+.sp-inbox__meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp-inbox__meta time{margin-inline-end:auto;color:var(--inbox-muted);font-size:.78rem}
+.sp-inbox__empty{text-align:center;margin:0;padding:20px 8px;color:var(--inbox-muted)}
+.sp-inbox__action{display:inline-flex;justify-content:center;align-items:center;text-align:center;min-height:44px;padding:6px 12px;border:1px solid var(--inbox-line);border-radius:11px;background:#fff;color:var(--inbox-accent);font:inherit;font-size:.85rem;font-weight:700;line-height:1.45;text-decoration:none;cursor:pointer}
+.sp-inbox__action--primary{background:var(--inbox-accent);border-color:var(--inbox-accent);color:#fff}
+.sp-inbox__action:focus-visible{outline:2px solid var(--inbox-accent);outline-offset:3px}
+.sp-inbox-dialog:not([open]){display:none}
+.sp-inbox-dialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 28px));max-height:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:clamp(16px,5vw,28px);border:1px solid var(--inbox-line);border-radius:22px;background:#fffcf8;box-shadow:0 16px 70px #38261950;text-align:start;box-sizing:border-box}
+.sp-inbox-dialog::backdrop{background:#25160fa6}
+.sp-inbox-dialog__icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#fce9dd;color:var(--inbox-accent)}
+.sp-inbox-dialog h2{margin:10px 0;font-size:clamp(1.2rem,5vw,1.55rem)}
+.sp-inbox-dialog__preview{padding:12px 14px;border:1px solid var(--inbox-line);background:#fff;border-radius:12px;max-height:32vh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.sp-inbox-dialog__preview p{margin-bottom:0}
+.sp-inbox-dialog__actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sp-inbox-dialog__actions form{margin:0}
+SP_INBOX_CSS
+	);
+	wp_enqueue_script( 'sp-notifications', SP_URI . $js, array(), filemtime( SP_DIR . $js ), true );
 }, 40 );
-
 
 add_action( 'admin_head', function () {
 	if ( empty( $_GET['page'] ) || 'soodpaz-users' !== sanitize_key( $_GET['page'] ) ) { return; }
