@@ -122,14 +122,28 @@
 
 	function initLoginPreview(dialog) {
 		if (!dialog || typeof dialog.showModal !== 'function') return;
-		request(dialog.dataset.endpoint, dialog.dataset.nonce, {}).then(function (data) {
-			if (!data.unread || !data.item || location.hash === '#notifications') return;
-			dialog.querySelector('h2').textContent = fa(data.unread) + ' اعلان نخونده داری';
-			dialog.querySelector('strong').textContent = data.item.title || '';
-			dialog.querySelector('p').textContent = data.item.body || '';
+		var key = 'sp_notice_preview_' + dialog.dataset.previewKey;
+		var opened = false;
+		function persist() {
+			return request(dialog.dataset.endpoint, dialog.dataset.nonce, {}).then(function () {
+				// نگه‌داشتن مقدار فقط تا ثبت قطعی در حساب لازم است.
+				try { localStorage.removeItem(key); } catch (error) {}
+			}).catch(function () {});
+		}
+		function openWhenVisible() {
+			if (opened || document.hidden) return;
+			opened = true;
+			document.removeEventListener('visibilitychange', openWhenVisible);
+			try {
+				if (localStorage.getItem(key) === '1') { persist(); return; }
+			} catch (error) {}
 			dialog.showModal();
-		}).catch(function () {});
-		dialog.querySelector('a').addEventListener('click', function () { dialog.close(); });
+			try { localStorage.setItem(key, '1'); } catch (error) {}
+			persist();
+		}
+		document.addEventListener('visibilitychange', openWhenVisible);
+		openWhenVisible();
+		dialog.querySelector('a').addEventListener('click', function () { if (dialog.open) dialog.close(); });
 	}
 	function init() {
 		var root = document.getElementById('sp-inbox');
