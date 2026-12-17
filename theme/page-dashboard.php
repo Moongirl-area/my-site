@@ -68,22 +68,29 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 	<div class="sp-wrap sp-dash__shell">
 
 		<!-- ستون تب‌ها -->
-		<nav class="sp-rail" aria-label="بخش‌های میز کار">
+		<nav class="sp-rail" aria-label="بخش‌های میز کار" data-current-tab="home">
+			<button class="sp-rail__toggle" type="button" aria-expanded="false" aria-controls="sp-rail-links" hidden>
+				<span class="sp-rail__toggle-icon" aria-hidden="true"><?php echo sp_icon( 'list', 20 ); // phpcs:ignore ?></span>
+				<span class="sp-rail__where"><small>میز کار</small><strong class="sp-rail__current">خلاصه</strong></span>
+				<span class="sp-rail__toggle-hint">بخش‌ها</span>
+			</button>
 			<div class="sp-rail__me">
 				<span class="sp-rail__av"><?php echo esc_html( mb_substr( $sp_u->display_name, 0, 1 ) ); ?></span>
 				<span class="sp-rail__name"><b><?php echo esc_html( $sp_u->display_name ); ?></b><small><?php echo sp_is_founder( $sp_uid ) ? '★ بنیان‌گذار' : esc_html( $sp_plan['label'] ); ?></small></span>
 			</div>
-			<ul class="sp-rail__list">
-				<?php foreach ( $sp_tabs as $k => $t ) : ?>
-					<li><button type="button" class="sp-rail__b<?php echo 'home' === $k ? ' is-on' : ''; ?>" data-tab="<?php echo esc_attr( $k ); ?>" aria-selected="<?php echo 'home' === $k ? 'true' : 'false'; ?>">
-						<?php echo sp_icon( $t[1], 18 ); // phpcs:ignore ?><span><?php echo esc_html( $t[0] ); ?></span>
-						<?php if ( isset( $t[2] ) && $t[2] ) : ?><i><?php echo esc_html( sp_fa( $t[2] ) ); ?></i><?php endif; ?>
-					</button></li>
-				<?php endforeach; ?>
-			</ul>
-			<div class="sp-rail__foot">
-				<a class="sp-rail__new" href="<?php echo esc_url( add_query_arg( 'new', '1', sp_url( 'calculator' ) ) ); ?>"><?php echo sp_icon( 'plus', 17 ); // phpcs:ignore ?>دستور تازه</a>
-				<a class="sp-rail__out" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">خروج از حساب</a>
+			<div class="sp-rail__links" id="sp-rail-links">
+				<ul class="sp-rail__list">
+					<?php foreach ( $sp_tabs as $k => $t ) : ?>
+						<li><button type="button" class="sp-rail__b<?php echo 'home' === $k ? ' is-on' : ''; ?>" data-tab="<?php echo esc_attr( $k ); ?>" aria-selected="<?php echo 'home' === $k ? 'true' : 'false'; ?>">
+							<?php echo sp_icon( $t[1], 18 ); // phpcs:ignore ?><span><?php echo esc_html( $t[0] ); ?></span>
+							<?php if ( isset( $t[2] ) && $t[2] ) : ?><i><?php echo esc_html( sp_fa( $t[2] ) ); ?></i><?php endif; ?>
+						</button></li>
+					<?php endforeach; ?>
+				</ul>
+				<div class="sp-rail__foot">
+					<a class="sp-rail__new" href="<?php echo esc_url( add_query_arg( 'new', '1', sp_url( 'calculator' ) ) ); ?>"><?php echo sp_icon( 'plus', 17 ); // phpcs:ignore ?>دستور تازه</a>
+					<a class="sp-rail__out" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">خروج از حساب</a>
+				</div>
 			</div>
 		</nav>
 
