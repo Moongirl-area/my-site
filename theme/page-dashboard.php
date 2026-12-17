@@ -279,7 +279,7 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 					<p class="sp-recipe-library__feedback<?php echo '0' === $recipe_removed ? ' is-error' : ''; ?>" role="status"><?php echo '1' === $recipe_removed ? 'دستور حذف شد.' : 'دستور حذف نشد. اگر هنوز در فهرسته، دوباره امتحان کن.'; ?></p>
 				<?php endif; ?>
 				<?php if ( $sp_recs ) : ?>
-					<p class="sp-recipe-library__intro">وضعیت سود هر دستور با قیمت فروش خودته. همهٔ مبلغ‌ها به تومانه.</p>
+					<p class="sp-recipe-library__intro">ببین با قیمت فروشی که ثبت کردی، از هر محصول چقدر سود می‌کنی یا ضرر می‌دی. همهٔ مبلغ‌ها به تومانه.</p>
 					<div class="sp-recipe-library__kinds" role="group" aria-label="دسته‌بندی دستورها" data-recipe-kinds hidden>
 						<button type="button" data-recipe-kind="" aria-pressed="true">همه</button>
 						<button type="button" data-recipe-kind="sweet" aria-pressed="false">قنادی</button>
