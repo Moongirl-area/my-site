@@ -102,21 +102,29 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 					<p><?php echo esc_html( implode( '، ', $sp_warnings ) ); ?> · هزینه بیشتر شده. قیمت فروش رو دوباره بررسی کن.</p>
 					<button class="sp-btn sp-btn--paper" data-tab-go="sales">بررسی قیمت منو</button></section>
 				<?php endif; ?>
-				<div class="sp-d3d">
-					<div class="sp-d3d__bg" aria-hidden="true"><i class="sp-d3d__orb"></i><i class="sp-d3d__ring"></i></div>
-					<div class="sp-d3d__txt">
-						<p class="sp-d3d__hi">سلام <?php echo esc_html( $sp_u->display_name ); ?> 👋</p>
-						<?php if ( $sp_st['ready'] ) : ?>
-							<p class="sp-d3d__k">سود برآوردی با قیمت‌های فروش ثبت‌شده</p>
-							<p class="sp-d3d__big"><b><bdi dir="ltr"><?php echo esc_html( $sp_money( abs( $sp_st['profit_batch'] ) ) ); ?></bdi></b><span>تومان <?php echo $sp_st['profit_batch'] < 0 ? 'زیان' : 'سود'; ?></span></p>
-						<?php else : ?>
-							<p class="sp-d3d__k"><?php echo $sp_st['count'] ? 'قیمت فروش دستورات رو ثبت کن' : 'میز کارت آماده‌ست'; ?></p>
-							<p class="sp-d3d__big sp-d3d__big--sm"><b>بزن بریم!</b></p>
-							<p class="sp-d3d__sub"><?php echo $sp_st['count'] ? 'هزینه‌ها و قیمت فروش رو کامل کن تا سود برآوردی اینجا بیاد.' : 'اولین کیک یا غذات رو حساب کن و ذخیره‌ش کن تا سودت این‌جا بیاد.'; ?></p>
-						<?php endif; ?>
-						<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>"><?php echo sp_icon( 'calc', 17 ); // phpcs:ignore ?>ماشین‌حساب</a>
+				<?php
+				$sp_has_result = ! empty( $sp_st['ready'] );
+				$sp_result = round( $sp_st['profit_batch'] );
+				$sp_result_state = ! $sp_has_result ? 'empty' : ( $sp_result > 0 ? 'profit' : ( $sp_result < 0 ? 'loss' : 'even' ) );
+				$sp_result_labels = array( 'profit' => 'سود برآوردی', 'loss' => 'زیان برآوردی', 'even' => 'سربه‌سر', 'empty' => 'در انتظار قیمت فروش' );
+				$sp_result_symbols = array( 'profit' => '+', 'loss' => '−', 'even' => '=', 'empty' => '…' );
+				?>
+				<section class="sp-result sp-result--<?php echo esc_attr( $sp_result_state ); ?>" aria-labelledby="sp-result-title">
+					<div class="sp-result__head">
+						<div class="sp-result__title">
+							<p>سلام <bdi><?php echo esc_html( $sp_u->display_name ); ?></bdi></p>
+							<h2 id="sp-result-title">نتیجهٔ فروش</h2>
+						</div>
+						<span class="sp-result__badge"><i aria-hidden="true"><?php echo esc_html( $sp_result_symbols[ $sp_result_state ] ); ?></i><?php echo esc_html( $sp_result_labels[ $sp_result_state ] ); ?></span>
 					</div>
-				</div>
+					<?php if ( $sp_has_result ) : ?>
+						<p class="sp-result__amount"><bdi dir="ltr"><?php echo esc_html( $sp_money( $sp_result ) ); ?></bdi><span>تومان</span></p>
+						<p class="sp-result__note">بر اساس قیمت‌های فروش ثبت‌شده</p>
+					<?php else : ?>
+						<p class="sp-result__note sp-result__note--empty"><?php echo $sp_st['count'] ? 'هزینه‌ها و قیمت فروش رو وارد کن تا سود یا زیان اینجا نمایش داده بشه.' : 'هزینهٔ اولین دستور رو حساب کن و قیمت فروشش رو ثبت کن.'; ?></p>
+					<?php endif; ?>
+					<a class="sp-result__link" href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>"><?php echo sp_icon( 'calc', 17 ); // phpcs:ignore ?>ماشین‌حساب</a>
+				</section>
 
 				<?php sp_v1_onboarding( $sp_uid, $sp_recs ); ?>
 				<div class="sp-dstats">
