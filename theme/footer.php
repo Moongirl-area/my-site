@@ -12,8 +12,6 @@
 			</div>
 		</div>
 
-		<?php do_action( 'sp_footer_notifications' ); ?>
-
 		<div class="sp-footer__inner">
 			<div class="sp-footer__about">
 				<a class="sp-brand sp-brand--light" href="<?php echo esc_url( home_url( '/' ) ); ?>">
