@@ -35,6 +35,45 @@ function sp_dash_recipes( $uid ) {
 	return $r;
 }
 
+/** حذف یک دستور از حساب صاحب آن، بدون دست‌زدن به منوی فروش. */
+function sp_dash_remove_recipe( $uid, $id ) {
+	$old = sp_user_store( $uid );
+	if ( ! isset( $old['recipes'][ $id ] ) ) {
+		return false;
+	}
+	$next = $old;
+	$recipe = $old['recipes'][ $id ];
+	unset( $next['recipes'][ $id ], $next['price_baselines'][ $id ] );
+	foreach ( (array) ( $next['last'] ?? array() ) as $key => $ref ) {
+		if ( 'my:' . $id === $ref ) {
+			unset( $next['last'][ $key ] );
+		}
+	}
+	// تب قدیمی ماشین‌حساب نتواند با همگام‌سازی، دستور حذف‌شده را برگرداند.
+	$deleted = (array) ( $next['deleted_recipes'] ?? array() );
+	$deleted[ $id ] = time();
+	$next['deleted_recipes'] = array_slice( $deleted, -1000, null, true );
+	if ( ! update_user_meta( $uid, 'sp_calc_store', $next, $old ) ) {
+		return false;
+	}
+	delete_user_meta( $uid, 'sp_free_recipe', $id );
+	if ( function_exists( 'soodpaz_ua_log_event' ) ) {
+		soodpaz_ua_log_event( $uid, 'recipe_deleted', array( 'object_key' => $id, 'object_name' => $recipe['name'] ?? 'دستور بدون نام', 'page' => 'dashboard' ) );
+	}
+	return true;
+}
+
+add_action( 'admin_post_sp_dash_remove_recipe', function () {
+	if ( ! is_user_logged_in() || 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+		wp_die( 'ابتدا وارد حساب شو و از بخش دستورها دوباره امتحان کن.', '', array( 'response' => 403 ) );
+	}
+	check_admin_referer( 'sp_dash_remove_recipe' );
+	$id = is_string( $_POST['recipe_id'] ?? null ) ? wp_unslash( $_POST['recipe_id'] ) : '';
+	$ok = preg_match( '/^[a-zA-Z0-9_-]{1,100}$/D', $id ) && sp_dash_remove_recipe( get_current_user_id(), $id );
+	wp_safe_redirect( add_query_arg( 'recipe_removed', $ok ? '1' : '0', sp_dash_url() ) . '#recs' );
+	exit;
+} );
+
 /** تصویر قیمت‌های مؤثر مواد؛ از اولین ذخیره پس از راه‌اندازی، نه تاریخچهٔ حدسی. */
 function sp_dash_price_baselines( $uid, $store, $old_store ) {
 	$baselines = array();
