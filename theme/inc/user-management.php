@@ -246,26 +246,26 @@ function sp_um_render_inbox() {
 	<?php
 }
 
-/** پاپ‌آپ روی اولین صفحهٔ فرانت‌اند پس از ورود، بدون دکمهٔ شناور. */
+/** اعلان سبک روی اولین صفحهٔ پس از ورود. */
 add_action( 'wp_footer', function () {
 	$preview = sp_um_login_notice_data();
 	if ( ! $preview ) { return; }
 	?>
-	<dialog class="sp-inbox-dialog" id="sp-inbox-login" aria-labelledby="sp-inbox-login-title"
+	<div class="sp-inbox-toast-live" id="sp-inbox-toast-live" role="status" aria-live="polite" aria-atomic="true"></div>
+	<aside class="sp-inbox-toast" id="sp-inbox-login" hidden dir="rtl" aria-label="اعلان سودپز"
 		data-preview-key="<?php echo esc_attr( $preview['key'] ); ?>"
 		data-endpoint="<?php echo esc_url( rest_url( 'soodpaz/v1/notifications/login-preview' ) ); ?>"
 		data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
-		<div class="sp-inbox-dialog__icon" aria-hidden="true"><?php echo sp_icon( 'bell', 23 ); ?></div>
-		<h2 id="sp-inbox-login-title"><?php echo esc_html( sp_fa( $preview['unread'] ) ); ?> اعلان نخونده داری</h2>
-		<div class="sp-inbox-dialog__preview">
+		<span class="sp-inbox-toast__icon" aria-hidden="true"><?php echo sp_icon( 'bell', 17 ); ?></span>
+		<div class="sp-inbox-toast__copy">
 			<strong><?php echo esc_html( $preview['item']['title'] ); ?></strong>
 			<p><?php echo esc_html( $preview['item']['body'] ); ?></p>
+			<a href="<?php echo esc_url( sp_dash_url() . '#notifications' ); ?>">دیدن اعلان‌ها<?php if ( $preview['unread'] > 1 ) : ?> (<?php echo esc_html( sp_fa( $preview['unread'] ) ); ?>)<?php endif; ?></a>
 		</div>
-		<div class="sp-inbox-dialog__actions">
-			<a class="sp-inbox__action sp-inbox__action--primary" href="<?php echo esc_url( sp_dash_url() . '#notifications' ); ?>">دیدن همهٔ اعلان‌ها</a>
-			<form method="dialog"><button type="submit" class="sp-inbox__action" autofocus>بعداً</button></form>
-		</div>
-	</dialog>
+		<button type="button" class="sp-inbox-toast__close" aria-label="بستن اعلان">
+			<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+		</button>
+	</aside>
 	<?php
 }, 8 );
 
@@ -843,7 +843,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	if ( ! is_user_logged_in() || ( ! is_page( 'dashboard' ) && ! sp_um_login_notice_data() ) ) { return; }
 	$js  = '/assets/js/notifications.js';
 	wp_add_inline_style( 'sp-main', <<<'SP_INBOX_CSS'
-.sp-inbox,.sp-inbox-dialog{--inbox-ink:#3b2418;--inbox-muted:#6b5445;--inbox-accent:#913a22;--inbox-line:#e9dfd4;color:var(--inbox-ink)}
+.sp-inbox,.sp-inbox-toast{--inbox-ink:#3b2418;--inbox-muted:#6b5445;--inbox-accent:#913a22;--inbox-line:#e9dfd4;color:var(--inbox-ink)}
 #sp-inbox-badge[hidden],.sp-inbox__action[hidden]{display:none!important}
 .sp-rail .sp-rail__b #sp-inbox-badge{direction:ltr;flex:none;min-width:20px;padding-inline:5px;background:#9a3f26;color:#fff;font-weight:800}
 .sp-inbox__head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
@@ -854,22 +854,29 @@ add_action( 'wp_enqueue_scripts', function () {
 .sp-inbox__item.is-unread{background:#fff5ed;border-inline-start:3px solid #b95633}
 .sp-inbox__item h3{font-size:1rem;line-height:1.65;margin:0;overflow-wrap:anywhere}
 .sp-inbox__new{display:inline-block;margin-inline-start:8px;padding:1px 7px;border-radius:999px;background:#f7dfd0;color:var(--inbox-accent);font-size:.73rem}
-.sp-inbox__body,.sp-inbox-dialog__preview p{color:var(--inbox-muted);white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px;line-height:1.85}
+.sp-inbox__body{color:var(--inbox-muted);white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px;line-height:1.85}
 .sp-inbox__meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sp-inbox__meta time{margin-inline-end:auto;color:var(--inbox-muted);font-size:.78rem}
 .sp-inbox__empty{text-align:center;margin:0;padding:20px 8px;color:var(--inbox-muted)}
 .sp-inbox__action{display:inline-flex;justify-content:center;align-items:center;text-align:center;min-height:44px;padding:6px 12px;border:1px solid var(--inbox-line);border-radius:11px;background:#fff;color:var(--inbox-accent);font:inherit;font-size:.85rem;font-weight:700;line-height:1.45;text-decoration:none;cursor:pointer}
 .sp-inbox__action--primary{background:var(--inbox-accent);border-color:var(--inbox-accent);color:#fff}
 .sp-inbox__action:focus-visible{outline:2px solid var(--inbox-accent);outline-offset:3px}
-.sp-inbox-dialog:not([open]){display:none}
-.sp-inbox-dialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 28px));max-height:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:clamp(16px,5vw,28px);border:1px solid var(--inbox-line);border-radius:22px;background:#fffcf8;box-shadow:0 16px 70px #38261950;text-align:start;box-sizing:border-box}
-.sp-inbox-dialog::backdrop{background:#25160fa6}
-.sp-inbox-dialog__icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#fce9dd;color:var(--inbox-accent)}
-.sp-inbox-dialog h2{margin:10px 0;font-size:clamp(1.2rem,5vw,1.55rem)}
-.sp-inbox-dialog__preview{padding:12px 14px;border:1px solid var(--inbox-line);background:#fff;border-radius:12px;max-height:32vh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
-.sp-inbox-dialog__preview p{margin-bottom:0}
-.sp-inbox-dialog__actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.sp-inbox-dialog__actions form{margin:0}
+.sp-inbox-toast[hidden]{display:none!important}
+.sp-inbox-toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:1200;width:min(310px,calc(100% - 24px - env(safe-area-inset-right,0px)));box-sizing:border-box;display:grid;grid-template-columns:32px minmax(0,1fr) 44px;align-items:start;gap:9px;padding:11px 11px 11px 5px;background:#fffcf8;border:1px solid var(--inbox-line);border-inline-start:3px solid #b95633;border-radius:15px;box-shadow:0 7px 26px #39271924;text-align:start;animation:sp-inbox-toast-in .24s ease-out both}
+.sp-inbox-toast.is-leaving{animation:sp-inbox-toast-out .18s ease-in both;pointer-events:none}
+.sp-inbox-toast__icon{width:32px;height:32px;display:grid;place-items:center;background:#fae9de;color:var(--inbox-accent);border-radius:10px}
+.sp-inbox-toast__copy{min-width:0;padding-block-start:1px}
+.sp-inbox-toast__copy strong,.sp-inbox-toast__copy p{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sp-inbox-toast__copy strong{-webkit-line-clamp:2;font-size:.88rem;line-height:1.5}
+.sp-inbox-toast__copy p{-webkit-line-clamp:2;margin:3px 0 4px;color:var(--inbox-muted);font-size:.79rem;line-height:1.6}
+.sp-inbox-toast__copy a{display:inline-block;color:var(--inbox-accent);text-decoration:underline;text-underline-offset:2px;font-size:.77rem;line-height:1.7;font-weight:750}
+.sp-inbox-toast__close{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:9px;margin-block-start:-5px;background:transparent;color:var(--inbox-muted);cursor:pointer}
+.sp-inbox-toast__close:hover{background:#f8ebe2;color:var(--inbox-ink)}
+.sp-inbox-toast :focus-visible{outline:2px solid var(--inbox-accent);outline-offset:2px}
+.sp-inbox-toast-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes sp-inbox-toast-in{from{transform:translateX(calc(100% + 20px));opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes sp-inbox-toast-out{to{transform:translateX(calc(100% + 20px));opacity:0}}
+@media(prefers-reduced-motion:reduce){.sp-inbox-toast,.sp-inbox-toast.is-leaving{animation:none}}
 SP_INBOX_CSS
 	);
 	wp_enqueue_script( 'sp-notifications', SP_URI . $js, array(), filemtime( SP_DIR . $js ), true );
