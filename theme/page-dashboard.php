@@ -113,7 +113,10 @@ if ( $sp_sales ) {
 $sp_pays    = sp_user_pays( $sp_uid );
 $sp_pending = sp_has_pending_pay( $sp_uid );
 $sp_card    = sp_settings();
-$sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] ) ) : ( 'free' === $sp_plan['plan'] ? 'year' : 'founder' );
+$sp_options = sp_pay_plans();
+$sp_pick    = is_string( $_GET['plan'] ?? null ) ? sanitize_key( wp_unslash( $_GET['plan'] ) ) : ( 'free' === $sp_plan['plan'] ? 'year' : 'founder' );
+$sp_pick    = isset( $sp_options[ $sp_pick ] ) ? $sp_pick : 'year';
+$sp_selected_plan = $sp_options[ $sp_pick ];
 ?>
 <section class="sp-dash" id="sp-dash">
 	<div class="sp-wrap sp-dash__shell">
@@ -414,9 +417,9 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 						<section class="sp-dbox">
 							<h2><span class="sp-pay__n">۱</span>پلنت رو انتخاب کن</h2>
 							<div class="sp-plans">
-								<?php foreach ( sp_pay_plans() as $sp_k => $sp_pl ) : ?>
+								<?php foreach ( $sp_options as $sp_k => $sp_pl ) : ?>
 									<label class="sp-planpick">
-										<input type="radio" name="plan" value="<?php echo esc_attr( $sp_k ); ?>" data-price="<?php echo (int) $sp_pl['price']; ?>" <?php checked( $sp_k, $sp_pick ); ?>>
+										<input type="radio" name="plan" value="<?php echo esc_attr( $sp_k ); ?>" data-price="<?php echo (int) $sp_pl['price']; ?>" data-plan-name="<?php echo esc_attr( $sp_pl['name'] ); ?>" <?php checked( $sp_k, $sp_pick ); ?>>
 										<span class="sp-planpick__box">
 											<b><?php echo esc_html( $sp_pl['name'] ); ?></b>
 											<span class="sp-planpick__p"><?php echo esc_html( sp_fa( $sp_pl['price'] ) ); ?><small>تومان</small></span>
@@ -427,27 +430,35 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 							</div>
 						</section>
 
-						<section class="sp-dbox">
-							<h2><span class="sp-pay__n">۲</span>مبلغ رو به این کارت واریز کن</h2>
+						<section class="sp-dbox sp-pay-destination">
+							<h2><span class="sp-pay__n">۲</span>مبلغ پلن رو واریز کن</h2>
+							<div class="sp-pay-destination__summary" aria-live="polite">
+								<div><small>پلن انتخابی</small><b id="sp-pay-plan-name"><?php echo esc_html( $sp_selected_plan['name'] ); ?></b></div>
+								<div><small>مبلغ واریز</small><b><bdi dir="ltr" id="sp-pay-plan-total"><?php echo esc_html( sp_fa( $sp_selected_plan['price'] ) ); ?></bdi> <span>تومان</span></b></div>
+							</div>
 							<div class="sp-cardbox">
 								<div class="sp-cardbox__top">
-									<span><?php echo esc_html( $sp_card['card_bank'] ? $sp_card['card_bank'] : 'کارت بانکی' ); ?></span>
-									<?php echo sp_icon( 'tag', 20 ); // phpcs:ignore ?>
+									<b><?php echo esc_html( $sp_card['card_bank'] ? $sp_card['card_bank'] : 'کارت بانکی' ); ?></b>
+									<span>کارت مقصد</span>
 								</div>
-								<p class="sp-cardbox__num" id="sp-card-num"><?php echo esc_html( sp_fa_digits_group( $sp_card['card_number'] ) ); ?></p>
+								<p class="sp-cardbox__num" id="sp-card-num" dir="ltr"><?php echo esc_html( sp_fa_digits_group( $sp_card['card_number'] ) ); ?></p>
 								<div class="sp-cardbox__bot">
-									<span>به نام <b><?php echo esc_html( $sp_card['card_name'] ); ?></b></span>
-									<button type="button" class="sp-btn sp-btn--paper sp-btn--sm" data-copy="<?php echo esc_attr( $sp_card['card_number'] ); ?>"><?php echo sp_icon( 'copy', 16 ); // phpcs:ignore ?>کپی شماره کارت</button>
+									<div class="sp-cardbox__owner"><small>به نام</small><b><?php echo esc_html( $sp_card['card_name'] ); ?></b></div>
+									<button type="button" class="sp-btn sp-cardbox__copy" data-copy="<?php echo esc_attr( $sp_card['card_number'] ); ?>"><?php echo sp_icon( 'copy', 16 ); // phpcs:ignore ?><span data-copy-label>کپی شماره کارت</span></button>
 								</div>
+								<p class="sp-cardbox__status" id="sp-card-copy-status" role="status" hidden></p>
 							</div>
-							<p class="sp-dbox__note">از هر اپ بانکی یا همراه‌بانک می‌تونی واریز کنی. بعد از واریز، رسیدش رو همین پایین بفرست.</p>
+							<div class="sp-pay-destination__next">
+								<p>شماره رو در اپ بانکی وارد کن و بعد از واریز، رسیدش رو بفرست.</p>
+								<a data-receipt-jump href="#sp-pay-receipt">واریز کردم؛ ارسال رسید <?php echo sp_icon( 'arrow', 15 ); // phpcs:ignore ?></a>
+							</div>
 						</section>
 
-						<section class="sp-dbox">
-							<h2><span class="sp-pay__n">۳</span>رسیدت رو بفرست</h2>
+						<section class="sp-dbox sp-pay-receipt" id="sp-pay-receipt">
+							<h2 tabindex="-1"><span class="sp-pay__n">۳</span>رسیدت رو بفرست</h2>
 							<div class="sp-payf">
 								<label>مبلغی که واریز کردی (تومان)
-									<input type="text" name="amount" id="sp-pay-amount" inputmode="numeric" value="<?php echo esc_attr( sp_fa( sp_pay_plan( $sp_pick )['price'] ) ); ?>" required>
+									<input type="text" name="amount" id="sp-pay-amount" inputmode="numeric" value="<?php echo esc_attr( sp_fa( $sp_selected_plan['price'] ) ); ?>" required>
 								</label>
 								<label>شماره پیگیری یا ۴ رقم آخر کارتت
 									<input type="text" name="ref" inputmode="numeric" dir="ltr" placeholder="مثلاً ۱۲۳۴۵۶" required>
