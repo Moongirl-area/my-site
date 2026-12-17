@@ -28,7 +28,7 @@ function sp_v1_margin($sale,$cost) {
 /** Same price precedence, unit conversions and overheads as calculator.js. No write to recipes. */
 function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
     $n=sp_v1_num($r['yq']??0)?:1;
-    $items=(array)($r['items']??array()); $mat=0; $miss=0; $used=0;
+    $items=(array)($r['items']??array()); $mat=0; $miss=0; $used=0; $materials=array();
     $personal=(array)($store['prices']??array()); $custom=(array)($store['ings']??array());
     foreach($items as $it){
         if(!is_array($it)){$miss++;continue;}
@@ -44,7 +44,9 @@ function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
         }
         $b=is_array($ing)?sp_v1_buy($ing,$q,(string)($it['u']??''),$units):null;
         if($b===null||$p<=0){$miss++;continue;}
-        $mat+=$b*$p;
+        $line=$b*$p; $mat+=$line;
+        if(!isset($materials[$k]))$materials[$k]=array('name'=>$ing['name']??($ing['n']??$k),'unit'=>$ing['unit']??'','price'=>$p,'cost'=>0.0);
+        $materials[$k]['cost']+=$line;
     }
     $wage=sp_v1_num($r['wage']??0)*sp_v1_num($r['hours']??0);
     $other=sp_v1_num($r['oven']??0)*sp_v1_num($r['ovenh']??0);
@@ -56,7 +58,7 @@ function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
     $recommended=round($raw/$step)*$step; // same rounding as the calculator
     $margin=sp_v1_margin($sale,$cost);
     $state=(!$used||$miss||$cost<=0)?'incomplete':($sale<=0?'unset':($sale<$cost?'loss':($margin<$target?'low':'good')));
-    return array('cost'=>$cost,'sale'=>$sale,'margin'=>$margin,'target'=>$target,'recommended'=>$recommended,'state'=>$state,'unit'=>$r['yu']??'عدد','missing'=>$miss,'n'=>$n,'mat'=>$mat,'wage'=>$wage,'other'=>$other);
+    return array('cost'=>$cost,'sale'=>$sale,'margin'=>$margin,'target'=>$target,'recommended'=>$recommended,'state'=>$state,'unit'=>$r['yu']??'عدد','missing'=>$miss,'n'=>$n,'mat'=>$mat,'materials'=>$materials,'wage'=>$wage,'other'=>$other);
 }
 function sp_v1_money($n){return sp_fa(number_format((float)$n,0,'.',','));}
 function sp_v1_segments(){return array('sweet'=>'قناد خانگی','food'=>'آشپز خانگی','both'=>'هر دو','other'=>'سایر / در حال بررسی');}
@@ -98,8 +100,8 @@ function sp_v1_onboarding($uid,$recipes){
     </section>
     <?php
 }
-function sp_v1_cost_context($uid){
-    $plan=sp_user_plan($uid);$store=sp_user_store($uid);
+function sp_v1_cost_context($uid,$store=null){
+    $plan=sp_user_plan($uid);$store=$store??sp_user_store($uid);
     $reference=sp_current_prices();$ingredients=sp_ingredients();$units=sp_units();
     if($plan==='free'){
         sp_free_setup($uid);$snap=get_user_meta($uid,'sp_price_snap',true);
