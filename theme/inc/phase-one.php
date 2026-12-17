@@ -79,17 +79,21 @@ function sp_v1_onboarding($uid,$recipes){
     $done=count(array_filter($steps,function($s){return $s[0];}));
     if($done===3 && $segment!=='unknown' && !$hidden)return;
     ?>
-    <section class="sp-dbox sp-v1-onboard" dir="rtl">
-      <div class="sp-v1-flex"><h2>از اینجا شروع کن</h2><span><?php echo esc_html(sp_fa($done).' از ۳'); ?></span></div>
-      <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="sp-v1-flex">
+    <section class="sp-dbox sp-v1-onboard" dir="rtl" aria-labelledby="sp-v1-onboard-title">
+      <div class="sp-v1-onboard__head">
+        <span class="sp-v1-onboard__icon" aria-hidden="true"><?php echo sp_icon( $done === 3 ? 'check' : 'list', 21 ); // phpcs:ignore ?></span>
+        <div class="sp-v1-onboard__title"><small>راهنمای میز کار</small><h2 id="sp-v1-onboard-title">از اینجا شروع کن</h2></div>
+        <span class="sp-v1-onboard__status<?php echo $done === 3 ? ' is-complete' : ''; ?>"><?php echo esc_html( sp_fa( $done ).' از ۳ مرحله' ); ?></span>
+      </div>
+      <progress value="<?php echo (int)$done; ?>" max="3" aria-label="پیشرفت شروع کار"></progress>
+      <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="sp-v1-onboard__form">
         <?php wp_nonce_field('sp_v1_onboard'); ?><input type="hidden" name="action" value="sp_v1_onboard">
-        <label>کسب‌وکار تو: <select name="segment"><option value="">انتخاب اختیاری</option><?php foreach(sp_v1_segments() as $key=>$label){echo '<option value="'.esc_attr($key).'" '.selected($segment,$key,false).'>'.esc_html($label).'</option>';} ?></select></label>
-        <button class="sp-btn sp-btn--paper sp-btn--sm" type="submit">ذخیره</button>
-        <button class="sp-btn sp-btn--paper sp-btn--sm" name="<?php echo $hidden?'show':'dismiss'; ?>" value="1" type="submit"><?php echo $hidden?'نمایش راهنما':'جمع کردن راهنما'; ?></button>
+        <label class="sp-v1-onboard__field"><span>نوع کسب‌وکار</span><select name="segment"><option value="">انتخاب اختیاری</option><?php foreach(sp_v1_segments() as $key=>$label){echo '<option value="'.esc_attr($key).'" '.selected($segment,$key,false).'>'.esc_html($label).'</option>';} ?></select></label>
+        <button class="sp-v1-onboard__save" type="submit">ذخیره</button>
+        <button class="sp-v1-onboard__help" name="<?php echo $hidden?'show':'dismiss'; ?>" value="1" type="submit"><?php echo $hidden?'نمایش راهنما':'جمع کردن راهنما'; ?></button>
       </form>
       <?php if(!$hidden): ?>
-      <progress value="<?php echo (int)$done; ?>" max="3" aria-label="پیشرفت شروع کار"></progress>
-      <div class="sp-v1-steps"><?php foreach($steps as $s): ?><a href="<?php echo esc_url(sp_url('calculator')); ?>" class="sp-v1-step"><span><?php echo $s[0]?'✓':'○'; ?></span><div><b><?php echo esc_html($s[1]); ?></b><small><?php echo esc_html($s[2]); ?></small></div></a><?php endforeach; ?></div>
+      <div class="sp-v1-steps"><?php foreach($steps as $index=>$s): ?><a href="<?php echo esc_url(sp_url('calculator')); ?>" class="sp-v1-step<?php echo $s[0] ? ' is-done' : ''; ?>"><span aria-label="<?php echo esc_attr( $s[0] ? 'انجام شده' : 'مرحله '.sp_fa($index+1) ); ?>"><?php echo $s[0]?'✓':esc_html(sp_fa($index+1)); ?></span><div><b><?php echo esc_html($s[1]); ?></b><small><?php echo esc_html($s[2]); ?></small></div></a><?php endforeach; ?></div>
       <?php endif; ?>
     </section>
     <?php
@@ -119,7 +123,7 @@ function sp_v1_radar($uid,$recipes){
       <article class="sp-v1-tile sp-v1-<?php echo esc_attr($s['state']); ?>">
        <div class="sp-v1-flex"><b><?php echo esc_html($row['name']); ?></b><span class="sp-v1-state"><?php echo esc_html($labels[$s['state']]); ?></span></div>
        <?php if($s['state']==='incomplete'): ?><p>مواد، مقدار یا قیمت‌ها رو کامل کن. <?php if($s['missing'])echo esc_html(sp_fa($s['missing']).' ماده نیازمند بررسی'); ?></p>
-       <?php else: ?><dl><dt>هزینه هر <?php echo esc_html($s['unit']); ?></dt><dd><?php echo esc_html(sp_v1_money($s['cost']).' تومان'); ?></dd><dt>قیمت فروش فعلی</dt><dd><?php echo $s['sale']?esc_html(sp_v1_money($s['sale']).' تومان'):'—'; ?></dd><dt>سود / زیان هر واحد</dt><dd><?php echo $s['sale']?esc_html(($s['sale']<$s['cost']?'−':'').sp_v1_money(abs($s['sale']-$s['cost'])).' تومان'):'—'; ?></dd><dt>حاشیه سود فعلی / هدف</dt><dd><?php echo $s['margin']!==null?esc_html(sp_fa(round($s['margin'],1),false).'٪ / '.sp_fa($s['target']).'٪'):'—'; ?></dd><dt>قیمت پیشنهادی برای حفظ سود هدف</dt><dd><?php echo esc_html(sp_v1_money($s['recommended']).' تومان'); ?></dd></dl><?php endif; ?>
+       <?php else: ?><dl><dt>هزینه هر <?php echo esc_html($s['unit']); ?></dt><dd><?php echo esc_html(sp_v1_money($s['cost']).' تومان'); ?></dd><dt>قیمت فروش فعلی</dt><dd><?php echo $s['sale']?esc_html(sp_v1_money($s['sale']).' تومان'):'—'; ?></dd><dt>سود / زیان هر واحد</dt><dd><?php echo $s['sale']?'<bdi dir="ltr">'.esc_html(($s['sale']<$s['cost']?'−':'').sp_v1_money(abs($s['sale']-$s['cost']))).'</bdi> تومان':'—'; ?></dd><dt>حاشیه سود فعلی / هدف</dt><dd><?php echo $s['margin']!==null?esc_html(sp_fa(round($s['margin'],1),false).'٪ / '.sp_fa($s['target']).'٪'):'—'; ?></dd><dt>قیمت پیشنهادی برای حفظ سود هدف</dt><dd><?php echo esc_html(sp_v1_money($s['recommended']).' تومان'); ?></dd></dl><?php endif; ?>
        <a class="sp-btn sp-btn--paper sp-btn--sm" href="<?php echo esc_url(add_query_arg('r',$row['id'],sp_url('calculator'))); ?>">بررسی دستور</a>
       </article><?php endforeach; ?></div>
     </section>

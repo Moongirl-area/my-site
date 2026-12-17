@@ -29,11 +29,11 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_mon
 		<p class="sp-dcard__y"><?php echo esc_html( sp_fa( $r['yq'] ?? 1 ) . ' ' . ( $r['yu'] ?? '' ) ); ?></p>
 		<?php if ( $ok ) : ?>
 			<div class="sp-dcard__nums">
-				<span><small>قیمت پیشنهادی هر <?php echo esc_html( $s['unit'] ?? '' ); ?></small><b><?php echo esc_html( $sp_money( $s['recommended'] ) ); ?></b></span>
-				<span class="is-profit"><small>سود پیشنهادی هر <?php echo esc_html( $s['unit'] ?? '' ); ?></small><b><?php echo esc_html( $sp_money( $s['recommended'] - $s['cost'] ) ); ?></b></span>
+				<span><small>قیمت پیشنهادی هر <?php echo esc_html( $s['unit'] ?? '' ); ?></small><b><bdi dir="ltr"><?php echo esc_html( $sp_money( $s['recommended'] ) ); ?></bdi></b></span>
+				<span class="is-profit"><small>سود پیشنهادی هر <?php echo esc_html( $s['unit'] ?? '' ); ?></small><b><bdi dir="ltr"><?php echo esc_html( $sp_money( $s['recommended'] - $s['cost'] ) ); ?></bdi></b></span>
 			</div>
 			<?php if ( $s['sale'] > 0 ) : ?>
-				<div class="sp-dcard__nums"><span><small>قیمت فروش ثبت‌شده</small><b><?php echo esc_html( $sp_money( $s['sale'] ) ); ?></b></span><span class="<?php echo $s['sale'] < $s['cost'] ? 'is-loss' : 'is-profit'; ?>"><small>سود / زیان هر واحد</small><b><?php echo esc_html( $sp_money( $s['sale'] - $s['cost'] ) ); ?></b></span></div>
+				<div class="sp-dcard__nums"><span><small>قیمت فروش ثبت‌شده</small><b><bdi dir="ltr"><?php echo esc_html( $sp_money( $s['sale'] ) ); ?></bdi></b></span><span class="<?php echo $s['sale'] < $s['cost'] ? 'is-loss' : 'is-profit'; ?>"><small>سود / زیان هر واحد</small><b><bdi dir="ltr"><?php echo esc_html( $sp_money( $s['sale'] - $s['cost'] ) ); ?></bdi></b></span></div>
 			<?php else : ?><p class="sp-dcard__inc">قیمت فروش هنوز ثبت نشده.</p><?php endif; ?>
 		<?php else : ?>
 			<p class="sp-dcard__inc"><?php echo sp_icon( 'info', 15 ); // phpcs:ignore ?>هنوز کامل نیست</p>
@@ -108,7 +108,7 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 						<p class="sp-d3d__hi">سلام <?php echo esc_html( $sp_u->display_name ); ?> 👋</p>
 						<?php if ( $sp_st['ready'] ) : ?>
 							<p class="sp-d3d__k">سود برآوردی با قیمت‌های فروش ثبت‌شده</p>
-							<p class="sp-d3d__big"><b><?php echo esc_html( $sp_money( abs( $sp_st['profit_batch'] ) ) ); ?></b><span>تومان <?php echo $sp_st['profit_batch'] < 0 ? 'زیان' : 'سود'; ?></span></p>
+							<p class="sp-d3d__big"><b><bdi dir="ltr"><?php echo esc_html( $sp_money( abs( $sp_st['profit_batch'] ) ) ); ?></bdi></b><span>تومان <?php echo $sp_st['profit_batch'] < 0 ? 'زیان' : 'سود'; ?></span></p>
 						<?php else : ?>
 							<p class="sp-d3d__k"><?php echo $sp_st['count'] ? 'قیمت فروش دستورات رو ثبت کن' : 'میز کارت آماده‌ست'; ?></p>
 							<p class="sp-d3d__big sp-d3d__big--sm"><b>بزن بریم!</b></p>
@@ -133,7 +133,7 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 						?>
 						<div class="sp-dstat sp-dstat--<?php echo esc_attr( $t[0] ); ?>">
 							<span class="sp-dstat__i"><?php echo sp_icon( $t[1], 20 ); // phpcs:ignore ?></span>
-							<b><?php echo esc_html( $t[2] ); ?></b>
+							<b><bdi dir="ltr"><?php echo esc_html( $t[2] ); ?></bdi></b>
 							<small><?php echo esc_html( $t[3] ); ?></small>
 						</div>
 					<?php endforeach; ?>
@@ -150,7 +150,7 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 							<div class="sp-cols">
 								<?php foreach ( array_values( $sp_st['bars'] ) as $sp_i => $b ) : ?>
 									<div class="sp-col<?php echo $b['food'] ? ' is-food' : ''; ?><?php echo $b['profit'] < 0 ? ' is-loss' : ''; ?>" style="--i:<?php echo (int) $sp_i; ?>;--h:<?php echo esc_attr( max( 8, round( abs( $b['profit'] ) / $sp_max * 100 ) ) ); ?>%">
-										<span class="sp-col__v"><?php echo esc_html( $sp_money( $b['profit'] ) ); ?></span>
+										<span class="sp-col__v"><bdi dir="ltr"><?php echo esc_html( $sp_money( $b['profit'] ) ); ?></bdi></span>
 										<span class="sp-col__t"><i></i></span>
 										<span class="sp-col__n" title="<?php echo esc_attr( $b['name'] ); ?>"><?php echo esc_html( $b['name'] ); ?></span>
 									</div>
