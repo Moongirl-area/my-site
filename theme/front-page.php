@@ -291,13 +291,26 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 <!-- ۵. کتابخونه روی میز چوبی -->
 <section class="sp-table-scene"<?php echo $sp_wood ? ' style="--wood:url(' . esc_url( $sp_wood ) . ')"' : ''; ?> id="recipes">
 	<div class="sp-wrap">
+		<header class="sp-scene__mobile-head">
+			<p class="sp-script sp-script--light">کتابخونه‌ی دستورها</p>
+			<h2 class="sp-display sp-display--md">امروز چی می‌پزی؟</h2>
+		</header>
 		<?php sp_kitchen_switch( 'کدوم آشپزخونه؟', true ); ?>
 		<div class="sp-scene">
+			<div class="sp-flags" role="tablist" aria-label="انتخاب دستور">
+				<?php foreach ( $sp_recipes as $key => $r ) : ?>
+					<button class="sp-flag" type="button" role="tab" id="sp-recipe-choice-<?php echo esc_attr( $key ); ?>" aria-controls="sp-recipe-preview-<?php echo esc_attr( $key ); ?>" data-only="<?php echo esc_attr( $r['kitchen'] ); ?>" style="--c:<?php echo esc_attr( $r['color'] ); ?>" data-cake="<?php echo esc_attr( $key ); ?>" aria-selected="<?php echo $key === $sp_firsts[ $r['kitchen'] ] ? 'true' : 'false'; ?>" tabindex="<?php echo $key === $sp_firsts[ $r['kitchen'] ] ? '0' : '-1'; ?>">
+						<?php echo sp_icon( $r['icon'], 26 ); ?><span><?php echo esc_html( $r['name'] ); ?></span>
+					</button>
+				<?php endforeach; ?>
+			</div>
 			<div class="sp-scene__info">
-				<p class="sp-script sp-script--light">کتابخونه‌ی دستورها</p>
-				<h2 class="sp-display sp-display--md">امروز چی می‌پزی؟</h2>
+				<div class="sp-scene__desktop-head">
+					<p class="sp-script sp-script--light">کتابخونه‌ی دستورها</p>
+					<h2 class="sp-display sp-display--md">امروز چی می‌پزی؟</h2>
+				</div>
 				<?php foreach ( $sp_recipes as $key => $r ) : $sp_food = 'food' === $r['kitchen']; ?>
-					<div class="sp-scene__card" data-only="<?php echo esc_attr( $r['kitchen'] ); ?>" data-cake="<?php echo esc_attr( $key ); ?>"<?php echo $key === $sp_firsts[ $r['kitchen'] ] ? '' : ' hidden'; ?>>
+					<div class="sp-scene__card" role="tabpanel" id="sp-recipe-preview-<?php echo esc_attr( $key ); ?>" aria-labelledby="sp-recipe-choice-<?php echo esc_attr( $key ); ?>" data-only="<?php echo esc_attr( $r['kitchen'] ); ?>" data-cake="<?php echo esc_attr( $key ); ?>"<?php echo $key === $sp_firsts[ $r['kitchen'] ] ? '' : ' hidden'; ?>>
 						<h3><?php echo esc_html( $r['name'] ); ?></h3>
 						<ul class="sp-tags">
 							<?php foreach ( array_keys( $r['items'] ) as $ik ) : ?>
@@ -318,13 +331,7 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 				<?php endforeach; ?>
 			</div>
 
-			<div class="sp-flags" role="tablist" aria-label="انتخاب دستور">
-				<?php foreach ( $sp_recipes as $key => $r ) : ?>
-					<button class="sp-flag" type="button" role="tab" data-only="<?php echo esc_attr( $r['kitchen'] ); ?>" style="--c:<?php echo esc_attr( $r['color'] ); ?>" data-cake="<?php echo esc_attr( $key ); ?>" aria-selected="<?php echo $key === $sp_firsts[ $r['kitchen'] ] ? 'true' : 'false'; ?>">
-						<?php echo sp_icon( $r['icon'], 26 ); ?><span><?php echo esc_html( $r['name'] ); ?></span>
-					</button>
-				<?php endforeach; ?>
-			</div>
+
 		</div>
 	</div>
 </section>
@@ -469,10 +476,26 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 		Array.prototype.forEach.call(scene.querySelectorAll('[data-only="' + k + '"][data-cake]'), function (el) {
 			if (el.classList.contains('sp-flag')) {
 				el.setAttribute('aria-selected', el === f ? 'true' : 'false');
+				el.tabIndex = el === f ? 0 : -1;
 			} else {
 				el.hidden = el.getAttribute('data-cake') !== key;
 			}
 		});
+	});
+	scene.addEventListener('keydown', function (e) {
+		var flag = e.target.closest('.sp-flag');
+		if (!flag) return;
+		var k = flag.getAttribute('data-only');
+		var flags = Array.prototype.slice.call(scene.querySelectorAll('.sp-flag[data-only="' + k + '"]'));
+		var at = flags.indexOf(flag), next;
+		if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = flags.length - 1;
+		else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = (at + 1) % flags.length;
+		else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = (at + flags.length - 1) % flags.length;
+		else return;
+		e.preventDefault();
+		flags[next].click();
+		flags[next].focus();
 	});
 })();
 </script>
