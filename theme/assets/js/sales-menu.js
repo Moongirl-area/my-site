@@ -247,17 +247,7 @@
 			if (saved) say(saved === 'publish' ? 'منوت منتشر شد.' : 'لینک غیرفعال شد.');
 		} catch { /* The editor also works when browser storage is disabled. */ }
 	}
-	// Keep the floating bell clear of the editor on narrow screens.
-	function placeBell() {
-		const bell = document.getElementById('sp-notify');
-		const rail = document.querySelector('.sp-rail__foot');
-		if (!bell || !rail) return;
-		if (!panel.hidden && matchMedia('(max-width:720px)').matches) rail.append(bell);
-		else if (rail.contains(bell)) document.body.append(bell);
-	}
-	document.addEventListener('DOMContentLoaded', placeBell);
-	matchMedia('(max-width:720px)').addEventListener?.('change', placeBell);
 	render();
-	new MutationObserver(() => { placeBell(); view(); }).observe(panel, { attributes:true, attributeFilter:['hidden'] });
+	new MutationObserver(view).observe(panel, { attributes:true, attributeFilter:['hidden'] });
 	view();
 })();
