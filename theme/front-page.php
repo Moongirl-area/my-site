@@ -340,21 +340,39 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 <section class="sp-section" id="features">
 	<div class="sp-wrap sp-features">
 		<div>
-			<p class="sp-script">سودپز پرو</p>
-			<h2 class="sp-display sp-display--md">دیگه هر هفته از اول حساب نکن</h2>
-			<p class="sp-sub">یه بار دستورهات رو وارد کن، بقیه‌ش با سودپز. برای کیک و شیرینی و برای غذای خانگی. نسخه‌ی کامل اول برای عضوهای بنیان‌گذار باز می‌شه.</p>
-			<div class="sp-feature-grid">
-				<div class="sp-feature"><span class="sp-feature__ico" style="--c:#E8673C"><?php echo sp_icon( 'refresh', 24 ); ?></span><h3>یه بار عوض کن، همه‌جا درست میشه</h3><p>قیمت یه ماده رو که عوض کنی، قیمت هر کیک و غذایی که اون ماده رو داره هم خودش عوض می‌شه.</p></div>
-				<div class="sp-feature"><span class="sp-feature__ico" style="--c:#149C98"><?php echo sp_icon( 'tag', 24 ); ?></span><h3>قیمت مرجع هفتگی</h3><p>قیمت بسته‌های فروشگاهی رو برای هر عدد، کیلو یا لیتر حساب می‌کنیم. قیمت خرید خودت رو هم می‌تونی وارد کنی.</p></div>
-				<div class="sp-feature"><span class="sp-feature__ico" style="--c:#E9A23B"><?php echo sp_icon( 'book', 24 ); ?></span><h3>دستورهای آماده</h3><p>کیک‌های پرفروش و غذاهای خونگی، با مقدار مواد. فقط وزن یا تعداد پرس رو عوض کن.</p></div>
-				<div class="sp-feature"><span class="sp-feature__ico" style="--c:#E03A3E"><?php echo sp_icon( 'bell', 24 ); ?></span><h3>هشدار ضرر</h3><p>اگه چیزی رو زیر قیمت تمام‌شده بفروشی، قرمز می‌شه و دقیق می‌گه سر هر سفارش چقدر ضرر می‌کنی.</p></div>
+			<p class="sp-script">امکانات سودپز</p>
+			<h2 class="sp-display sp-display--md">قیمت‌هات رو با خیال راحت به‌روز کن</h2>
+			<p class="sp-sub">از اولین محاسبه تا بررسی سود و زیان دستورهای ذخیره‌شده، هر عدد رو از جای خودش ببین.</p>
+			<?php
+			$sp_feature_calc = sp_url( 'calculator' );
+			$sp_feature_in = is_user_logged_in();
+			$sp_feature_cards = array(
+				array( 'sync', 'refresh', 'دستورهای ذخیره‌شده', 'یه قیمت عوض می‌شه، چند هزینه به‌روز می‌شن', 'توی پرو، با تغییر قیمت یه ماده، هزینه و قیمت پیشنهادی دستورهای مرتبط دوباره حساب می‌شه. قیمت فروشی که ثبت کردی عوض نمی‌شه.', $sp_feature_in ? sp_dash_url() . '#recs' : $sp_feature_calc . '#sp-ilist', $sp_feature_in ? 'دستورهای من' : 'رفتن به ماشین‌حساب' ),
+				array( 'price', 'tag', 'مواد اولیه', 'قیمت مرجع یا قیمت خرید خودت', 'قیمت مرجع هر ماده به واحد خریده؛ مثلاً هر کیلو یا هر عدد. اگه متفاوت خریدی، قیمت خودت رو توی ماشین‌حساب وارد کن.', $sp_feature_calc . '#sp-ilist', 'دیدن قیمت مواد' ),
+				array( 'recipe', 'book', 'ماشین‌حساب رایگان', 'از یه دستور آماده شروع کن', 'کیک یا غذای خونگی انتخاب کن و وزن یا تعداد پرس رو تغییر بده تا مقدار مواد متناسب باهاش حساب بشه.', '#recipes', 'دیدن دستورهای آماده' ),
+				array( 'loss', 'down', 'رادار سود و ضرر', 'ببین کدوم دستور زیان‌دهه', 'بعد از ثبت هزینه‌ها و قیمت فروش، میز کار نشون می‌ده با اون قیمت، برای هر عدد، کیلو یا پرس چقدر سود یا زیان داری.', $sp_feature_in ? sp_dash_url() . '#radar' : $sp_feature_calc . '#r-current-label', $sp_feature_in ? 'دیدن رادار' : 'امتحان با قیمت فروش خودت' ),
+			);
+			?>
+			<div class="sp-feature-grid sp-feature-grid--editorial">
+				<?php foreach ( $sp_feature_cards as $sp_index => list( $sp_tone, $sp_icon, $sp_label, $sp_title, $sp_description, $sp_href, $sp_action ) ) : ?>
+					<article class="sp-feature sp-benefit sp-benefit--<?php echo esc_attr( $sp_tone ); ?>">
+						<div class="sp-benefit__top">
+							<span class="sp-feature__ico" aria-hidden="true"><?php echo sp_icon( $sp_icon, 22 ); ?></span>
+							<span class="sp-benefit__label"><?php echo esc_html( $sp_label ); ?></span>
+							<span class="sp-benefit__index" aria-hidden="true"><?php echo esc_html( sp_fa( '0' . ( $sp_index + 1 ) ) ); ?></span>
+						</div>
+						<h3><?php echo esc_html( $sp_title ); ?></h3>
+						<p><?php echo esc_html( $sp_description ); ?></p>
+						<a class="sp-benefit__link" href="<?php echo esc_url( $sp_href ); ?>"><?php echo esc_html( $sp_action ); ?><?php echo sp_icon( 'arrow', 15 ); ?></a>
+					</article>
+				<?php endforeach; ?>
 			</div>
 		</div>
 
 		<div class="sp-phone" aria-label="نمونه‌ی صفحه‌ی اپ سودپز">
 			<div class="sp-phone__screen">
 				<div class="sp-phone__bar"><b>محصولات من</b><span class="sp-chip">نمونه</span></div>
-				<div class="sp-app-alert"><?php echo sp_icon( 'bell', 18 ); ?><span>گوشت ۸٪ گرون شد. قیمت ۳ غذات عوض شد.</span></div>
+				<div class="sp-app-alert"><?php echo sp_icon( 'bell', 18 ); ?><span>نمونهٔ تغییر هزینهٔ مواد در دستورهای ذخیره‌شده</span></div>
 				<div class="sp-app-row"><span class="sp-app-row__dot" style="--c:#3F8A4E"><?php echo sp_icon( 'pot', 18 ); ?></span><div><b>قورمه‌سبزی</b><small>هر پرس، تمام‌شده ۲۷۰ هزار</small></div><em class="is-good">۳۸۶ هزار</em></div>
 				<div class="sp-app-row"><span class="sp-app-row__dot" style="--c:#D9822B"><?php echo sp_icon( 'bowl', 18 ); ?></span><div><b>قیمه</b><small>هر پرس، تمام‌شده ۲۴۵ هزار</small></div><em class="is-bad">۲۳۰ هزار</em></div>
 				<p class="sp-app-loss"><?php echo sp_icon( 'down', 16 ); ?> سر هر پرس قیمه ۱۵ هزار تومان ضرر می‌کنی.</p>
