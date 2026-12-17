@@ -32,25 +32,6 @@
 	if (!rail) return;
 	var btns = rail.querySelectorAll('[data-tab]');
 	var panels = document.querySelectorAll('[data-panel]');
-	var menuToggle = rail.querySelector('.sp-rail__toggle');
-	var currentLabel = rail.querySelector('.sp-rail__current');
-	var menuLinks = rail.querySelector('.sp-rail__links');
-	function setMenu(open) {
-		if (!menuToggle) return;
-		rail.classList.toggle('is-open', open);
-		menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-	}
-	if (menuToggle && menuLinks) {
-		rail.classList.add('has-disclosure');
-		menuToggle.hidden = false;
-		menuToggle.addEventListener('click', function () { setMenu(!rail.classList.contains('is-open')); });
-		rail.addEventListener('keydown', function (e) {
-			if (e.key !== 'Escape' || !rail.classList.contains('is-open') || !menuToggle.getClientRects().length) return;
-			e.preventDefault();
-			setMenu(false);
-			menuToggle.focus();
-		});
-	}
 	function show(name, push) {
 		if (!Array.prototype.some.call(panels, function (panel) { return panel.dataset.panel === name; })) name = 'home';
 		var found = false;
@@ -65,15 +46,8 @@
 			var on = b.dataset.tab === name;
 			b.classList.toggle('is-on', on);
 			b.setAttribute('aria-selected', on ? 'true' : 'false');
-			if (on && currentLabel) {
-				var label = b.querySelector('span');
-				if (label) currentLabel.textContent = label.textContent;
-			}
 		});
 		rail.dataset.currentTab = name;
-		var focusInMenu = menuLinks && menuLinks.contains(document.activeElement);
-		setMenu(false);
-		if (focusInMenu && menuToggle && menuToggle.getClientRects().length) menuToggle.focus({ preventScroll: true });
 		try { localStorage.setItem('sp_dash_tab', name); } catch (e) {}
 		replay(document.querySelector('[data-panel="' + name + '"]'));
 		if (push && history.replaceState) history.replaceState(null, '', '#' + name);
