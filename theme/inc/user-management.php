@@ -140,21 +140,51 @@ function sp_um_send_notification( $title, $body, $url, $segment, $ids = array() 
 	return array( 'sent' => $inserted, 'recipients' => count( $recipients ) );
 }
 
-/** فقط اولین بازدیدِ پس از ایجاد نشست ورود، پیش‌نمایش اعلان دارد. */
-function sp_um_login_notice_key( $token ) {
-	return 'sp_notice_login_' . hash( 'sha256', $token );
-}
-
-function sp_um_login_notice_pending() {
+/** وضعیت پیش‌نمایش جدا از وضعیت خوانده‌شدن اعلان و جدا از نشست احراز هویت است. */
+function sp_um_notice_session_key() {
 	$token = wp_get_session_token();
-	return $token && get_transient( sp_um_login_notice_key( $token ) );
+	return $token ? wp_hash( 'sp_notice_preview_v2|' . $token ) : '';
 }
 
-add_action( 'set_logged_in_cookie', function ( $cookie, $expire, $expiration, $uid, $scheme, $token ) {
-	if ( $uid && $token ) {
-		set_transient( sp_um_login_notice_key( $token ), 1, 15 * MINUTE_IN_SECONDS );
+function sp_um_notice_seen_sessions( $uid ) {
+	$seen = get_user_meta( $uid, 'sp_notice_preview_sessions', true );
+	return is_array( $seen ) ? $seen : array();
+}
+
+function sp_um_notice_remember_preview( $uid, $key ) {
+	$seen = sp_um_notice_seen_sessions( $uid );
+	if ( ! $key || isset( $seen[ $key ] ) ) {
+		return;
 	}
-}, 10, 6 );
+	$seen[ $key ] = time();
+	update_user_meta( $uid, 'sp_notice_preview_sessions', array_slice( $seen, -32, null, true ) );
+}
+
+/** اعلان همین کاربر در پاسخِ اولین صفحهٔ نشست آماده است؛ نیازی به درخواست دوم برای نمایش نیست. */
+function sp_um_login_notice_data() {
+	static $preview = null;
+	if ( null !== $preview ) {
+		return $preview;
+	}
+	$preview = array();
+	$uid = get_current_user_id();
+	$key = $uid ? sp_um_notice_session_key() : '';
+	if ( ! $key || isset( sp_um_notice_seen_sessions( $uid )[ $key ] ) ) {
+		return $preview;
+	}
+	global $wpdb;
+	$table = sp_um_notifications_table();
+	$unread = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE recipient_id = %d AND read_at IS NULL", $uid ) );
+	if ( ! $unread ) {
+		sp_um_notice_remember_preview( $uid, $key );
+		return $preview;
+	}
+	$item = $wpdb->get_row( $wpdb->prepare( "SELECT title,body FROM {$table} WHERE recipient_id = %d AND read_at IS NULL ORDER BY id DESC LIMIT 1", $uid ), ARRAY_A );
+	if ( $item ) {
+		$preview = array( 'item' => $item, 'unread' => $unread, 'key' => $key );
+	}
+	return $preview;
+}
 
 /** API صندوق اعلان کاربر. */
 add_action( 'rest_api_init', function () {
@@ -174,16 +204,8 @@ add_action( 'rest_api_init', function () {
 		'methods' => 'POST',
 		'permission_callback' => function () { return is_user_logged_in(); },
 		'callback' => function () {
-			$token = wp_get_session_token();
-			if ( ! $token || ! delete_transient( sp_um_login_notice_key( $token ) ) ) {
-				return rest_ensure_response( array( 'unread' => 0 ) );
-			}
-			global $wpdb;
-			$uid = get_current_user_id();
-			$table = sp_um_notifications_table();
-			$item = $wpdb->get_row( $wpdb->prepare( "SELECT title,body FROM {$table} WHERE recipient_id = %d AND read_at IS NULL ORDER BY id DESC LIMIT 1", $uid ), ARRAY_A );
-			$unread = $item ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE recipient_id = %d AND read_at IS NULL", $uid ) ) : 0;
-			return rest_ensure_response( array( 'item' => $item, 'unread' => $unread ) );
+			sp_um_notice_remember_preview( get_current_user_id(), sp_um_notice_session_key() );
+			return rest_ensure_response( array( 'ok' => true ) );
 		},
 	) );
 	register_rest_route( 'soodpaz/v1', '/notifications/read', array(
@@ -226,14 +248,19 @@ function sp_um_render_inbox() {
 
 /** پاپ‌آپ روی اولین صفحهٔ فرانت‌اند پس از ورود، بدون دکمهٔ شناور. */
 add_action( 'wp_footer', function () {
-	if ( ! is_user_logged_in() || ! sp_um_login_notice_pending() ) { return; }
+	$preview = sp_um_login_notice_data();
+	if ( ! $preview ) { return; }
 	?>
 	<dialog class="sp-inbox-dialog" id="sp-inbox-login" aria-labelledby="sp-inbox-login-title"
+		data-preview-key="<?php echo esc_attr( $preview['key'] ); ?>"
 		data-endpoint="<?php echo esc_url( rest_url( 'soodpaz/v1/notifications/login-preview' ) ); ?>"
 		data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
 		<div class="sp-inbox-dialog__icon" aria-hidden="true"><?php echo sp_icon( 'bell', 23 ); ?></div>
-		<h2 id="sp-inbox-login-title">اعلان‌های نخونده</h2>
-		<div class="sp-inbox-dialog__preview"><strong></strong><p></p></div>
+		<h2 id="sp-inbox-login-title"><?php echo esc_html( sp_fa( $preview['unread'] ) ); ?> اعلان نخونده داری</h2>
+		<div class="sp-inbox-dialog__preview">
+			<strong><?php echo esc_html( $preview['item']['title'] ); ?></strong>
+			<p><?php echo esc_html( $preview['item']['body'] ); ?></p>
+		</div>
 		<div class="sp-inbox-dialog__actions">
 			<a class="sp-inbox__action sp-inbox__action--primary" href="<?php echo esc_url( sp_dash_url() . '#notifications' ); ?>">دیدن همهٔ اعلان‌ها</a>
 			<form method="dialog"><button type="submit" class="sp-inbox__action" autofocus>بعداً</button></form>
@@ -813,7 +840,7 @@ add_action( 'admin_head', function () {
 
 /** استایل و اسکریپت فرانت‌اند صندوق اعلان. */
 add_action( 'wp_enqueue_scripts', function () {
-	if ( ! is_user_logged_in() || ( ! is_page( 'dashboard' ) && ! sp_um_login_notice_pending() ) ) { return; }
+	if ( ! is_user_logged_in() || ( ! is_page( 'dashboard' ) && ! sp_um_login_notice_data() ) ) { return; }
 	$js  = '/assets/js/notifications.js';
 	wp_add_inline_style( 'sp-main', <<<'SP_INBOX_CSS'
 .sp-inbox,.sp-inbox-dialog{--inbox-ink:#3b2418;--inbox-muted:#6b5445;--inbox-accent:#913a22;--inbox-line:#e9dfd4;color:var(--inbox-ink)}
