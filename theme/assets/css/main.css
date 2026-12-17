@@ -1402,6 +1402,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-cardbox__num { margin: 14px 0; font-family: var(--display); font-weight: 900; font-size: clamp(20px, 5vw, 29px); letter-spacing: 2px; direction: ltr; text-align: center; }
 .sp-cardbox__bot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13.5px; color: #E3D2C8; }
 .sp-payf { display: grid; gap: 12px; margin-top: 14px; }
+.sp-pay .sp-payf + .sp-btn[type=submit] { margin-block-start: 14px; }
 .sp-payf label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
 .sp-payf input[type=text] { padding: 12px 14px; border: 1px solid #E4DDD2; border-radius: 12px; background: #FCFAF7; font-family: inherit; font-size: 15px; }
 .sp-payf input[type=text]:focus { border-color: var(--coral); outline: 3px solid rgba(232, 103, 60, .15); }
