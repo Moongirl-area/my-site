@@ -150,7 +150,4 @@
 .sm-pick:focus-within{outline:3px solid #23704a}
 .sm-editor .sm-pick input[type=file]{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 @media(max-width:720px){
- .sp-rail__foot #sp-notify{position:static}
- .sp-rail__foot #sp-notify .sp-notify__bell{width:44px;height:44px}
- .sp-rail__foot #sp-notify .sp-notify__panel{position:fixed;left:14px;top:20vh;max-height:60vh}
 }
