@@ -11,8 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** منبع‌های قیمت مرجع. */
 function sp_price_sources() {
 	return array(
+		'digikala_fresh' => 'سوپرمارکت دیجی‌کالا (بدون تخفیف)',
 		'mayadin' => 'میادین میوه و تره‌بار تهران',
-		'emalls'  => 'میانگین فروشگاه‌های آنلاین',
+		'emalls'  => 'ایمالز (منبع قبلی)',
 		'sci'     => 'مرکز آمار ایران',
 		'manual'  => 'بررسی سودپز',
 	);
@@ -149,7 +150,34 @@ add_action( 'admin_menu', function () {
 /** پیشنهادهای قیمت این هفته (از منبع‌ها) که هنوز تأیید نشده‌اند. */
 function sp_price_proposals() {
 	$p = get_option( 'sp_price_proposals', array() );
-	return is_array( $p ) ? $p : array();
+	$cutoff = current_datetime()->modify( '-7 days' )->format( 'Y-m-d' );
+	return is_array( $p ) ? array_filter( $p, function ( $row ) use ( $cutoff ) {
+		return 'digikala_fresh' === ( $row['src'] ?? '' ) && ! empty( $row['samples'] )
+			&& ( $row['date'] ?? '' ) >= $cutoff && ( $row['p'] ?? 0 ) > 0;
+	} ) : array();
+}
+
+/** تغییر بزرگ یا نمونه ضعیف فقط با تیک خود ردیف قابل تأیید است. */
+function sp_retail_review( $row, $current ) {
+	return ! empty( $row['review'] ) || count( $row['samples'] ) < 3
+		|| ( $current > 0 && abs( $row['p'] - $current ) / $current > 0.30 );
+}
+
+function sp_retail_evidence( $row, $unit ) {
+	?>
+	<details>
+		<summary style="cursor:pointer">بسته‌ها و محاسبهٔ هر <?php echo esc_html( $unit ); ?></summary>
+		<ol>
+			<?php foreach ( $row['samples'] as $sample ) :
+				$qty = rtrim( rtrim( number_format( $sample['qty'], 6, '.', '' ), '0' ), '.' );
+				?>
+				<li><a target="_blank" rel="noopener" href="<?php echo esc_url( 'https://www.digikala.com/product/dkp-' . (int) $sample['id'] . '/' ); ?>"><?php echo esc_html( $sample['title'] ); ?></a>
+					<br><?php echo esc_html( number_format( $sample['total'] ) . ' تومان تقسیم بر ' . $qty . ' ' . $unit . ' ≈ ' . number_format( $sample['unit_price'] ) . ' تومان برای هر ' . $unit ); ?>
+				</li>
+			<?php endforeach; ?>
+		</ol>
+	</details>
+	<?php
 }
 
 add_action( 'admin_post_sp_save_settings', function () {
@@ -165,33 +193,34 @@ add_action( 'admin_post_sp_save_settings', function () {
 	// قیمت‌ها: تأیید پیشنهاد، یا قیمت دستی تازه، یا همان قبلی.
 	$info    = sp_price_info();
 	$props   = sp_price_proposals();
-	$approve = isset( $_POST['approve'] ) ? array_map( 'sanitize_key', array_keys( (array) wp_unslash( $_POST['approve'] ) ) ) : array();
-	if ( ! empty( $_POST['approve_all'] ) ) {
-		$approve = array_keys( $props );
+	$approve = (array) ( $_POST['approve'] ?? array() );
+	$reject  = (array) ( $_POST['reject'] ?? array() );
+	if ( ( $approve || $reject || ! empty( $_POST['approve_all'] ) ) &&
+		( get_option( 'sp_retail_job' ) || ( $_POST['proposal_version'] ?? '' ) !== hash( 'sha256', serialize( $props ) ) ) ) {
+		wp_die( 'فهرست پیشنهادها در حال تغییر است یا تغییر کرده. صفحه را تازه کن و دوباره قیمت‌ها را ببین.' );
 	}
 	$today = current_time( 'Y-m-d' );
 	$out   = array();
 	foreach ( sp_ingredients() as $key => $ing ) {
 		$cur = $info[ $key ];
-		if ( in_array( $key, $approve, true ) && isset( $props[ $key ] ) ) {
-			$out[ $key ] = array( 'p' => (float) $props[ $key ]['p'], 'src' => $props[ $key ]['src'], 'date' => $props[ $key ]['date'] );
-			unset( $props[ $key ] );
-			continue;
-		}
 		$typed = isset( $_POST['price'][ $key ] ) ? $num( wp_unslash( $_POST['price'][ $key ] ) ) : $cur['p'];
+		$out[ $key ] = $cur;
 		if ( abs( $typed - $cur['p'] ) > 0.001 ) {
 			$out[ $key ] = array( 'p' => $typed, 'src' => 'manual', 'date' => $today );
-		} else {
-			$out[ $key ] = $cur;
+			unset( $props[ $key ] );
+		} elseif ( isset( $reject[ $key ] ) ) {
+			unset( $props[ $key ] );
+		} elseif ( isset( $props[ $key ] ) && ( isset( $approve[ $key ] ) ||
+			( ! empty( $_POST['approve_all'] ) && ! sp_retail_review( $props[ $key ], $cur['p'] ) ) ) ) {
+			$row = $props[ $key ];
+			$out[ $key ] = array( 'p' => (float) $row['p'], 'src' => $row['src'], 'date' => $row['date'] );
+			unset( $props[ $key ] );
 		}
 	}
 	update_option( 'sp_prices', $out );
-	if ( ! empty( $_POST['reject'] ) ) {
-		foreach ( array_map( 'sanitize_key', array_keys( (array) wp_unslash( $_POST['reject'] ) ) ) as $k ) {
-			unset( $props[ $k ] );
-		}
+	if ( ! get_option( 'sp_retail_job' ) && $props !== sp_price_proposals() ) {
+		update_option( 'sp_price_proposals', $props, false );
 	}
-	update_option( 'sp_price_proposals', $props, false );
 
 	$left_raw = isset( $_POST['founders_left'] ) ? trim( sp_en_digits( wp_unslash( $_POST['founders_left'] ) ) ) : '';
 	$old      = sp_settings();
@@ -227,14 +256,23 @@ function sp_admin_page() {
 	$fmt   = function ( $n ) { return $n ? number_format( $n ) : '—'; };
 	$jd    = function ( $d ) { return $d ? sp_jdate( strtotime( $d . ' 12:00:00' ) ) : ''; };
 	$last  = get_option( 'sp_price_fetch_log', array() );
+	$job   = get_option( 'sp_retail_job' );
+	if ( $job ) {
+		$props = array();
+	}
 	?>
 	<div class="wrap" dir="rtl">
 		<h1>سودپز: قیمت مواد و تنظیمات</h1>
 		<?php if ( isset( $_GET['saved'] ) ) : ?>
 			<div class="notice notice-success"><p>ذخیره شد.</p></div>
 		<?php endif; ?>
-		<?php if ( isset( $_GET['fetched'] ) ) : ?>
-			<div class="notice notice-info"><p>قیمت‌ها از منبع‌ها گرفته شد. پیشنهادها پایین همین صفحه است.</p></div>
+		<?php if ( $job ) : ?>
+			<div class="notice notice-info"><p>دریافت قیمت از سوپرمارکت دیجی‌کالا در حال انجام است. <?php echo (int) ( $job['total'] - count( $job['queue'] ) ); ?> از <?php echo (int) $job['total']; ?> جست‌وجو انجام شده. با بازدیدهای سایت ادامه پیدا می‌کند. <a href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz' ) ); ?>">بررسی پیشرفت</a></p></div>
+		<?php elseif ( isset( $_GET['fetched'] ) && empty( $last['errors'] ) ) : ?>
+			<div class="notice notice-info"><p>بررسی فروشگاه تمام شد.</p></div>
+		<?php endif; ?>
+		<?php if ( ! empty( $last['errors'] ) ) : ?>
+			<div class="notice notice-warning"><p>خطای آخرین بررسی فروشگاه · <?php echo esc_html( implode( '، ', $last['errors'] ) ); ?></p></div>
 		<?php endif; ?>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -243,39 +281,40 @@ function sp_admin_page() {
 
 			<h2>پیشنهادهای قیمت این هفته (<?php echo (int) count( $props ); ?>)</h2>
 			<p>
-				سایت هر هفته قیمت‌ها را از منبع‌ها می‌گیرد. هر کدام را که درست است تیک بزن و ذخیره کن؛ تا تأیید نکنی، روی سایت نمی‌رود.
-				<?php if ( ! empty( $last['time'] ) ) : ?>
+				هر هفته قیمت عادی بسته‌های موجود در سوپرمارکت دیجی‌کالا را به تومان برای هر واحد خرید تبدیل می‌کنیم. مبنا میانهٔ این قیمت‌هاست. تا تأیید نکنی، قیمت سایت عوض نمی‌شود.
+				<?php if ( ! empty( $last['time'] ) && 'digikala_fresh' === ( $last['source'] ?? '' ) ) : ?>
 					<br><small>آخرین گرفتن قیمت: <?php echo esc_html( $jd( substr( $last['time'], 0, 10 ) ) . ' ' . substr( $last['time'], 11, 5 ) ); ?> · <?php echo esc_html( $last['summary'] ?? '' ); ?></small>
 					<?php
 					if ( ! empty( $last['missing'] ) ) {
 						$ings = sp_ingredients();
 						$miss = array_map( function ( $k ) use ( $ings ) { return isset( $ings[ $k ] ) ? $ings[ $k ]['name'] : $k; }, $last['missing'] );
-						echo '<br><small style="color:#777">در منبع‌ها پیدا نشد (قیمتش را خودت در جدول پایین بنویس): ' . esc_html( implode( '، ', $miss ) ) . '</small>';
+						echo '<br><small style="color:#777">نمونهٔ قابل اتکا پیدا نشد. قیمت قبلی حفظ شده و می‌توانی دستی عوضش کنی.  ' . esc_html( implode( '، ', $miss ) ) . '</small>';
 					}
 					?>
 				<?php endif; ?>
 			</p>
-			<p><a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sp_fetch_prices' ), 'sp_fetch_prices' ) ); ?>">همین الان قیمت‌ها را از منبع‌ها بگیر</a></p>
+			<?php if ( ! $job ) : ?><p><a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sp_fetch_prices' ), 'sp_fetch_prices' ) ); ?>">دریافت قیمت عادی از دیجی‌کالا</a></p><?php endif; ?>
 			<?php if ( $props ) : ?>
+				<input type="hidden" name="proposal_version" value="<?php echo esc_attr( hash( 'sha256', serialize( $props ) ) ); ?>">
 				<table class="widefat striped" style="max-width:980px">
 					<thead><tr><th style="width:30px"><input type="checkbox" onclick="document.querySelectorAll('.sp-ap').forEach(function(c){c.checked=this.checked}.bind(this))"></th><th>ماده</th><th>قیمت فعلی</th><th>پیشنهاد</th><th>تغییر</th><th>منبع</th><th>رد کن</th></tr></thead>
 					<tbody>
-					<?php foreach ( $props as $key => $pr ) : if ( ! isset( $info[ $key ] ) ) { continue; } $ing = sp_ingredients()[ $key ]; $cur = $info[ $key ]['p']; $chg = $cur ? ( $pr['p'] - $cur ) / $cur * 100 : null; ?>
-						<tr<?php echo null !== $chg && abs( $chg ) > 30 ? ' style="background:#fff4e5"' : ''; ?>>
-							<td><input class="sp-ap" type="checkbox" name="approve[<?php echo esc_attr( $key ); ?>]" value="1"></td>
+					<?php foreach ( $props as $key => $pr ) : if ( ! isset( $info[ $key ] ) ) { continue; } $ing = sp_ingredients()[ $key ]; $cur = $info[ $key ]['p']; $review = sp_retail_review( $pr, $cur ); $chg = $cur ? ( $pr['p'] - $cur ) / $cur * 100 : null; ?>
+						<tr<?php echo $review ? ' style="background:#fff4e5"' : ''; ?>>
+							<td><input class="<?php echo $review ? 'sp-review' : 'sp-ap'; ?>" type="checkbox" name="approve[<?php echo esc_attr( $key ); ?>]" value="1"></td>
 							<td><b><?php echo esc_html( $ing['name'] ); ?></b> <small>(هر <?php echo esc_html( $ing['unit'] ); ?>)</small></td>
 							<td><?php echo esc_html( $fmt( $cur ) ); ?></td>
 							<td><b><?php echo esc_html( $fmt( $pr['p'] ) ); ?></b></td>
-							<td><?php echo null === $chg ? 'جدید' : esc_html( ( $chg > 0 ? '+' : '' ) . round( $chg ) . '٪' ); ?><?php echo null !== $chg && abs( $chg ) > 30 ? ' ⚠️' : ''; ?></td>
-							<td><?php echo esc_html( $srcs[ $pr['src'] ] ?? $pr['src'] ); ?> · <?php echo esc_html( $jd( $pr['date'] ) ); ?><?php if ( ! empty( $pr['note'] ) ) : ?><br><small><?php echo esc_html( $pr['note'] ); ?></small><?php endif; ?><?php if ( ! empty( $pr['url'] ) ) : ?> <a href="<?php echo esc_url( $pr['url'] ); ?>" target="_blank" rel="noopener">دیدن</a><?php endif; ?></td>
+							<td><?php echo null === $chg ? 'جدید' : esc_html( ( $chg > 0 ? '+' : '' ) . round( $chg ) . '٪' ); ?><?php echo $review ? ' ⚠️' : ''; ?></td>
+							<td><?php echo esc_html( $srcs[ $pr['src'] ] ?? $pr['src'] ); ?> · <?php echo esc_html( $jd( $pr['date'] ) ); ?><?php if ( ! empty( $pr['note'] ) ) : ?><br><small><?php echo esc_html( $pr['note'] ); ?></small><?php endif; ?><?php sp_retail_evidence( $pr, $ing['unit'] ); ?></td>
 							<td><input type="checkbox" name="reject[<?php echo esc_attr( $key ); ?>]" value="1"></td>
 						</tr>
 					<?php endforeach; ?>
 					</tbody>
 				</table>
-				<p><small>ردیف‌های نارنجی بیش از ۳۰٪ با قیمت فعلی فرق دارند؛ قبل از تأیید یک نگاه بینداز.</small></p>
-				<p><button class="button button-primary" name="approve_all" value="1">تأیید همه‌ی پیشنهادها</button> <button class="button">ذخیره‌ی تیک‌خورده‌ها</button></p>
-			<?php else : ?>
+				<p><small>ردیف‌های نارنجی نمونهٔ کم، پراکندگی زیاد یا تغییر بیش از ۳۰٪ دارند. برای تأیید هرکدام باید تیک همان ردیف را بزنی. رد کردن بر تأیید اولویت دارد.</small></p>
+				<p><button class="button button-primary" name="approve_all" value="1">تأیید ردیف‌های عادی و تیک‌خورده‌ها</button> <button class="button">ذخیره‌ی تیک‌خورده‌ها</button></p>
+			<?php elseif ( ! $job ) : ?>
 				<p><i>پیشنهاد تازه‌ای نیست.</i></p>
 			<?php endif; ?>
 

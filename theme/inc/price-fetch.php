@@ -1,416 +1,405 @@
 <?php
-/**
- * گرفتن هفتگی قیمت مرجع مواد از منبع‌ها (روی هاست ایرانی اجرا می‌شود).
- * نتیجه فقط «پیشنهاد» است: تا مدیر در پیشخوان ← سودپز تأیید نکند، روی سایت نمی‌رود.
- *
- * منبع ۱: نرخ‌نامه‌ی رسمی سازمان میادین میوه و تره‌بار شهرداری تهران (ریال).
- * منبع ۲: میانه‌ی قیمت فروشگاه‌های آنلاین در ایمالز (تومان)، با محاسبه‌ی قیمت هر کیلو/لیتر از وزن داخل اسم کالا.
- */
-
+/** قیمت خرده‌فروشی دیجی‌کالا. فقط پیشنهادهای پیشخوان را تغییر می‌دهد. */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** نگاشت مواد به نرخ‌نامه‌ی میادین: کلید => [شناسه‌ی دسته، بخشی از اسم کالا، تقسیم بر (مثلاً ۳۰ تخم‌مرغ در شانه)، کلمه‌های ممنوع]. */
-function sp_src_mayadin_map() {
+/**
+ * عبارت جست‌وجو یا @دسته، الگوی ابتدای نام، واژه‌های نامعتبر.
+ * نتایج جست‌وجو ممکن است فقط در یک واژه با ماده مشترک باشند.
+ */
+function sp_retail_map() {
+	$fresh = 'خشک|پودر|سرخ|شده|ترشی|کنسرو|شور|آماده|چیپس|منجمد|پوره|مربا|سس|کمپوت|کبابی|تفت|تنوری|حلقه|زیگزاگی|یخ زده';
+	$beans = 'پخته|کنسرو|آماده|مخلوط|جوانه|آرد|پودر|پلو|برشته|سبز';
+	$nuts  = 'شور|برشته|طعم|مخلوط|آرد|پودر|کره|روکش|شکلات';
 	return array(
-		'meat'        => array( 10085, 'گوساله - مخلوط بدون استخوان' ),
-		'mince'       => array( 10085, 'چرخکرده گوساله تازه' ),
-		'lambbone'    => array( 10085, 'گوسفندی - گردن' ),
-		'chicken'     => array( 13, 'مرغ کامل تازه' ),
-		'chickbreast' => array( 14, 'سینه بدون استخوان' ),
-		'fish'        => array( 31, 'قزل' ),
-		'egg'         => array( 10099, 'بسته بندی 30 عددی', 30 ),
-		'rice'        => array( 10087, 'طارم اصل' ),
-		'splitpea'    => array( 7, 'لپه ریز' ),
-		'lentil'      => array( 7, 'عدس درشت' ),
-		'kidneybean'  => array( 7, 'لوبیا قرمز' ),
-		'whitebean'   => array( 7, 'لوبیا سفید' ),
-		'pintobean'   => array( 7, 'لوبیا چیتی' ),
-		'chickpea'    => array( 7, 'نخود', 1, 'فرنگی|نخودچی' ),
-		'mungbean'    => array( 7, 'ماش' ),
-		'barberry'    => array( 7, 'زرشک پلویی' ),
-		'onion'       => array( 10079, 'پیاز' ),
-		'potato'      => array( 10079, 'سیب زمینی' ),
-		'tomato'      => array( 10079, 'گوجه فرنگی گلخانه' ),
-		'eggplant'    => array( 10079, 'بادمجان', 1, 'دلمه' ),
-		'carrot'      => array( 10079, 'هویج' ),
-		'garlic'      => array( 10079, 'سیر خشک' ),
-		'herbs'       => array( 10079, 'سبزی پاک کرده' ),
-		'herbskuku'   => array( 10079, 'سبزی پاک کرده' ),
-		'herbspolo'   => array( 10079, 'سبزی پاک کرده' ),
-		'greenbean'   => array( 10079, 'لوبیا سبز' ),
-		'broadbean'   => array( 10079, 'باقلا' ),
-		'peas'        => array( 10079, 'نخود فرنگی' ),
-		'bellpepper'  => array( 10079, 'فلفل دلمه سبز' ),
-		'lemon'       => array( 10078, 'لیموترش' ),
-		'banana'      => array( 10078, 'موز خوشه ای ایرانی' ),
-		'strawberry'  => array( 10078, 'توت فرنگی' ),
-		'mushroom'    => array( 8, 'قارچ دکمه ای پشت بسته فله' ),
-		'pickle'      => array( 51, 'خیارشور ممتاز' ),
-		'sugar'       => array( 35, 'شکر فله' ),
-		'dates'       => array( 10, 'رطب مضافتی بم (کارتنی' ),
-		'walnut'      => array( 34, 'مغز گردو' ),
-		'pistachio'   => array( 34, 'مغز پسته' ),
-		'almond'      => array( 34, 'مغز بادام' ),
-		'raisin'      => array( 34, 'کشمش' ),
-		'whitecheese' => array( 10069, 'پنیرسفیدپاستوریزه' ),
+		'egg'         => array( '@birds-aggs', 'تخم ?مرغ', 'بلدرچین|اردک|غاز|شترمرغ|محلی|بومی|زینتی|پخته|مایع|پودر|سفیده|زرده|دو زرده|ارگانیک|غنی|امگا' ),
+		'milk'        => array( 'شیر', 'شیر', 'شکلات|کاکائو|موز|عسل|قهوه|پودر|نارگیل|بادام|سویا|طعم|قند|خشک|توت|میوه|انبه|خرما|پسته|وانیل|کارامل|پروتئین|پروشیک|لاکتوز|شتر|بز|گاومیش|گوسفند|هدف|رژیمی' ),
+		'butter'      => array( '@butter', 'کره', 'گیاهی|مارگارین|بادام|کنجد|پسته|نارگیل|کاکائو|ارده|فندق|گردو|سیر' ),
+		'flour'       => array( 'آرد سفید', 'آرد (?:سفید|شیرینی|سه صفر|نول|گندم)', 'سوخاری|برنج|نخود|ذرت|جو|سبوس|سنگک|کیک|کامل|بادام|سویا|مخلوط' ),
+		'sugar'       => array( '@sugar', 'شکر', 'قهوه|رژیمی|پودر|طعم|استویا|زرد|سرخ' ),
+		'oil'         => array( 'روغن مایع', 'روغن', 'جامد|اسپری|زیتون|کنجد|بذر|کتان|حیوانی|کره|نارگیل|هسته|ماساژ|پوست|مو |بادام|برنج' ),
+		'rice'        => array( '@rice', 'برنج(?=.*(?:ایران|طارم|هاشمی|دم ?سیاه|گیلان|فجر|عنبر ?بو|صدری|شمال|علی کاظمی))', 'هند|پاکستان|نیم ?دانه|شکسته|دودی|قهوه|مخلوط|خرد' ),
+		'cream'       => array( 'خامه قنادی', 'خامه (?:مخصوص )?قنادی', 'اسپری|پودر' ),
+		'freshcream'  => array( '@cream', 'خامه (?:صبحانه|پاستوریزه|ساده)', 'قنادی|عسل|کاکائو|شکلات|توت|طعم|پودر' ),
+		'yogurt'      => array( '@yogurt', 'ماست', 'اسفناج|دلال|ذرت|قارچ|موسیر|خیار|بستنی|نوشیدنی|دوغ|خامه|میوه|چکیده|یونانی|طعم|پروتئین|بورانی|گیاهی|بادمجان' ),
+		'kashk'       => array( 'کشک', 'کشک', 'خشک|بادمجان|پودر|بادنجان|تنقلات|طعم' ),
+		'creamcheese' => array( 'پنیر خامه', 'پنیر خامه ?ای', 'پیتزا|ورقه|طعم|سبزی|گردو' ),
+		'mascarpone'  => array( 'ماسکارپونه', '(?:پنیر )?ماسکارپونه', 'پودر' ),
+		'cheese'      => array( 'پنیر پیتزا', 'پنیر (?:پیتزا|موزارلا|موتزارلا)', 'ورقه|سس|طعم' ),
+		'whitecheese' => array( 'پنیر سفید', 'پنیر سفید', 'طعم|سبزی|گردو|خامه|پیتزا' ),
+		'meat'        => array( 'گوشت خورشتی', '(?:گوشت )?خورش[ت]?ی(?=.*گوس)', 'مرغ|استخوان دار|با استخوان' ),
+		'mince'       => array( 'چرخکرده', '(?:گوشت )?چرخ ?کرده(?=.*گوس)', 'مرغ|بوقلمون|سویا|کبابی' ),
+		'lambbone'    => array( 'گوشت آبگوشتی', '(?:گوشت )?(?:آبگوشتی|گردن گوسفند)', 'مرغ|بدون استخوان' ),
+		'chicken'     => array( 'مرغ کامل', 'مرغ (?:کامل|منجمد|تازه)', 'شکم|طعم|مزه|پخته|سوخاری|قطعه|ران|سینه|کباب' ),
+		'chickbreast' => array( 'سینه مرغ', 'سینه (?:بدون استخوان )?مرغ', 'کباب|مزه|طعم|پخته|سوخاری|دودی' ),
+		'fish'        => array( 'قزل آلا', '(?:ماهی )?قزل ?آلا', 'کنسرو|دودی|پخته|سوخاری|فیله' ),
+		'sausage'     => array( 'سوسیس', 'سوسیس', 'خمیر|کنسرو|پیتزا' ),
+		'pasta'       => array( 'اسپاگتی', 'اسپاگتی|ماکارونی', 'سس|آماده|طعم|رشته سوپ|سبزی' ),
+		'bread'       => array( 'نان لواش', 'نان لواش', 'خشک|چیپس|سوخاری' ),
+		'starch'      => array( 'نشاسته ذرت', '(?:پودر )?نشاسته ذرت' ),
+		'breadcrumb'  => array( 'پودر سوخاری', 'پودر سوخاری' ),
+		'biscuit'     => array( 'ساقه طلایی', 'بیسکوئ?یت .*ساقه ?طلایی', 'کرم|شکلات|روکش|شهد' ),
+		'ladyfinger'  => array( 'لیدی فینگر', '(?:بیسکویت )?لیدی ?فینگر' ),
+		'splitpea'    => array( 'لپه', 'لپه', $beans ),
+		'lentil'      => array( 'عدس', 'عدس', $beans . '|قرمز' ),
+		'kidneybean'  => array( 'لوبیا قرمز', 'لوبیا قرمز', $beans ),
+		'whitebean'   => array( 'لوبیا سفید', 'لوبیا سفید', $beans ),
+		'pintobean'   => array( 'لوبیا چیتی', 'لوبیا چیتی', $beans ),
+		'chickpea'    => array( 'نخود', 'نخود', $beans . '|فرنگی|چی|شور' ),
+		'mungbean'    => array( 'ماش', 'ماش', $beans ),
+		'onion'       => array( '@vegetables', 'پیاز', $fresh ),
+		'potato'      => array( '@vegetables', 'سیب ?زمینی', $fresh . '|خلال|نیمه' ),
+		'tomato'      => array( '@vegetables', 'گوجه ?فرنگی', $fresh . '|گیلاسی|چری|مینی' ),
+		'eggplant'    => array( '@vegetables', 'بادنجان|بادمجان', $fresh ),
+		'carrot'      => array( '@vegetables', 'هویج', $fresh ),
+		'garlic'      => array( '@vegetables', 'سیر', 'پودر|ترشی|سرخ|شور|سیاه|سس|پرک|گرانول' ),
+		'herbs'       => array( '@vegetables', 'سبزی قورمه', $fresh ),
+		'herbskuku'   => array( '@vegetables', 'سبزی کوکو', $fresh ),
+		'herbspolo'   => array( '@vegetables', 'سبزی پلو(?:یی)?', $fresh ),
+		'greenbean'   => array( '@vegetables', 'لوبیا سبز', $fresh ),
+		'broadbean'   => array( 'باقالی', 'باقلا|باقالی', 'خشک|پخته|کنسرو|پلو|خوراک' ),
+		'peas'        => array( 'نخود فرنگی', 'نخود ?فرنگی', 'خشک|پخته|کنسرو|خوراک|مخلوط' ),
+		'bellpepper'  => array( '@vegetables', 'فلفل دلمه(?: ای)?', $fresh ),
+		'mushroom'    => array( '@vegetables', 'قارچ', $fresh . '|صدفی|سوخاری|شیتاکه' ),
+		'lemon'       => array( 'لیمو ترش', 'لیمو ?ترش', $fresh ),
+		'banana'      => array( 'موز', 'موز', $fresh . '|شکلات|بستنی' ),
+		'strawberry'  => array( 'توت فرنگی', 'توت ?فرنگی', $fresh . '|شکلات|بستنی' ),
+		'pickle'      => array( 'خیارشور', 'خیار ?شور', 'سس|سالاد' ),
+		'solidoil'    => array( 'روغن نیمه جامد', 'روغن (?:نیمه ?)?جامد', 'مایع|زیتون|حیوانی' ),
+		'margarine'   => array( '@butter', 'کره گیاهی|مارگارین' ),
+		'powdersugar' => array( 'پودر قند', 'پودر قند' ),
+		'honey'       => array( 'عسل طبیعی', 'عسل', 'موم|شانه|ماسک|شامپو|کرم|صابون|آبنبات|ارده|شیر|سیاه دانه|طعم' ),
+		'cocoa'       => array( 'پودر کاکائو', 'پودر کاکائو', 'شیر|نوشیدنی|هات|فوری|کیک|کره|شکلات' ),
+		'bakingpowder'=> array( 'بیکینگ پودر', 'بیکینگ پودر|بکینگ پودر' ),
+		'bakingsoda'  => array( 'جوش شیرین', 'جوش شیرین', 'اسپری|شوینده|نظافت' ),
+		'vanilla'     => array( 'پودر وانیل', '(?:پودر )?وانیل', 'اسانس|مایع|عطر|شمع|بستنی|شکر' ),
+		'gelatin'     => array( 'پودر ژلاتین', 'پودر ژلاتین', 'ژله|کلاژن|کپسول' ),
+		'yeast'       => array( 'خمیر مایه', 'خمیر ?مایه|مایه خمیر' ),
+		'foodcolor'   => array( 'رنگ خوراکی پودری', 'رنگ خوراکی پودری|پودر رنگ خوراکی' ),
+		'fondant'     => array( 'فوندانت', '(?:خمیر )?فوندانت', 'قالب|ابزار|کاتر' ),
+		'coconut'     => array( 'پودر نارگیل', 'پودر نارگیل', 'روغن|شیر|کره' ),
+		'jam'         => array( '@jams-butter', 'مربا|مربای', 'رژیمی|بدون شکر' ),
+		'coffee'      => array( 'قهوه فوری', '(?:پودر )?قهوه فوری', 'میکس|شیر|شکر|ساشه|کاپوچینو|هات چاکلت| در ' ),
+		'rosewater'   => array( 'گلاب', 'گلاب', 'اسانس|اسپری|تونر|پاک|کرم|ماسک|عطر|شربت' ),
+		'vinegar'     => array( 'سرکه سفید', 'سرکه سفید', 'سیب|بالزامیک|انگور قرمز' ),
+		'chocolate'   => array( 'شکلات تلخ', 'شکلات (?:تخته ?ای )?تلخ', 'صبحانه|کیک|بیسکویت|کره|سس|ویفر|نوشیدنی|بستنی|طعم|مغز|بار ' ),
+		'whitechoc'   => array( 'شکلات سفید', 'شکلات (?:تخته ?ای )?سفید', 'صبحانه|کیک|بیسکویت|سس|ویفر|طعم|مغز' ),
+		'walnut'      => array( 'مغز گردو', 'مغز گردو', $nuts ),
+		'pistachio'   => array( 'مغز پسته', 'مغز پسته', $nuts ),
+		'almond'      => array( 'مغز بادام', 'مغز بادام', $nuts . '|زمینی|هندی|تلخ' ),
+		'raisin'      => array( '@raisins', 'کشمش', $nuts ),
+		'dates'       => array( 'خرما', 'خرما|خرمای|رطب', 'شیره|حبه|مغز|روکش|پودر|خشک|چیپس|شکلات' ),
+		'barberry'    => array( '@barberries', 'زرشک', 'آبگیر|مربا|پودر' ),
+		'saffron'     => array( '@saffron', 'زعفران', 'مایع|اسپری|عصاره|چاشنی|پودر|جوشان|مصنوعی|شربت|نبات|عطر' ),
+		'spice'       => array( 'ادویه کاری', 'ادویه کاری' ),
+		'salt'        => array( '@salt', 'نمک', 'صورتی|دریا|رژیمی|ظرف|سنگ|بدون ید|حمام|ماشین' ),
+		'turmeric'    => array( 'زردچوبه', '(?:پودر )?زردچوبه' ),
+		'blackpepper' => array( 'فلفل سیاه', '(?:پودر )?فلفل سیاه', 'آسیاب دار|دستگاه' ),
+		'cinnamon'    => array( 'دارچین', '(?:پودر )?دارچین', 'چای|عطر|شمع|چوب' ),
+		'cardamom'    => array( 'هل سبز', 'هل سبز', 'چای|عطر' ),
+		'driedlime'   => array( 'لیمو عمانی', 'لیمو ?عمانی' ),
+		'drymint'     => array( 'نعناع خشک', 'نعناع? خشک', 'عرق|اسانس|چای|خمیر' ),
+		'drydill'     => array( 'شوید خشک', 'شوید خشک' ),
+		'tomatopaste' => array( 'رب گوجه فرنگی', 'رب گوجه ?فرنگی' ),
+		'pomegranate' => array( 'رب انار', 'رب انار', 'سس' ),
+		'mayo'        => array( 'سس مایونز', 'سس مایونز', 'کم چرب|رژیمی|طعم|وگان|زیرو|چیلی|ژاپنی|کاهش' ),
+		'lemonjuice'  => array( 'آبلیمو', 'آب ?لیمو(?: ?ترش|ی)?', 'اسانس|پودر|دستگاه|شربت' ),
 	);
 }
 
-/** نگاشت مواد به جست‌وجوی ایمالز: کلید => [عبارت جست‌وجو، کلمه‌ی لازم در اسم کالا (regex)، کلمه‌های ممنوع (regex)]. */
-function sp_src_emalls_map() {
-	return array(
-		'milk'         => array( 'شیر پاستوریزه', '^شیر', 'خشک|کاکائو|موز|عسل|قهوه|پودر|نارگیل|بادام|سویا|طعم|قند|شکلات|کره|خامه|تخم|شتر|بز|گاومیش' ),
-		'cream'        => array( 'خامه قنادی', 'خامه', 'اسپری|پودر' ),
-		'freshcream'   => array( 'خامه صبحانه', 'خامه', 'اسپری|پودر|قنادی' ),
-		'butter'       => array( 'کره حیوانی', 'کره', 'بادام|کنجد|گیاهی|پسته|نارگیل|کاکائو|ارده|فندق|گردو' ),
-		'yogurt'       => array( 'ماست', 'ماست', 'موسیر|خیار|بستنی|نوشیدنی|دوغ|خامه|میوه' ),
-		'kashk'        => array( 'کشک', 'کشک', 'خشک|بادمجان|پودر|بادنجان' ),
-		'creamcheese'  => array( 'پنیر خامه ای', 'پنیر', 'پیتزا|ورقه' ),
-		'mascarpone'   => array( 'ماسکارپونه', 'ماسکارپونه', '' ),
-		'cheese'       => array( 'پنیر پیتزا', 'پیتزا', 'ورقه|سس' ),
-		'flour'        => array( 'آرد سفید', 'آرد', 'سوخاری|برنج|نخودچی|ذرت|جو|سبوس|سنگک|کیک|کامل|بادام|سویا' ),
-		'pasta'        => array( 'اسپاگتی', 'اسپاگتی|ماکارونی', 'سس|آماده' ),
-		'starch'       => array( 'نشاسته ذرت', 'نشاسته', '' ),
-		'breadcrumb'   => array( 'پودر سوخاری', 'سوخاری', '' ),
-		'biscuit'      => array( 'بیسکویت ساقه طلایی', 'ساقه طلایی', 'کرمدار|شکلاتی' ),
-		'ladyfinger'   => array( 'لیدی فینگر', 'لیدی', '' ),
-		'oil'          => array( 'روغن مایع آفتابگردان', 'روغن', 'جامد|اسپری|زیتون|کنجد|بذر|کتان|حیوانی|کره|ماساژ|مو' ),
-		'solidoil'     => array( 'روغن نیمه جامد', 'روغن', 'مایع|زیتون' ),
-		'margarine'    => array( 'کره گیاهی مارگارین', 'مارگارین|گیاهی', '' ),
-		'powdersugar'  => array( 'پودر قند', 'پودر قند', '' ),
-		'honey'        => array( 'عسل طبیعی', '^عسل', 'موم|شانه|ماسک|شامپو|کرم|صابون|آبنبات|ارده|شیر|سیاه دانه' ),
-		'cocoa'        => array( 'پودر کاکائو', 'کاکائو', 'شیر|نوشیدنی|هات|فوری|کیک|کره|شکلات' ),
-		'bakingpowder' => array( 'بیکینگ پودر', 'بیکینگ', '' ),
-		'bakingsoda'   => array( 'جوش شیرین', '^جوش شیرین', 'اسپری|شوینده' ),
-		'vanilla'      => array( 'پودر وانیل', 'وانیل', 'اسانس|مایع|عطر|شمع|بستنی' ),
-		'gelatin'      => array( 'پودر ژلاتین', 'ژلاتین', 'ژله|کلاژن|کپسول' ),
-		'yeast'        => array( 'خمیر مایه', 'مایه', 'نان' ),
-		'fondant'      => array( 'فوندانت', 'فوندانت', 'قالب|ابزار|کاتر' ),
-		'coconut'      => array( 'پودر نارگیل', '^پودر نارگیل', 'روغن|شیر|کره' ),
-		'jam'          => array( 'مربا', 'مربا', '' ),
-		'coffee'       => array( 'قهوه فوری', 'قهوه', 'دستگاه|ماگ|فنجان|آسیاب|ساشه' ),
-		'rosewater'    => array( 'گلاب', 'گلاب', 'اسانس|اسپری|تونر|پاک|کرم|ماسک|عطر|شربت' ),
-		'vinegar'      => array( 'سرکه سفید', 'سرکه', 'سیب|بالزامیک|انگور قرمز' ),
-		'chocolate'    => array( 'شکلات تلخ', 'شکلات', 'صبحانه|کیک|بیسکویت|کره|سس|ویفر|نوشیدنی|بستنی' ),
-		'whitechoc'    => array( 'شکلات سفید', 'شکلات', 'صبحانه|کیک|بیسکویت|سس|ویفر' ),
-		'saffron'      => array( 'زعفران', 'زعفران', 'بستنی|نبات|چای|عرق|شربت|حلوا|کیک|شیر|آبنبات|عسل|قهوه' ),
-		'spice'        => array( 'ادویه کاری', '^ادویه', 'آسیاب|ظرف|جا ادویه|نگهدارنده|قوطی' ),
-		'salt'         => array( 'نمک یددار', '^نمک', 'صورتی|دریا|ظرف|سنگ' ),
-		'turmeric'     => array( 'زردچوبه', 'زردچوبه', '' ),
-		'blackpepper'  => array( 'فلفل سیاه', '^(پودر )?فلفل سیاه', 'آسیاب|دستگاه|چیپس|پفک' ),
-		'cinnamon'     => array( 'دارچین', 'دارچین', 'چای|عطر|شمع' ),
-		'cardamom'     => array( 'هل سبز', 'هل', 'چای|عطر' ),
-		'driedlime'    => array( 'لیمو عمانی', 'لیمو عمانی', '' ),
-		'drymint'      => array( 'نعناع خشک', 'نعناع', 'عرق|اسانس|چای|خمیر' ),
-		'drydill'      => array( 'شوید خشک', '^شوید', 'عرق|اسانس' ),
-		'tomatopaste'  => array( 'رب گوجه فرنگی', 'رب گوجه', 'سس' ),
-		'pomegranate'  => array( 'رب انار', 'رب انار', 'سس|ترش' ),
-		'mayo'         => array( 'سس مایونز', 'مایونز', 'کم چرب' ),
-		'lemonjuice'   => array( 'آبلیمو', 'آبلیمو|آب لیمو', 'اسانس|پودر|دستگاه' ),
-	);
-}
-
-/** عدد فارسی/عربی به انگلیسی و یکدست کردن حروف. */
 function sp_src_norm( $s ) {
-	$s = sp_en_digits( (string) $s );
-	$s = str_replace( array( 'ي', 'ك', "\u{200c}", '٫' ), array( 'ی', 'ک', ' ', '.' ), $s );
+	$s = strtr( sp_en_digits( $s ), array( 'ي' => 'ی', 'ك' => 'ک', "\u{200c}" => ' ', "\u{200f}" => '', '٫' => '.' ) );
 	return trim( preg_replace( '/\s+/u', ' ', $s ) );
 }
 
-function sp_src_get( $url ) {
-	$r = wp_remote_get( $url, array(
-		'timeout'    => 25,
-		'user-agent' => 'Mozilla/5.0 (compatible; SoodpazPriceBot/1.0; +https://soodpaz.com)',
-		'headers'    => array( 'Accept-Language' => 'fa-IR,fa;q=0.9' ),
-	) );
-	if ( is_wp_error( $r ) || 200 !== (int) wp_remote_retrieve_response_code( $r ) ) {
-		return '';
-	}
-	return (string) wp_remote_retrieve_body( $r );
-}
-
-function sp_src_dom( $html ) {
-	$doc = new DOMDocument();
-	libxml_use_internal_errors( true );
-	$doc->loadHTML( '<?xml encoding="utf-8"?>' . $html );
-	libxml_clear_errors();
-	return new DOMXPath( $doc );
-}
-
-/** کلاس CSS در XPath. */
-function sp_src_cls( $c ) {
-	return "contains(concat(' ', normalize-space(@class), ' '), ' $c ')";
-}
-
-/**
- * میادین: همه‌ی کالاهای یک دسته‌ی نرخ‌نامه.
- * خروجی: [ [title, unit, prices[] (ریال)], ... ]
- */
-function sp_src_mayadin_cat( $id ) {
-	$url  = 'https://mayadin.tehran.ir/' . rawurlencode( 'خدمات' ) . '/' . rawurlencode( 'نرخنامه-ها' ) . '/ctl/PriceListClassification/mid/2307?PriceListId=' . (int) $id;
-	$html = sp_src_get( $url );
-	if ( ! $html ) {
-		return array();
-	}
-	$xp  = sp_src_dom( $html );
-	$out = array();
-	foreach ( $xp->query( '//div[' . sp_src_cls( 'classification-tile' ) . ']' ) as $tile ) {
-		$t = $xp->query( './/span[' . sp_src_cls( 'title' ) . ']', $tile )->item( 0 );
-		if ( ! $t ) {
-			continue;
-		}
-		$prices = array();
-		$unit   = '';
-		foreach ( $xp->query( './/span[' . sp_src_cls( 'PriceList' ) . ']', $tile ) as $sp ) {
-			$txt = sp_src_norm( $sp->textContent );
-			if ( '' === $unit && false !== mb_strpos( $txt, 'قیمت هر' ) ) {
-				$unit = trim( str_replace( 'قیمت هر', '', $txt ) );
-			}
-			if ( preg_match( '/:\s*(\d{4,})/', $txt, $m ) ) {
-				$prices[] = (float) $m[1];
-			}
-		}
-		$out[] = array( sp_src_norm( $t->textContent ), $unit, $prices );
-	}
-	return $out;
-}
-
-/** میادین: پیشنهاد قیمت برای همه‌ی مواد نگاشت‌شده (تومان). */
-function sp_src_mayadin() {
-	$cache = array();
-	$res   = array();
-	foreach ( sp_src_mayadin_map() as $key => $m ) {
-		list( $id, $pat ) = $m;
-		$div              = isset( $m[2] ) ? (float) $m[2] : 1;
-		if ( $div <= 0 ) {
-			$div = 1; // جلوگیری از DivisionByZeroError که در PHP 8 خطای کشنده است
-		}
-		$bad              = isset( $m[3] ) ? $m[3] : '';
-		if ( ! isset( $cache[ $id ] ) ) {
-			$cache[ $id ] = sp_src_mayadin_cat( $id );
-		}
-		foreach ( $cache[ $id ] as $item ) {
-			list( $title, $unit, $prices ) = $item;
-			if ( false === mb_strpos( $title, sp_src_norm( $pat ) ) || ( $bad && preg_match( '/' . $bad . '/u', $title ) ) || ! $prices ) {
-				continue;
-			}
-			$res[ $key ] = array(
-				'p'    => round( $prices[0] / 10 / $div ),
-				'src'  => 'mayadin',
-				'note' => $title . ( $div > 1 ? ' (÷' . (int) $div . ')' : '' ),
-				'url'  => 'https://mayadin.tehran.ir/' . rawurlencode( 'خدمات' ) . '/' . rawurlencode( 'نرخنامه-ها' ) . '/ctl/PriceListClassification/mid/2307?PriceListId=' . (int) $id,
-			);
-			break;
-		}
-	}
-	return $res;
-}
-
-/**
- * وزن یا حجم داخل اسم کالا. خروجی: array( 'g' => گرم یا null، 'v' => میلی‌لیتر یا null ) یا null.
- * «۲۰ گرمی (۱۰۰ عددی)» = ۲۰۰۰ گرم.
- */
-function sp_src_amount( $t ) {
-	$t = sp_src_norm( $t );
-	$g = null;
-	$v = null;
-	if ( preg_match( '/(\d+(?:\.\d+)?)\s*(?:کیلو ?گرمی|کیلو ?گرم|کیلویی|کیلو|kg)/iu', $t, $m ) ) {
-		$g = $m[1] * 1000;
-	} elseif ( preg_match( '/(\d+(?:\.\d+)?)\s*(?:گرمی|گرم|gr\b|g\b)/iu', $t, $m ) ) {
-		$g = (float) $m[1];
-	} elseif ( preg_match( '/(\d+(?:\.\d+)?)\s*(?:میلی ?لیتری|میلی ?لیتر|میل\b|سی ?سی|cc\b|ml\b)/iu', $t, $m ) ) {
-		$v = (float) $m[1];
-	} elseif ( preg_match( '/(\d+(?:\.\d+)?)\s*(?:لیتری|لیتر)/u', $t, $m ) ) {
-		$v = $m[1] * 1000;
-	} elseif ( preg_match( '/(\d+(?:\.\d+)?)\s*مثقال/u', $t, $m ) ) {
-		$g = $m[1] * 4.608;
-	} elseif ( preg_match( '/نیم ?مثقال/u', $t ) ) {
-		$g = 2.304;
-	} elseif ( preg_match( '/ربع ?مثقال/u', $t ) ) {
-		$g = 1.152;
-	} elseif ( preg_match( '/(یک|1)\s*مثقال/u', $t ) ) {
-		$g = 4.608;
-	} elseif ( preg_match( '/نیم ?کیلو/u', $t ) ) {
-		$g = 500;
-	} elseif ( preg_match( '/یک ?کیلو/u', $t ) ) {
-		$g = 1000;
-	} elseif ( preg_match( '/نیم ?لیتر/u', $t ) ) {
-		$v = 500;
-	} elseif ( preg_match( '/یک ?لیتر/u', $t ) ) {
-		$v = 1000;
-	}
-	if ( null === $g && null === $v ) {
+/** مقدار کل بسته به واحد خرید ماده. وزنِ شانه هرگز جای تعداد تخم‌مرغ را نمی‌گیرد. */
+function sp_retail_quantity( $title, $ing ) {
+	$t = sp_src_norm( $title );
+	$b = sp_units()[ $ing['unit'] ] ?? null;
+	if ( ! $b || preg_match( '~[+×*±]|[0-9]\s*(?:تا|الی|/|,|٬|-|x|و)\s*[0-9]|هدیه|رایگان|اشانتیون|به همراه|به اضافه|یک و نیم|نیمه? قیمت~iu', $t ) ) {
 		return null;
 	}
-	$mult = 1;
-	if ( preg_match( '/(\d+)\s*عدد/u', $t, $m ) && (int) $m[1] > 1 && (int) $m[1] <= 200 ) {
-		$mult = (int) $m[1];
-	}
-	return array( 'g' => null !== $g ? $g * $mult : null, 'v' => null !== $v ? $v * $mult : null );
-}
-
-/** مقدار (گرم/میلی‌لیتر) به واحد خرید ماده؛ null اگر تبدیل‌پذیر نیست. */
-function sp_src_to_buy( $a, $ing ) {
-	$u = sp_units();
-	if ( ! isset( $u[ $ing['unit'] ] ) ) {
+	$count = preg_match_all( '~(?<![\d.])(\d+)\s*(?:عدد[ی]?|تایی|تایى|تا|برگ[ی]?|pcs?)(?![\p{L}\d])~iu', $t, $numbers );
+	if ( $count > 1 || preg_match( '~(?:\d+|دو|سه|چهار)\s*(?:بسته|پک|شانه|کارتن)|\d+\.\d+\s*(?:عدد|تا)|\d+\s*در\s*\d+~u', $t ) ) {
 		return null;
 	}
-	$b = $u[ $ing['unit'] ];
-	$d = (float) $ing['d'];
-	if ( 'm' === $b['d'] ) {
-		$g = null !== $a['g'] ? $a['g'] : ( $d > 0 && null !== $a['v'] ? $a['v'] * $d : null );
-		return $g ? $g / $b['f'] : null;
-	}
-	if ( 'v' === $b['d'] ) {
-		$ml = null !== $a['v'] ? $a['v'] : ( $d > 0 && null !== $a['g'] ? $a['g'] / $d : null );
-		return $ml ? $ml / $b['f'] : null;
-	}
-	return null;
-}
-
-function sp_src_median( $a ) {
-	sort( $a );
-	$n = count( $a );
-	if ( ! $n ) {
-		return 0;
-	}
-	return $n % 2 ? $a[ ( $n - 1 ) / 2 ] : ( $a[ $n / 2 - 1 ] + $a[ $n / 2 ] ) / 2;
-}
-
-/** ایمالز: قیمت هر واحد خرید برای یک ماده (تومان)، یا null. */
-function sp_src_emalls_url( $q ) {
-	return 'https://emalls.ir/' . rawurlencode( 'لیست-قیمت' ) . '~skey~' . rawurlencode( $q );
-}
-
-/** ایمالز: قیمت هر واحد خرید برای یک ماده (تومان)، یا null.
- *  اگر جست‌وجوی ساده کالای وزن‌دار کم داشت، یک بار هم با کلمه‌ی «گرم»/«لیتر» می‌گردد (اسم کالاها وزن‌دار می‌شود). */
-function sp_src_emalls_one( $key, $q, $must, $bad ) {
-	$ings = sp_ingredients();
-	$u    = sp_units();
-	$dim  = isset( $u[ $ings[ $key ]['unit'] ] ) ? $u[ $ings[ $key ]['unit'] ]['d'] : 'm';
-	$url  = sp_src_emalls_url( $q );
-	$vals = sp_src_emalls_vals( $url, $key, $must, $bad );
-	if ( count( $vals ) < 6 ) {
-		usleep( 1200000 );
-		$url2 = sp_src_emalls_url( $q . ( 'v' === $dim ? ' لیتر' : ' گرم' ) );
-		$v2   = sp_src_emalls_vals( $url2, $key, $must, $bad );
-		if ( count( $v2 ) > count( $vals ) ) {
-			$vals = $v2;
-			$url  = $url2;
-		}
-	}
-	return sp_src_emalls_pick( $vals, $url );
-}
-
-/** همه‌ی قیمت‌های واحدِ قابل‌استفاده‌ی یک صفحه‌ی جست‌وجو. */
-function sp_src_emalls_vals( $url, $key, $must, $bad ) {
-	$ings = sp_ingredients();
-	$html = sp_src_get( $url );
-	if ( ! $html ) {
-		return array();
-	}
-	$xp   = sp_src_dom( $html );
-	$vals = array();
-	foreach ( $xp->query( '//div[' . sp_src_cls( 'product-block' ) . ']' ) as $b ) {
-		$a  = $xp->query( './/*[' . sp_src_cls( 'prd-name' ) . ']', $b )->item( 0 );
-		$pb = $xp->query( './/*[' . sp_src_cls( 'price-box' ) . ']', $b )->item( 0 );
-		if ( ! $a || ! $pb ) {
-			continue;
-		}
-		$t = sp_src_norm( $a->textContent );
-		if ( ! preg_match( '/' . $must . '/u', $t ) || ( $bad && preg_match( '/' . $bad . '/u', $t ) ) ) {
-			continue;
-		}
-		// فقط اولین عدد (بعضی کالاها بازه‌ی «از … تا …» دارند)
-		$price = preg_match( '/\d[\d,]{3,}/', sp_src_norm( $pb->textContent ), $pm ) ? (float) str_replace( ',', '', $pm[0] ) : 0;
-		$am    = sp_src_amount( $t );
-		if ( ! $price || ! $am ) {
-			continue;
-		}
-		$qty = sp_src_to_buy( $am, $ings[ $key ] );
-		if ( $qty ) {
-			$vals[] = $price / $qty;
-		}
-	}
-	return $vals;
-}
-
-/** میانه‌ی بدون داده‌های پرت؛ حداقل ۳ کالا لازم است. */
-function sp_src_emalls_pick( $vals, $url ) {
-	$m0   = sp_src_median( $vals );
-	$kept = array_values( array_filter( $vals, function ( $x ) use ( $m0 ) { return $x >= $m0 / 2 && $x <= $m0 * 2; } ) );
-	if ( count( $kept ) < 3 ) {
+	$n = $count ? (int) $numbers[1][0] : 1;
+	if ( $n < 1 || $n > 100 || preg_match( '~(?:پک|مجموعه|بسته)\s*\d+(?![\d.])\s*(?:$|[،)])~u', $t ) ) {
 		return null;
 	}
-	$m = sp_src_median( $kept );
-	return array(
-		'p'    => round( $m, $m >= 1000 ? -2 : 0 ),
-		'src'  => 'emalls',
-		'note' => 'میانه‌ی ' . count( $kept ) . ' کالا، از ' . number_format( min( $kept ) ) . ' تا ' . number_format( max( $kept ) ),
-		'url'  => $url,
-	);
-}
-
-function sp_src_emalls() {
-	$res = array();
-	foreach ( sp_src_emalls_map() as $key => $m ) {
-		$r = sp_src_emalls_one( $key, $m[0], $m[1], $m[2] );
-		if ( $r ) {
-			$res[ $key ] = $r;
+	if ( 'n' === $b['d'] ) {
+		if ( 'تخم‌مرغ' === $ing['name'] && ( $n > 30 || preg_match( '~برگ|کارتن|عمده~u', $t ) ) ) {
+			return null;
 		}
-		usleep( 1200000 ); // فاصله بین درخواست‌ها، برای فشار نیاوردن به سایت
+		return $count ? $n / $b['f'] : null;
 	}
-	return $res;
+	// «۱ لیتر بسته ۴ عددی» روشن است. «۴ عددی، وزن ۱ کیلو» ممکن است وزن کل باشد.
+	if ( $count && ( ! preg_match( '~(?:بسته|پک|مجموعه)(?: ی)?\s*\d+\s*(?:عدد|تا)~u', $t ) || preg_match( '~وزن کل|حجم کل|مجموعا|جمعا|وزن مجموع~u', $t ) ) ) {
+		return null;
+	}
+	$re = '~(?<![\p{L}\d.])(\d+(?:\.\d+)?|یک|نیم|ربع)\s*(کیلو ?گرم|کیلو|گرم|میلی ?لیتر|لیتر|سی ?سی|مثقال|میل|kg|gr|g|ml|cc|l)(?:یی|ی)?(?![\p{L}\d])~iu';
+	if ( 1 !== preg_match_all( $re, $t, $m ) ) {
+		return null;
+	}
+	$size = array( 'یک' => 1, 'نیم' => 0.5, 'ربع' => 0.25 )[ $m[1][0] ] ?? (float) $m[1][0];
+	$unit = strtolower( str_replace( ' ', '', $m[2][0] ) );
+	if ( $count && strpos( $t, $numbers[0][0] ) < strpos( $t, $m[0][0] )
+		&& ! preg_match( '~هر (?:کدام|عدد|بسته)|\d\s*(?:گرمی|کیلویی|لیتری|میلی ?لیتری)(?!\p{L})~u', $t ) ) {
+		return null;
+	}
+	if ( $size <= 0 ) {
+		return null;
+	}
+	$factor = array( 'کیلوگرم' => 1000, 'کیلو' => 1000, 'kg' => 1000, 'لیتر' => 1000, 'l' => 1000, 'مثقال' => 4.608 );
+	$qty    = $size * ( $factor[ $unit ] ?? 1 ) * $n;
+	$volume = in_array( $unit, array( 'میلیلیتر', 'لیتر', 'سیسی', 'میل', 'ml', 'cc', 'l' ), true );
+	if ( $volume !== ( 'v' === $b['d'] ) ) {
+		if ( $ing['d'] <= 0 ) {
+			return null;
+		}
+		$qty = $volume ? $qty * $ing['d'] : $qty / $ing['d'];
+	}
+	return $qty / $b['f'];
 }
 
-/**
- * همه‌ی منبع‌ها را می‌گیرد و پیشنهادهای جدید را ذخیره می‌کند.
- * پیشنهاد فقط وقتی ثبت می‌شود که با قیمت تأییدشده‌ی فعلی بیش از ۱٪ فرق داشته باشد.
- */
+/** مبلغ‌ها در پاسخ فروشگاه ریال‌اند. قیمت فروش فقط برای تشخیص تخفیف به کار می‌رود. */
+function sp_retail_offer( $p, $rule, $ing ) {
+	$v = $p['default_variant'] ?? array();
+	$r = $v['price'] ?? array();
+	if ( 'marketable' !== ( $p['status'] ?? '' ) || 'marketable' !== ( $v['status'] ?? '' )
+		|| ! is_int( $p['id'] ?? null ) || $p['id'] <= 0 || ! is_string( $p['title_fa'] ?? null )
+		|| ! is_array( $r ) || ! empty( $r['is_locked_for_digiplus'] ) || ( $r['order_limit'] ?? 1 ) < 1
+		|| ( $r['min_order_limit'] ?? 1 ) > 1 || ! is_int( $r['selling_price'] ?? null ) || $r['selling_price'] <= 0
+		|| ! is_int( $r['rrp_price'] ?? null ) || $r['rrp_price'] < $r['selling_price'] ) {
+		return null;
+	}
+	if ( ( ! empty( $r['discount_percent'] ) || ! empty( $r['is_incredible'] ) || ! empty( $r['is_promotion'] ) )
+		&& $r['rrp_price'] === $r['selling_price'] ) {
+		return null;
+	}
+	$category = $p['data_layer']['category'] ?? '';
+	if ( ! is_string( $category ) || ( $category && ! preg_match( '/^\[(FF|DF),/', $category ) ) ) {
+		return null;
+	}
+	if ( '@vegetables' === $rule[0] && '[FF,صیفی و سبزیجات]' !== $category ) {
+		return null;
+	}
+	$t = sp_src_norm( $p['title_fa'] );
+	if ( strlen( $t ) > 450 || ! preg_match( '~^(?:' . $rule[1] . ')(?!\p{L})~u', $t )
+		|| ( ! empty( $rule[2] ) && preg_match( '~' . $rule[2] . '~u', $t ) ) ) {
+		return null;
+	}
+	$qty = sp_retail_quantity( $t, $ing );
+	if ( ! $qty || ! is_finite( $qty ) ) {
+		return null;
+	}
+	$total = $r['rrp_price'] / 10;
+	return array( 'id' => $p['id'], 'title' => $t, 'total' => $total, 'qty' => $qty, 'unit_price' => $total / $qty );
+}
+
+function sp_src_median( $values ) {
+	sort( $values, SORT_NUMERIC );
+	$n = count( $values );
+	return ( $values[ intdiv( $n - 1, 2 ) ] + $values[ intdiv( $n, 2 ) ] ) / 2;
+}
+
+/** هر کالا یک رأی، صرف‌نظر از اندازه‌ی بسته. گرد کردن فقط در پایان. */
+function sp_retail_quote( $key, $products ) {
+	$ing  = sp_ingredients()[ $key ] ?? null;
+	$rule = sp_retail_map()[ $key ] ?? null;
+	if ( ! $ing || ! $rule ) {
+		return null;
+	}
+	$rows = array();
+	$seen = array();
+	foreach ( $products as $p ) {
+		$row = sp_retail_offer( $p, $rule, $ing );
+		if ( ! $row || isset( $seen[ $row['title'] ] ) || isset( $rows[ $row['id'] ] ) ) {
+			continue;
+		}
+		$seen[ $row['title'] ] = true;
+		$rows[ $row['id'] ]   = $row;
+	}
+	if ( ! $rows ) {
+		return null;
+	}
+	$all = array_column( $rows, 'unit_price' );
+	if ( 2 === count( $all ) && max( $all ) > 2 * min( $all ) ) {
+		return null;
+	}
+	$m = sp_src_median( $all );
+	$rows = array_values( array_filter( $rows, function ( $row ) use ( $m ) {
+		return $row['unit_price'] >= $m / 2 && $row['unit_price'] <= $m * 2;
+	} ) );
+	if ( ! $rows ) {
+		return null;
+	}
+	$vals = array_column( $rows, 'unit_price' );
+	// دو گروه ناسازگار، بدون شواهد کافی برای انتخاب یکی.
+	if ( 2 === count( $vals ) && max( $vals ) > 2 * min( $vals ) ) {
+		return null;
+	}
+	$price = round( sp_src_median( $vals ) );
+	$warn  = count( $rows ) < 3 ? 'نمونه کم' : ( max( $vals ) > 2 * min( $vals ) ? 'اختلاف زیاد قیمت‌ها' : '' );
+	return $price > 0 ? array(
+		'p' => $price, 'src' => 'digikala_fresh', 'samples' => $rows,
+		'review' => (bool) $warn,
+		'note' => ( $warn ? $warn . '، بررسی جداگانه · ' : '' ) . 'میانهٔ قیمت عادی ' . count( $rows ) . ' کالا',
+	) : null;
+}
+
+/** نشانی فقط از فهرست ثابت مواد ساخته می‌شود. هیچ داده‌ای از کاربران ارسال نمی‌شود. */
+function sp_retail_products( $query ) {
+	static $cookies = array();
+	$path = '@' === $query[0] ? 'categories/' . rawurlencode( substr( $query, 1 ) ) . '/search/' : 'search/?q=' . rawurlencode( $query );
+	$url  = 'https://api.digikala.com/fresh/v1/' . $path;
+	for ( $i = 0; $i < 2; $i++ ) {
+		$res = wp_remote_get( $url, array(
+			'timeout' => 8, 'redirection' => 0, 'limit_response_size' => 1500000,
+			'user-agent' => 'SoodpazPriceBot/2.0 (+https://soodpaz.com)',
+			'headers' => array( 'Accept' => 'application/json', 'Accept-Language' => 'fa-IR' ),
+			'cookies' => $cookies,
+		) );
+		if ( is_wp_error( $res ) ) {
+			return new WP_Error( 'network', 'خطای ارتباط با فروشگاه' );
+		}
+		$status = (int) wp_remote_retrieve_response_code( $res );
+		// در اولین درخواست، CDN کوکی می‌دهد و همان نشانی را برمی‌گرداند.
+		if ( 307 === $status && 0 === $i && wp_remote_retrieve_cookies( $res ) ) {
+			$cookies = wp_remote_retrieve_cookies( $res );
+			continue;
+		}
+		break;
+	}
+	if ( 200 !== $status ) {
+		return new WP_Error( 'http_' . $status, 'پاسخ فروشگاه ' . $status );
+	}
+	$json = json_decode( wp_remote_retrieve_body( $res ), true );
+	if ( 200 !== ( $json['status'] ?? null ) || ! is_array( $json['data']['products'] ?? null ) ) {
+		return new WP_Error( 'format', 'ساختار پاسخ فروشگاه قابل خواندن نیست' );
+	}
+	return $json['data']['products'];
+}
+
+/** یک صف برای اجرای دستی و هفتگی. درخواست‌های یکسان فقط یک بار انجام می‌شوند. */
 function sp_fetch_prices() {
-	if ( function_exists( 'set_time_limit' ) ) {
-		@set_time_limit( 300 ); // phpcs:ignore
+	$queue = array();
+	foreach ( sp_retail_map() as $key => $rule ) {
+		$queue[ $rule[0] ][] = $key;
 	}
-	$found = sp_src_mayadin() + sp_src_emalls(); // میادین اولویت دارد
-	$info  = sp_price_info();
-	$props = sp_price_proposals();
-	$today = current_time( 'Y-m-d' );
-	$new   = 0;
-	foreach ( $found as $key => $r ) {
-		if ( ! isset( $info[ $key ] ) || $r['p'] <= 0 ) {
-			continue;
-		}
-		$cur = $info[ $key ]['p'];
-		if ( $cur && abs( $r['p'] - $cur ) / $cur < 0.01 ) {
-			unset( $props[ $key ] );
-			continue;
-		}
-		$r['date']     = $today;
-		$props[ $key ] = $r;
-		$new++;
+	$job = array(
+		'started' => time(), 'queue' => $queue, 'total' => count( $queue ),
+		'found' => array(), 'errors' => array(), 'failures' => 0,
+	);
+	if ( add_option( 'sp_retail_job', $job, '', false ) ) {
+		update_option( 'sp_retail_active', 1, true );
+		sp_retail_batch();
 	}
-	update_option( 'sp_price_proposals', $props, false );
-	$total = count( sp_ingredients() );
-	update_option( 'sp_price_fetch_log', array(
-		'time'    => current_time( 'Y-m-d H:i' ),
-		'summary' => count( $found ) . ' ماده از ' . $total . ' پیدا شد، ' . $new . ' پیشنهاد تازه',
-		'missing' => array_values( array_diff( array_keys( sp_ingredients() ), array_keys( $found ) ) ),
-	), false );
-	return $new;
 }
 
-/* هر هفته، صبح شنبه (اگر سایت بازدید داشته باشد، وردپرس اجرایش می‌کند). */
+function sp_retail_finish( $job ) {
+	$info  = sp_price_info();
+	$props = array();
+	foreach ( $job['found'] as $key => $row ) {
+		if ( ! isset( $info[ $key ] ) ) {
+			continue;
+		}
+		$cur = $info[ $key ];
+		// منبع قدیمی حتی با قیمت برابر باید امکان جایگزینی داشته باشد.
+		if ( 'digikala_fresh' === $cur['src'] && $cur['p'] && abs( $row['p'] - $cur['p'] ) / $cur['p'] < 0.01 ) {
+			continue;
+		}
+		$props[ $key ] = $row;
+	}
+	$missing = array_diff( array_keys( $info ), array_keys( $job['found'] ) );
+	update_option( 'sp_price_proposals', $props, false );
+	update_option( 'sp_price_fetch_log', array(
+		'source'  => 'digikala_fresh',
+		'time'    => current_time( 'Y-m-d H:i' ),
+		'summary' => count( $job['found'] ) . ' ماده از ' . count( $info ) . ' پیدا شد، ' . count( $props ) . ' پیشنهاد تازه',
+		'missing' => array_values( $missing ),
+		'errors'  => $job['errors'],
+	), false );
+	delete_option( 'sp_retail_job' );
+	delete_option( 'sp_retail_active' );
+}
+
+/** هر اجرا کوتاه است تا هاست اشتراکی وسط دریافت قیمت‌ها متوقف نشود. */
+function sp_retail_batch() {
+	$start = time();
+	if ( get_option( 'sp_retail_lock', 0 ) && (int) get_option( 'sp_retail_lock' ) < $start - 90 ) {
+		delete_option( 'sp_retail_lock' );
+	}
+	if ( ! add_option( 'sp_retail_lock', $start, '', false ) ) {
+		return;
+	}
+	try {
+		$job = get_option( 'sp_retail_job' );
+		if ( ! $job ) {
+			return;
+		}
+		if ( $job['started'] < $start - DAY_IN_SECONDS ) {
+			$job['errors'][] = 'دریافت بیش از یک روز طول کشید. دوباره اجرا کن.';
+			$job['found'] = array();
+			sp_retail_finish( $job );
+			return;
+		}
+		for ( $i = 0; $i < 5 && $job['queue'] && time() - $start < 12; $i++ ) {
+			if ( $i ) {
+				usleep( 1100000 );
+			}
+			$query = array_key_first( $job['queue'] );
+			$keys  = $job['queue'][ $query ];
+			$items = sp_retail_products( $query );
+			unset( $job['queue'][ $query ] );
+			if ( is_wp_error( $items ) ) {
+				$job['errors'][] = $items->get_error_message() . ' (' . $query . ')';
+				$job['failures']++;
+				if ( $job['failures'] >= 3 || in_array( $items->get_error_code(), array( 'http_403', 'http_429' ), true ) ) {
+					$job['errors'][] = 'دریافت متوقف شد. بعداً دوباره اجرا کن.';
+					$job['queue'] = array();
+				}
+				break;
+			}
+			$job['failures'] = 0;
+			foreach ( $keys as $key ) {
+				$row = sp_retail_quote( $key, $items );
+				if ( $row ) {
+					$row['date'] = current_time( 'Y-m-d' );
+					$job['found'][ $key ] = $row;
+				}
+			}
+		}
+		if ( $job['queue'] ) {
+			update_option( 'sp_retail_job', $job, false );
+			wp_schedule_single_event( time() + 10, 'sp_retail_batch' );
+		} else {
+			sp_retail_finish( $job );
+		}
+	} finally {
+		delete_option( 'sp_retail_lock' );
+	}
+}
+
 add_action( 'init', function () {
+	// نخستین دریافت پس از نصب نسخهٔ فروشگاهی نیز صرفاً برای بررسی مدیر است.
+	if ( ! get_option( 'sp_retail_installed' ) && wp_schedule_single_event( time() + 5, 'sp_retail_first_run' ) ) {
+		add_option( 'sp_retail_installed', 1, '', true );
+	}
 	if ( ! wp_next_scheduled( 'sp_weekly_prices' ) ) {
 		$next = strtotime( 'next saturday 06:30', current_time( 'timestamp' ) ) - (int) ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
 		wp_schedule_event( $next, 'weekly', 'sp_weekly_prices' );
 	}
+	// ادامه‌ی صف در صورت قطع اجرای قبلی، بدون تماس فروشگاهی در درخواست بازدیدکننده.
+	if ( get_option( 'sp_retail_active' ) && ! wp_next_scheduled( 'sp_retail_batch' ) && (int) get_option( 'sp_retail_lock' ) < time() - 90 ) {
+		wp_schedule_single_event( time() + 1, 'sp_retail_batch' );
+	}
 } );
+add_action( 'sp_retail_batch', 'sp_retail_batch' );
 add_action( 'sp_weekly_prices', 'sp_fetch_prices' );
+add_action( 'sp_retail_first_run', 'sp_fetch_prices' );
 
-/* دکمه‌ی «همین الان بگیر» در پیشخوان. */
 add_action( 'admin_post_sp_fetch_prices', function () {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( 'دسترسی ندارید.' );
