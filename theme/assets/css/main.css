@@ -43,6 +43,15 @@ p { margin: 0 0 1em; }
 .sp-script--light { color: var(--mustard); }
 .sp-lead { font-size: 18px; color: var(--muted); max-width: 34em; }
 .sp-sub { color: var(--muted); }
+
+/* اندازهٔ مشترک پاراگراف‌های معرفی در گوشی؛ نه تیتر، دکمه یا متن مقاله. */
+@media (max-width: 720px) {
+	:root { --sp-intro-size: 1rem; --sp-intro-leading: 1.75; }
+	.sp-lead, p.sp-sub {
+		font-size: var(--sp-intro-size);
+		line-height: var(--sp-intro-leading);
+	}
+}
 .sp-small { font-size: 14px; color: var(--muted); }
 .sp-center { text-align: center; }
 .sp-chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 10px; border-radius: 999px; background: var(--stone); color: var(--muted); }
@@ -1469,7 +1478,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-guide-hero__grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 54px; align-items: center; }
 .sp-guide-hero__copy { position: relative; z-index: 2; }
 .sp-guide-hero .sp-h1 { max-width: 700px; margin: 0 0 16px; }
-.sp-guide-hero .sp-sub { max-width: 610px; font-size: 17px; line-height: 2.1; }
+.sp-guide-hero .sp-sub { max-width: 610px; font-size: var(--sp-intro-size, 17px); line-height: var(--sp-intro-leading, 2.1); }
 .sp-guide-hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .sp-guide-hero__facts { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 30px; }
 .sp-guide-hero__facts span { display: grid; gap: 2px; }
