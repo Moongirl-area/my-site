@@ -52,6 +52,7 @@ $sp_tabs = array(
 	'radar' => array( 'رادار سود و ضرر', 'tag' ),
 	'reads' => array( 'خوندنی‌ها', 'book', count( $sp_posts ) ),
 	'plan'  => array( 'اشتراک', 'clock' ),
+	'notifications' => array( 'اعلان‌ها', 'bell' ),
 	'pay'   => array( 'ارتقا به پرو', 'spark' ),
 );
 $sp_sales = sp_sm_enabled( $sp_uid );
@@ -77,7 +78,7 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 				<?php foreach ( $sp_tabs as $k => $t ) : ?>
 					<li><button type="button" class="sp-rail__b<?php echo 'home' === $k ? ' is-on' : ''; ?>" data-tab="<?php echo esc_attr( $k ); ?>" aria-selected="<?php echo 'home' === $k ? 'true' : 'false'; ?>">
 						<?php echo sp_icon( $t[1], 18 ); // phpcs:ignore ?><span><?php echo esc_html( $t[0] ); ?></span>
-						<?php if ( isset( $t[2] ) && $t[2] ) : ?><i><?php echo esc_html( sp_fa( $t[2] ) ); ?></i><?php endif; ?>
+						<?php if ( 'notifications' === $k ) : ?><i id="sp-inbox-badge" hidden aria-hidden="true"></i><?php elseif ( isset( $t[2] ) && $t[2] ) : ?><i><?php echo esc_html( sp_fa( $t[2] ) ); ?></i><?php endif; ?>
 					</button></li>
 				<?php endforeach; ?>
 			</ul>
@@ -88,6 +89,9 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 		</nav>
 
 		<div class="sp-dmain">
+			<div class="sp-dpanel" data-panel="notifications" hidden>
+				<?php sp_um_render_inbox(); ?>
+			</div>
 
 			<!-- ===== تب خلاصه ===== -->
 			<?php if ( $sp_sales ) : ?>
