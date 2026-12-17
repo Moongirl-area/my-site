@@ -73,18 +73,40 @@ $sp_firsts  = array(
 </section>
 
 <!-- ۲. سوئیچ آشپزخونه + دردها -->
-<section class="sp-pains">
+<section class="sp-pains sp-pains--story" aria-labelledby="sp-pains-title">
 	<div class="sp-wrap">
 		<?php sp_kitchen_switch(); ?>
+		<div class="sp-pains__intro">
+			<p>قبل از قیمت دادن</p>
+			<h2 id="sp-pains-title">چی از حسابت جا می‌مونه؟</h2>
+		</div>
 		<div class="sp-pains__grid" data-only="sweet">
-			<div class="sp-pain"><span class="sp-pain__ico" style="--c:#E03A3E"><?php echo sp_icon( 'tag', 22 ); ?></span><p>قیمت‌هات مال دو ماه پیشه؛ خامه و شکلات از اون موقع چند بار گرون شدن.</p></div>
-			<div class="sp-pain"><span class="sp-pain__ico" style="--c:#E9A23B"><?php echo sp_icon( 'flame', 22 ); ?></span><p>سه ساعت پای کیک وایسادی. دستمزدش کجای قیمته؟</p></div>
-			<div class="sp-pain"><span class="sp-pain__ico" style="--c:#149C98"><?php echo sp_icon( 'calc', 22 ); ?></span><p>کیکی که از همه بیشتر سفارش داره، شاید همونیه که باهاش ضرر می‌کنی.</p></div>
+			<article class="sp-pain sp-pain--berry">
+				<span class="sp-pain__ico" aria-hidden="true"><?php echo sp_icon( 'tag', 22 ); ?></span>
+				<div class="sp-pain__text"><h3>قیمت مواد</h3><p>قیمت‌هات مال دو ماه پیشه؛ خامه و شکلات از اون موقع چند بار گرون شدن.</p></div>
+			</article>
+			<article class="sp-pain sp-pain--saffron">
+				<span class="sp-pain__ico" aria-hidden="true"><?php echo sp_icon( 'flame', 22 ); ?></span>
+				<div class="sp-pain__text"><h3>دستمزدت</h3><p>سه ساعت پای کیک وایسادی. دستمزدش کجای قیمته؟</p></div>
+			</article>
+			<article class="sp-pain sp-pain--pistachio">
+				<span class="sp-pain__ico" aria-hidden="true"><?php echo sp_icon( 'calc', 22 ); ?></span>
+				<div class="sp-pain__text"><h3>سود واقعی</h3><p>کیکی که از همه بیشتر سفارش داره، شاید همونیه که باهاش ضرر می‌کنی.</p></div>
+			</article>
 		</div>
 		<div class="sp-pains__grid" data-only="food">
-			<div class="sp-pain"><span class="sp-pain__ico" style="--c:#E03A3E"><?php echo sp_icon( 'tag', 22 ); ?></span><p>منوی این هفته رو با قیمت گوشت ماه پیش بستی؟</p></div>
-			<div class="sp-pain"><span class="sp-pain__ico" style="--c:#E9A23B"><?php echo sp_icon( 'box', 22 ); ?></span><p>خورش چهار ساعت روی گاز بوده. پول گاز و ظرف و دستمزدت کجای قیمته؟</p></div>
-			<div class="sp-pain"><span class="sp-pain__ico" style="--c:#149C98"><?php echo sp_icon( 'calc', 22 ); ?></span><p>قیمت رستوران بغلی رو برداشتی؟ اون گوشت رو عمده می‌خره، تو نه.</p></div>
+			<article class="sp-pain sp-pain--berry">
+				<span class="sp-pain__ico" aria-hidden="true"><?php echo sp_icon( 'tag', 22 ); ?></span>
+				<div class="sp-pain__text"><h3>قیمت مواد</h3><p>منوی این هفته رو با قیمت گوشت ماه پیش بستی؟</p></div>
+			</article>
+			<article class="sp-pain sp-pain--saffron">
+				<span class="sp-pain__ico" aria-hidden="true"><?php echo sp_icon( 'box', 22 ); ?></span>
+				<div class="sp-pain__text"><h3>گاز، ظرف و دستمزد</h3><p>خورش چهار ساعت روی گاز بوده. پول گاز و ظرف و دستمزدت کجای قیمته؟</p></div>
+			</article>
+			<article class="sp-pain sp-pain--pistachio">
+				<span class="sp-pain__ico" aria-hidden="true"><?php echo sp_icon( 'calc', 22 ); ?></span>
+				<div class="sp-pain__text"><h3>قیمت فروش</h3><p>قیمت رستوران بغلی رو برداشتی؟ اون گوشت رو عمده می‌خره، تو نه.</p></div>
+			</article>
 		</div>
 	</div>
 </section>
