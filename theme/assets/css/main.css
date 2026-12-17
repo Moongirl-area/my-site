@@ -1905,18 +1905,15 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
   position: relative; isolation: isolate; overflow: hidden;
   min-inline-size: 0; padding: clamp(14px, 2vw, 22px);
   border: 1px solid color-mix(in srgb, var(--c) 22%, #fff);
-  border-radius: 20px; background: linear-gradient(150deg, var(--feature-tint), #fff 77%);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 10px 4px, transparent 40px, color-mix(in srgb, var(--c) 12%, transparent) 41px, transparent 42px 53px, color-mix(in srgb, var(--c) 7%, transparent) 54px, transparent 55px),
+    linear-gradient(150deg, var(--feature-tint), #fff 77%);
   box-shadow: 0 5px 16px #4223100d;
 }
 .sp-feature-grid--editorial .sp-benefit--price { --c: #236450; --feature-tint: #e9f4ed; }
 .sp-feature-grid--editorial .sp-benefit--recipe { --c: #805415; --feature-tint: #fff3db; }
 .sp-feature-grid--editorial .sp-benefit--loss { --c: #933a43; --feature-tint: #faeaed; }
-.sp-benefit::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  inset-block-start: -49px; inset-inline-end: -53px; inline-size: 120px; block-size: 120px;
-  border: 1px solid color-mix(in srgb, var(--c) 19%, transparent); border-radius: 50%;
-  box-shadow: 0 0 0 12px color-mix(in srgb, var(--c) 5%, transparent), 0 0 0 24px color-mix(in srgb, var(--c) 3%, transparent);
-}
 .sp-benefit__top { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
 .sp-benefit .sp-feature__ico { inline-size: 39px; block-size: 39px; border-radius: 12px; }
 .sp-benefit__label { color: var(--c); font-size: .75rem; font-weight: 750; line-height: 1.5; }
