@@ -264,17 +264,35 @@ add_action( 'rest_api_init', function () {
 		'methods'             => 'POST',
 		'permission_callback' => function () { return is_user_logged_in(); },
 		'callback'            => function ( WP_REST_Request $r ) {
+			$uid = get_current_user_id();
+			$old_store = sp_user_store( $uid );
 			$body = $r->get_json_params();
 			$keep = array();
 			foreach ( array( 'recipes', 'prices', 'ings', 'prefs', 'last' ) as $k ) {
 				$keep[ $k ] = isset( $body[ $k ] ) && is_array( $body[ $k ] ) ? $body[ $k ] : array();
 			}
-			$keep = apply_filters( 'sp_store_before_save', $keep, get_current_user_id() );
+			$deleted = (array) ( $old_store['deleted_recipes'] ?? array() );
+			foreach ( $deleted as $id => $ts ) {
+				unset( $keep['recipes'][ $id ] );
+			}
+			foreach ( $keep['last'] as $key => $ref ) {
+				if ( is_string( $ref ) && 0 === strpos( $ref, 'my:' ) && isset( $deleted[ substr( $ref, 3 ) ] ) ) {
+					unset( $keep['last'][ $key ] );
+				}
+			}
+			$keep = apply_filters( 'sp_store_before_save', $keep, $uid );
 			if ( strlen( wp_json_encode( $keep ) ) > 400000 ) {
 				return new WP_Error( 'too_big', 'حجم دستورها زیاده.', array( 'status' => 413 ) );
 			}
-			$uid       = get_current_user_id();
-			$old_store = sp_user_store( $uid );
+			if ( function_exists( 'sp_dash_price_baselines' ) ) {
+				$keep['price_baselines'] = sp_dash_price_baselines( $uid, $keep, $old_store );
+			}
+			if ( $deleted ) {
+				$keep['deleted_recipes'] = $deleted;
+			}
+			if ( $keep !== $old_store && ! update_user_meta( $uid, 'sp_calc_store', $keep, $old_store ) && $keep !== sp_user_store( $uid ) ) {
+				return new WP_Error( 'recipe_store_conflict', 'دستورها تغییر کرده‌اند؛ صفحه را دوباره باز کن.', array( 'status' => 409 ) );
+			}
 			if ( function_exists( 'soodpaz_ua_log_event' ) ) {
 				$old_recipes = isset( $old_store['recipes'] ) && is_array( $old_store['recipes'] ) ? $old_store['recipes'] : array();
 				$new_recipes = isset( $keep['recipes'] ) && is_array( $keep['recipes'] ) ? $keep['recipes'] : array();
@@ -299,10 +317,6 @@ add_action( 'rest_api_init', function () {
 					}
 				}
 			}
-			if ( function_exists( 'sp_dash_price_baselines' ) ) {
-				$keep['price_baselines'] = sp_dash_price_baselines( $uid, $keep, $old_store );
-			}
-			update_user_meta( $uid, 'sp_calc_store', $keep );
 			return array( 'ok' => true );
 		},
 	) );
@@ -320,7 +334,7 @@ function sp_calc_user_data() {
 		$u          = wp_get_current_user();
 		$d['name']  = $u->display_name;
 		$store = sp_user_store( $u->ID );
-		unset( $store['price_baselines'] ); // دادهٔ مقایسه فقط روی سرور می‌ماند.
+		unset( $store['price_baselines'], $store['deleted_recipes'] ); // دادهٔ مقایسه فقط روی سرور می‌ماند.
 		$d['store'] = (object) $store;
 		$d['rest']  = esc_url_raw( rest_url( 'soodpaz/v1/store' ) );
 		$d['suggest'] = esc_url_raw( rest_url( 'soodpaz/v1/ingredient-suggestions' ) );
