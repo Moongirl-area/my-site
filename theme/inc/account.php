@@ -299,6 +299,9 @@ add_action( 'rest_api_init', function () {
 					}
 				}
 			}
+			if ( function_exists( 'sp_dash_price_baselines' ) ) {
+				$keep['price_baselines'] = sp_dash_price_baselines( $uid, $keep, $old_store );
+			}
 			update_user_meta( $uid, 'sp_calc_store', $keep );
 			return array( 'ok' => true );
 		},
@@ -316,7 +319,9 @@ function sp_calc_user_data() {
 	if ( $d['in'] ) {
 		$u          = wp_get_current_user();
 		$d['name']  = $u->display_name;
-		$d['store'] = (object) sp_user_store( $u->ID );
+		$store = sp_user_store( $u->ID );
+		unset( $store['price_baselines'] ); // دادهٔ مقایسه فقط روی سرور می‌ماند.
+		$d['store'] = (object) $store;
 		$d['rest']  = esc_url_raw( rest_url( 'soodpaz/v1/store' ) );
 		$d['suggest'] = esc_url_raw( rest_url( 'soodpaz/v1/ingredient-suggestions' ) );
 		$d['nonce'] = wp_create_nonce( 'wp_rest' );
