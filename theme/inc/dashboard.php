@@ -35,6 +35,69 @@ function sp_dash_recipes( $uid ) {
 	return $r;
 }
 
+/** تصویر قیمت‌های مؤثر مواد؛ از اولین ذخیره پس از راه‌اندازی، نه تاریخچهٔ حدسی. */
+function sp_dash_price_baselines( $uid, $store, $old_store ) {
+	$baselines = array();
+	if ( empty( $store['recipes'] ) ) {
+		return $baselines;
+	}
+	list( , , $reference, $ingredients, $units ) = sp_v1_cost_context( $uid, $store );
+	foreach ( $store['recipes'] as $id => $recipe ) {
+		if ( ! is_array( $recipe ) ) {
+			continue;
+		}
+		$previous = $old_store['price_baselines'][ $id ] ?? array();
+		if ( $previous && ( $recipe['items'] ?? array() ) === ( $old_store['recipes'][ $id ]['items'] ?? array() ) && ( $store['ings'] ?? array() ) === ( $old_store['ings'] ?? array() ) ) {
+			$baselines[ $id ] = $previous;
+			continue;
+		}
+		$cost = sp_v1_radar_cost( $recipe, $store, $reference, $ingredients, $units );
+		if ( 'incomplete' === $cost['state'] || count( $cost['materials'] ) > 80 ) {
+			if ( $previous ) { $baselines[ $id ] = $previous; }
+			continue;
+		}
+		$prices = array();
+		foreach ( $cost['materials'] as $key => $line ) {
+			$prices[ $key ] = array( 'p' => $line['price'], 'u' => $line['unit'] );
+		}
+		ksort( $prices );
+		$old_prices = $previous['prices'] ?? array();
+		$same_basis = array_keys( $prices ) === array_keys( $old_prices );
+		if ( $same_basis ) {
+			foreach ( $prices as $key => $line ) {
+				if ( $line['u'] !== ( $old_prices[ $key ]['u'] ?? null ) ) {
+					$same_basis = false;
+					break;
+				}
+			}
+		}
+		$baselines[ $id ] = $same_basis ? $previous : array( 'prices' => $prices );
+	}
+	return $baselines;
+}
+
+/** اثر تغییر قیمت مواد، با مقدارهای یکسان و بر حسب یک واحد فروش. */
+function sp_dash_price_delta( $current, $baseline ) {
+	if ( 'incomplete' === $current['state'] || empty( $baseline['prices'] ) || count( $current['materials'] ) !== count( $baseline['prices'] ) ) {
+		return null;
+	}
+	$rows = array();
+	$delta = 0.0;
+	foreach ( $current['materials'] as $key => $line ) {
+		$was = $baseline['prices'][ $key ] ?? array();
+		if ( empty( $was['p'] ) || $was['u'] !== $line['unit'] ) {
+			return null;
+		}
+		$effect = ( $line['price'] - $was['p'] ) * ( $line['cost'] / $line['price'] ) / $current['n'];
+		$delta += $effect;
+		if ( round( $effect ) ) {
+			$rows[] = array( 'name' => $line['name'], 'effect' => $effect );
+		}
+	}
+	usort( $rows, function ( $a, $b ) { return abs( $b['effect'] ) <=> abs( $a['effect'] ); } );
+	return array( 'delta' => round( $delta ), 'rows' => $rows );
+}
+
 /** جمع‌بندی عددی دستورها برای کارت‌ها و نمودار. */
 function sp_dash_stats( $recipes, $uid = 0 ) {
 	$uid = $uid ?: get_current_user_id();
@@ -44,6 +107,7 @@ function sp_dash_stats( $recipes, $uid = 0 ) {
 		if ( ! is_array( $r ) ) continue;
 		$o['count']++;
 		$s = sp_v1_radar_cost( $r, $store, $reference, $ingredients, $units );
+		$s['price_change'] = sp_dash_price_delta( $s, $store['price_baselines'][ $id ] ?? array() );
 		$o['costs'][ $id ] = $s;
 		if ( 'incomplete' === $s['state'] ) continue;
 		$n = $s['n'];
@@ -147,3 +211,11 @@ add_action( 'wp_enqueue_scripts', function () {
 		'login' => add_query_arg( 'redirect_to', rawurlencode( is_singular() ? get_permalink() : sp_dash_url() ), sp_url( 'login' ) ),
 	) );
 }, 20 );
+
+add_action( 'wp_enqueue_scripts', function () {
+	if ( ! is_page( 'dashboard' ) ) { return; }
+	$css = '/assets/css/recipe-cards.css';
+	wp_enqueue_style( 'sp-recipe-cards', SP_URI . $css, array( 'sp-main' ), filemtime( SP_DIR . $css ) );
+	$js = '/assets/js/recipe-cards.js';
+	wp_enqueue_script( 'sp-recipe-cards', SP_URI . $js, array(), filemtime( SP_DIR . $js ), true );
+}, 30 );
