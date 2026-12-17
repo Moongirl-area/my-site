@@ -370,6 +370,9 @@ p { margin: 0 0 1em; }
 	.sp-field-row { grid-template-columns: 1fr; gap: 0; }
 	.sp-actions .sp-btn { width: 100%; }
 	.sp-meta { gap: 18px; }
+	.sp-hero__text .sp-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+	.sp-hero__text .sp-meta li { justify-content: center; gap: clamp(4px, 1.4vw, 9px); min-inline-size: 0; }
+	.sp-hero__text .sp-meta li > span { text-align: center; }
 }
 .sp-result__head .sp-ph span, .sp-calc-hero .sp-ph span { display: none; }
 .sp-widget--price .sp-widget__title { padding-left: 46px; }
