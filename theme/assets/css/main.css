@@ -1206,8 +1206,6 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 
 /* ستون تب‌ها */
 .sp-rail { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 26px; background: linear-gradient(170deg, #2C2C31, #1D1D20); box-shadow: 0 20px 46px rgba(20, 20, 24, .3); }
-.sp-rail__toggle { display: none; }
-.sp-rail__links { display: contents; }
 .sp-rail__me { display: flex; align-items: center; gap: 11px; padding: 6px 4px 14px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
 .sp-rail__av { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: linear-gradient(145deg, #F2A33A, #E8673C); color: #fff; font-family: var(--display); font-weight: 900; font-size: 19px; box-shadow: 0 8px 16px rgba(232, 103, 60, .35), inset 0 1px 0 rgba(255, 255, 255, .4); }
 .sp-rail__name { display: grid; min-width: 0; }
@@ -1724,52 +1722,13 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
   .sp-dstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sp-rail {
     gap: 0;
-    padding: 0;
+    padding: 10px;
     border: 1px solid #eae0d5;
     border-radius: 20px;
     background: #fffdf9;
     box-shadow: 0 8px 22px rgba(59, 36, 24, .06);
   }
   .sp-rail__me { display: none; }
-  .sp-rail.has-disclosure:not(.is-open) .sp-rail__links { display: none; }
-  .sp-rail__toggle:not([hidden]) {
-    display: flex;
-    width: 100%;
-    min-height: 62px;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-    border: 0;
-    border-radius: inherit;
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-  .sp-rail__toggle-icon {
-    display: grid;
-    flex: 0 0 38px;
-    height: 38px;
-    place-items: center;
-    border-radius: 12px;
-    background: #ffede5;
-    color: #9e3e20;
-  }
-  .sp-rail__where { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
-  .sp-rail__where small { color: #6a625b; font-size: 11px; }
-  .sp-rail__where strong { font-size: 15px; }
-  .sp-rail__toggle-hint { display: flex; align-items: center; gap: 7px; color: #5d5147; font-size: 12px; font-weight: 700; }
-  .sp-rail__toggle-hint::after {
-    content: '';
-    width: 7px;
-    height: 7px;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    transform: rotate(45deg) translateY(-2px);
-  }
-  .sp-rail.is-open .sp-rail__toggle-hint::after { transform: rotate(225deg); }
-  .sp-rail__links { display: block; min-width: 0; padding: 0 10px 10px; }
   .sp-rail__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .sp-rail__list li { min-width: 0; }
   .sp-rail__b {
@@ -1793,5 +1752,5 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
   .sp-rail__new, .sp-rail__new:hover { background: #fff0e8; color: #8d381d; }
   .sp-rail__out { color: #63574c; }
   .sp-rail[data-current-tab="recs"] .sp-rail__new { display: none; }
-  .sp-rail__toggle:focus-visible, .sp-rail__b:focus-visible, .sp-rail__foot a:focus-visible { outline: 2px solid #9e3e20; outline-offset: 2px; }
+  .sp-rail__b:focus-visible, .sp-rail__foot a:focus-visible { outline: 2px solid #9e3e20; outline-offset: 2px; }
 }
