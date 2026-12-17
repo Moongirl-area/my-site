@@ -74,18 +74,47 @@
 	document.addEventListener('click', function (e) {
 		var c = e.target.closest('[data-copy]');
 		if (c) {
-			var t = c.dataset.copy, done = function () {
-				var s = c.querySelector('span') || c, old = c.textContent;
-				c.textContent = 'کپی شد ✓';
-				setTimeout(function () { c.textContent = old; }, 1600);
-			};
-			if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, done);
-			else {
-				var i = document.createElement('input');
-				i.value = t; document.body.appendChild(i); i.select();
-				try { document.execCommand('copy'); } catch (err) {}
-				document.body.removeChild(i); done();
+			var t = c.dataset.copy;
+			var label = c.querySelector('[data-copy-label]');
+			var box = c.closest('.sp-cardbox');
+			var feedback = box && box.querySelector('[role="status"]');
+			var old = c._spCopyDefault || (label ? label.textContent : c.textContent);
+			c._spCopyDefault = old;
+			function finish(ok) {
+				if (feedback) {
+					feedback.hidden = false;
+					feedback.textContent = ok ? 'شماره کارت کپی شد.' : 'کپی نشد. شماره رو انتخاب کن و دستی کپی کن.';
+					feedback.classList.toggle('is-error', !ok);
+				}
+				if (!ok || !label) return;
+				label.textContent = 'کپی شد ✓';
+				clearTimeout(c._spCopyReset);
+				c._spCopyReset = setTimeout(function () { label.textContent = old; }, 1600);
 			}
+			function fallback() {
+				var input = document.createElement('textarea');
+				input.value = t;
+				input.setAttribute('readonly', '');
+				input.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+				document.body.appendChild(input);
+				input.select();
+				var copied = false;
+				try { copied = document.execCommand('copy'); } catch (err) {}
+				input.remove();
+				c.focus({ preventScroll: true });
+				finish(copied);
+			}
+			if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+				navigator.clipboard.writeText(t).then(function () { finish(true); }, fallback);
+			} else fallback();
+			return;
+		}
+		var jump = e.target.closest('[data-receipt-jump]');
+		var receipt = jump && document.getElementById('sp-pay-receipt');
+		if (receipt) {
+			e.preventDefault();
+			receipt.querySelector('h2').focus({ preventScroll: true });
+			receipt.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 			return;
 		}
 		var g = e.target.closest('[data-tab-go]');
@@ -98,7 +127,13 @@
 	if (amt) {
 		Array.prototype.forEach.call(document.querySelectorAll('input[name="plan"]'), function (r) {
 			r.addEventListener('change', function () {
-				amt.value = (+r.dataset.price || 0).toLocaleString('fa-IR');
+				if (!r.checked) return;
+				var formatted = (+r.dataset.price || 0).toLocaleString('fa-IR');
+				amt.value = formatted;
+				var total = document.getElementById('sp-pay-plan-total');
+				var title = document.getElementById('sp-pay-plan-name');
+				if (total) total.textContent = formatted;
+				if (title) title.textContent = r.dataset.planName || '';
 			});
 		});
 	}

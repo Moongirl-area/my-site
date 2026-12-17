@@ -1397,10 +1397,31 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-planpick__p { display: flex; align-items: baseline; gap: 5px; margin: 8px 0 6px; font-family: var(--display); font-weight: 900; font-size: 24px; color: var(--ink); }
 .sp-planpick__p small { font-size: 13px; font-weight: 700; color: var(--muted); }
 .sp-planpick__box > small { display: block; font-size: 12.5px; line-height: 1.8; color: var(--muted); }
-.sp-cardbox { margin-top: 14px; padding: 20px; border-radius: 20px; background: linear-gradient(140deg, #2E2E33, #4A2E2A 70%, #7E3523); color: #fff; box-shadow: 0 16px 34px rgba(30, 20, 18, .24); }
-.sp-cardbox__top { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; color: #E3D2C8; }
-.sp-cardbox__num { margin: 14px 0; font-family: var(--display); font-weight: 900; font-size: clamp(20px, 5vw, 29px); letter-spacing: 2px; direction: ltr; text-align: center; }
-.sp-cardbox__bot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13.5px; color: #E3D2C8; }
+.sp-pay-destination__summary { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; margin: 15px 0 12px; padding: 11px 12px; border: 1px solid #ecdccd; border-radius: 13px; background: #fff7ef; color: #44271c; }
+.sp-pay-destination__summary div { min-width: 0; overflow-wrap: anywhere; }
+.sp-pay-destination__summary div + div { padding-inline-start: 9px; border-inline-start: 1px solid #e9d4c4; }
+.sp-pay-destination__summary small { display: block; color: #735547; font-size: .74rem; margin-bottom: 2px; }
+.sp-pay-destination__summary b { display: block; font-size: .88rem; }
+.sp-pay-destination__summary bdi { font-family: var(--display); font-size: clamp(.96rem, 4.5vw, 1.32rem); font-weight: 850; }
+.sp-pay-destination__summary b span { font-size: .74rem; font-weight: 650; }
+.sp-cardbox { position: relative; overflow: hidden; isolation: isolate; padding: clamp(12px,4vw,20px); border: 1px solid #71402f; border-radius: 17px; background: linear-gradient(135deg,#38221f 0%,#4e2a28 64%,#783c30 100%); color: #fff7ed; box-shadow: 0 9px 24px #3920192b; }
+.sp-cardbox::before { content: ""; position: absolute; z-index: -1; inset: auto auto -94px -34px; width: 204px; height: 204px; border-radius: 50%; border: 1px solid #ffcfab39; box-shadow: 0 0 0 18px #ffcfab12, 0 0 0 36px #ffcfab0c; pointer-events: none; }
+.sp-cardbox__top,.sp-cardbox__bot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sp-cardbox__top b { font-size: .94rem; overflow-wrap: anywhere; }
+.sp-cardbox__top span { padding: 2px 8px; border: 1px solid #ffd8ba65; border-radius: 30px; color: #ffe3d0; font-size: .73rem; }
+.sp-cardbox__num { margin: 14px 0 12px; padding: 10px 4px; border-radius: 10px; background: #21131155; color: #fff; font-family: var(--display); font-weight: 850; font-size: clamp(.94rem,4.5vw,1.52rem); letter-spacing: 0; direction: ltr; text-align: center; user-select: all; overflow-wrap: anywhere; }
+.sp-cardbox__owner { min-width: 0; font-size: .82rem; overflow-wrap: anywhere; }
+.sp-cardbox__owner small { display: block; font-size: .7rem; color: #ffe3d0; }
+.sp-cardbox__copy { min-height: 44px; padding: 6px 10px; border: 1px solid #ffd0a3; border-radius: 10px; background: #f9d3aa; color: #40251c; font-size: .79rem; box-shadow: none; }
+.sp-cardbox__copy:hover { background: #ffe4c8; color: #40251c; }
+.sp-cardbox__copy:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.sp-cardbox__status { margin: 6px 0 0; font-size: .76rem; color: #fff0d7; }
+.sp-cardbox__status[hidden] { display: none !important; }
+.sp-cardbox__status.is-error { color: #ffdbce; }
+.sp-pay-destination__next { margin-top: 11px; color: var(--muted); font-size: .84rem; }
+.sp-pay-destination__next p { margin: 0; }
+.sp-pay-destination__next a { display: inline-flex; align-items: center; min-height: 40px; gap: 5px; font-weight: 800; color: #8a3521; }
+.sp-pay-receipt { scroll-margin-top: 10rem; }
 .sp-payf { display: grid; gap: 12px; margin-top: 14px; }
 .sp-pay .sp-payf + .sp-btn[type=submit] { margin-block-start: 14px; }
 .sp-payf label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
