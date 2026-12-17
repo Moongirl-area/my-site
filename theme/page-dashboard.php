@@ -34,7 +34,7 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 	$delta = $change['delta'] ?? 0;
 	$link = add_query_arg( 'r', $id, sp_url( 'calculator' ) );
 	?>
-	<article class="sp-recipecard" data-recipe-card data-name="<?php echo esc_attr( $name ); ?>" data-status="<?php echo esc_attr( $status ); ?>" data-changed="<?php echo $rows ? 'yes' : 'no'; ?>">
+	<article class="sp-recipecard" data-recipe-card data-kind="<?php echo $food ? 'food' : 'sweet'; ?>" data-name="<?php echo esc_attr( $name ); ?>" data-status="<?php echo esc_attr( $status ); ?>" data-changed="<?php echo $rows ? 'yes' : 'no'; ?>">
 		<header class="sp-recipecard__head">
 			<span class="sp-recipecard__media<?php echo $food ? ' is-food' : ''; ?>">
 				<?php if ( $image ) : ?>
@@ -45,7 +45,7 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 			</span>
 			<div class="sp-recipecard__title">
 				<h3><a href="<?php echo esc_url( $link ); ?>"><?php echo esc_html( $name ); ?></a></h3>
-				<p><?php echo esc_html( sp_fa( $r['yq'] ?? 1 ) . ' ' . ( $r['yu'] ?? '' ) ); ?><?php if ( $lock ) : ?> · فقط‌خواندنی<?php endif; ?></p>
+				<p><?php echo esc_html( sp_fa( $r['yq'] ?? 1 ) . ' ' . ( $r['yu'] ?? '' ) ); ?> · <?php echo $food ? 'آشپزی' : 'قنادی'; ?><?php if ( $lock ) : ?> · فقط‌خواندنی<?php endif; ?></p>
 			</div>
 		</header>
 		<div class="sp-recipecard__result is-<?php echo esc_attr( $status ); ?>">
@@ -83,7 +83,15 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 			<?php if ( $ok && ! $lock && sp_sm_enabled( get_current_user_id() ) ) : ?>
 				<button type="button" class="sp-btn sp-btn--paper sp-btn--sm" data-add-recipe="<?php echo esc_attr( $id ); ?>">افزودن به منوی فروش</button>
 			<?php endif; ?>
+			<button type="button" class="sp-recipecard__remove" data-recipe-delete aria-expanded="false" aria-label="<?php echo esc_attr( 'حذف ' . $name ); ?>" hidden><?php echo sp_icon( 'trash', 16 ); // phpcs:ignore ?> حذف</button>
 		</footer>
+		<form class="sp-recipecard__confirm" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" data-recipe-confirm hidden>
+			<input type="hidden" name="action" value="sp_dash_remove_recipe">
+			<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'sp_dash_remove_recipe' ) ); ?>">
+			<input type="hidden" name="recipe_id" value="<?php echo esc_attr( $id ); ?>">
+			<p>«<?php echo esc_html( $name ); ?>» از دستورهای من حذف بشه؟ این کار قابل برگشت نیست و محصول منوی فروش رو حذف نمی‌کنه.</p>
+			<div><button type="button" data-recipe-cancel>انصراف</button><button type="submit">حذف دستور</button></div>
+		</form>
 	</article>
 	<?php
 };
@@ -266,8 +274,17 @@ $sp_pick    = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] )
 					<h2><?php echo sp_icon( 'cake', 22 ); // phpcs:ignore ?>دستورهای من</h2>
 					<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( add_query_arg( 'new', '1', sp_url( 'calculator' ) ) ); ?>"><?php echo sp_icon( 'plus', 16 ); // phpcs:ignore ?>دستور تازه</a>
 				</div>
+				<?php $recipe_removed = is_string( $_GET['recipe_removed'] ?? null ) ? wp_unslash( $_GET['recipe_removed'] ) : ''; ?>
+				<?php if ( in_array( $recipe_removed, array( '0', '1' ), true ) ) : ?>
+					<p class="sp-recipe-library__feedback<?php echo '0' === $recipe_removed ? ' is-error' : ''; ?>" role="status"><?php echo '1' === $recipe_removed ? 'دستور حذف شد.' : 'دستور حذف نشد. اگر هنوز در فهرسته، دوباره امتحان کن.'; ?></p>
+				<?php endif; ?>
 				<?php if ( $sp_recs ) : ?>
 					<p class="sp-recipe-library__intro">وضعیت سود هر دستور با قیمت فروش خودته. همهٔ مبلغ‌ها به تومانه.</p>
+					<div class="sp-recipe-library__kinds" role="group" aria-label="دسته‌بندی دستورها" data-recipe-kinds hidden>
+						<button type="button" data-recipe-kind="" aria-pressed="true">همه</button>
+						<button type="button" data-recipe-kind="sweet" aria-pressed="false">قنادی</button>
+						<button type="button" data-recipe-kind="food" aria-pressed="false">آشپزی</button>
+					</div>
 					<div class="sp-recipe-library__tools" data-recipe-tools hidden>
 						<label><span>جست‌وجوی دستور</span><input type="search" data-recipe-search placeholder="مثلاً چیزکیک"></label>
 						<label><span>نمایش</span><select data-recipe-filter><option value="">همهٔ دستورها</option><option value="changed">تغییر قیمت مواد</option><option value="loss">زیان‌ده‌ها</option><option value="incomplete">نیاز به تکمیل</option></select></label>
