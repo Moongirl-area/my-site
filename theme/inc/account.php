@@ -325,15 +325,33 @@ function sp_calc_user_data() {
 	return $d;
 }
 
-/* این صفحه‌ها کش نشوند (محتوایشان به ورود کاربر بستگی دارد) */
+/* پیش از ریدایرکت میز کار (اولویت ۵)، پاسخ کاربر یا صفحهٔ ورود کش نشود. */
 add_action( 'template_redirect', function () {
-	if ( is_page( array( 'login', 'register', 'calculator', 'dashboard' ) ) && is_user_logged_in() ) {
-		do_action( 'litespeed_control_set_nocache', 'soodpaz user page' );
-		nocache_headers();
+	if ( ! is_user_logged_in() && ! is_page( array( 'login', 'register', 'dashboard' ) ) ) {
+		return;
 	}
-	if ( is_page( array( 'login', 'register', 'dashboard' ) ) ) {
-		do_action( 'litespeed_control_set_nocache', 'soodpaz auth page' );
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
 	}
+	do_action( 'litespeed_control_set_nocache', 'Soodpaz account or sign-in page' );
+	nocache_headers();
+}, 0 );
+
+/* در اولین نمایش فرم سودپز، ورود ماندگار پیشنهاد شود؛ تیک همچنان اختیاری است. */
+add_filter( 'gform_userregistration_login_form', function ( $form ) {
+	if ( ! is_page( 'login' ) || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+		return $form;
+	}
+	foreach ( $form['fields'] as $field ) {
+		// فرم ورود Gravity Forms: فیلد ۳ گزینهٔ «مرا یادت باشه» است.
+		if ( 3 === (int) $field->id && 'checkbox' === $field->type && 1 === count( (array) $field->choices ) ) {
+			$choices = $field->choices;
+			$key = array_key_first( $choices );
+			$choices[ $key ]['isSelected'] = true;
+			$field->choices = $choices;
+		}
+	}
+	return $form;
 } );
 
 /* برچسب‌های فارسی رمز و نشان «اجباری» به‌جای (Required) */
@@ -403,7 +421,7 @@ function sp_auth_page( $mode ) {
 					<?php elseif ( ! $reg && shortcode_exists( 'gravityform' ) && function_exists( 'gf_user_registration' ) ) : ?>
 						<?php echo do_shortcode( '[gravityform action="login" description="false" title="false" login_redirect="' . esc_url( $dst ) . '" registration_link_text="" forgot_password_text="رمزت یادت رفته؟"]' ); // phpcs:ignore ?>
 					<?php elseif ( ! $reg ) : ?>
-						<?php wp_login_form( array( 'redirect' => $dst, 'label_username' => 'موبایل یا ایمیل', 'label_password' => 'رمز عبور', 'label_remember' => 'مرا یادت باشه', 'label_log_in' => 'ورود' ) ); ?>
+						<?php wp_login_form( array( 'redirect' => $dst, 'label_username' => 'موبایل یا ایمیل', 'label_password' => 'رمز عبور', 'label_remember' => 'مرا یادت باشه', 'value_remember' => true, 'label_log_in' => 'ورود' ) ); ?>
 					<?php else : ?>
 						<p class="sp-auth__msg">عضویت به‌زودی باز می‌شه.</p>
 					<?php endif; ?>
