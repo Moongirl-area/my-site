@@ -337,23 +337,6 @@ add_action( 'template_redirect', function () {
 	nocache_headers();
 }, 0 );
 
-/* در اولین نمایش فرم سودپز، ورود ماندگار پیشنهاد شود؛ تیک همچنان اختیاری است. */
-add_filter( 'gform_userregistration_login_form', function ( $form ) {
-	if ( ! is_page( 'login' ) || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-		return $form;
-	}
-	foreach ( $form['fields'] as $field ) {
-		// فرم ورود Gravity Forms: فیلد ۳ گزینهٔ «مرا یادت باشه» است.
-		if ( 3 === (int) $field->id && 'checkbox' === $field->type && 1 === count( (array) $field->choices ) ) {
-			$choices = $field->choices;
-			$key = array_key_first( $choices );
-			$choices[ $key ]['isSelected'] = true;
-			$field->choices = $choices;
-		}
-	}
-	return $form;
-} );
-
 /* برچسب‌های فارسی رمز و نشان «اجباری» به‌جای (Required) */
 function sp_fa_password_labels( $form ) {
 	$form['requiredIndicator'] = 'asterisk';
@@ -419,7 +402,21 @@ function sp_auth_page( $mode ) {
 					<?php elseif ( $reg && function_exists( 'gravity_form' ) && sp_reg_form_id() ) : ?>
 						<?php gravity_form( sp_reg_form_id(), false, false, false, null, false ); ?>
 					<?php elseif ( ! $reg && shortcode_exists( 'gravityform' ) && function_exists( 'gf_user_registration' ) ) : ?>
-						<?php echo do_shortcode( '[gravityform action="login" description="false" title="false" login_redirect="' . esc_url( $dst ) . '" registration_link_text="" forgot_password_text="رمزت یادت رفته؟"]' ); // phpcs:ignore ?>
+						<?php
+						$login_form = do_shortcode( '[gravityform action="login" description="false" title="false" login_redirect="' . esc_url( $dst ) . '" registration_link_text="" forgot_password_text="رمزت یادت رفته؟"]' );
+						// Gravity Forms renders this checkbox itself. Change only its initial GET markup.
+						if ( 'GET' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && class_exists( 'WP_HTML_Tag_Processor' ) ) {
+							$login_html = new WP_HTML_Tag_Processor( $login_form );
+							while ( $login_html->next_tag( 'INPUT' ) ) {
+								if ( 'checkbox' === $login_html->get_attribute( 'type' ) && 'input_3.1' === $login_html->get_attribute( 'name' ) ) {
+									$login_html->set_attribute( 'checked', true );
+									break;
+								}
+							}
+							$login_form = $login_html->get_updated_html();
+						}
+						echo $login_form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						?>
 					<?php elseif ( ! $reg ) : ?>
 						<?php wp_login_form( array( 'redirect' => $dst, 'label_username' => 'موبایل یا ایمیل', 'label_password' => 'رمز عبور', 'label_remember' => 'مرا یادت باشه', 'value_remember' => true, 'label_log_in' => 'ورود' ) ); ?>
 					<?php else : ?>
