@@ -172,15 +172,15 @@ add_action( 'rest_api_init', function () {
 	) );
 } );
 
-/** زنگوله اعلان در هدر تمام صفحات اعضا. */
-add_action( 'wp_footer', function () {
+/** صندوق اعلان اعضا در فوتر، بدون دکمهٔ شناور روی محتوای صفحه. */
+add_action( 'sp_footer_notifications', function () {
 	if ( ! is_user_logged_in() || is_admin() ) { return; }
 	$endpoint = rest_url( 'soodpaz/v1/notifications' );
 	$nonce = wp_create_nonce( 'wp_rest' );
 	?>
 	<div class="sp-notify" id="sp-notify" data-endpoint="<?php echo esc_url( $endpoint ); ?>" data-nonce="<?php echo esc_attr( $nonce ); ?>">
-		<button class="sp-notify__bell" type="button" aria-label="اعلان‌ها" aria-expanded="false"><?php echo sp_icon( 'bell', 20 ); ?><i class="sp-notify__count" hidden>0</i></button>
-		<section class="sp-notify__panel" hidden aria-label="اعلان‌های من">
+		<button class="sp-notify__bell" type="button" aria-expanded="false" aria-controls="sp-notify-panel"><?php echo sp_icon( 'bell', 20 ); ?><span>اعلان‌های من</span><i class="sp-notify__count" hidden>0</i></button>
+		<section class="sp-notify__panel" id="sp-notify-panel" hidden aria-label="اعلان‌های من">
 			<header><b>اعلان‌های من</b><button type="button" class="sp-notify__all">همه خوانده شد</button></header>
 			<div class="sp-notify__items"><p class="sp-notify__empty">در حال دریافت اعلان‌ها…</p></div>
 		</section>
@@ -761,7 +761,7 @@ add_action( 'admin_head', function () {
 add_action( 'wp_head', function () {
 	if ( ! is_user_logged_in() ) { return; }
 	echo '<style>
-	.sp-notify{position:fixed;right:22px;bottom:22px;display:inline-flex;z-index:99999}.sp-notify__bell{position:relative;width:50px;height:50px;border:1px solid #e8e0d6;border-radius:50%;background:#fff;color:#3b2418;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 26px #33251b30}.sp-notify__count{position:absolute;top:-3px;left:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#e75f36;color:#fff;font:700 11px/18px Vazirmatn,Tahoma,sans-serif}.sp-notify__panel{position:absolute;top:50px;left:0;width:min(360px,calc(100vw - 28px));max-height:430px;overflow:auto;background:#fff;border:1px solid #e8e0d6;border-radius:16px;box-shadow:0 18px 50px #33251b24;color:#252525}.sp-notify__panel[hidden]{display:none}.sp-notify__panel header{position:sticky;top:0;background:#fff;padding:13px 15px;border-bottom:1px solid #eee;display:flex;justify-content:space-between}.sp-notify__all{border:0;background:none;color:#b24b2b;cursor:pointer;font:inherit;font-size:12px}.sp-notify__items{padding:8px}.sp-notify__item{padding:12px;border-radius:10px;border-bottom:1px solid #f0ece7}.sp-notify__item.is-unread{background:#fff7f1}.sp-notify__item b{display:block;font-size:13px}.sp-notify__item p{margin:5px 0;font-size:12.5px;line-height:1.8;color:#666;white-space:pre-line}.sp-notify__item a{font-size:12px;color:#c4512e;font-weight:700}.sp-notify__item time{display:block;font-size:10px;color:#999;margin-top:5px}.sp-notify__empty{padding:18px;text-align:center;color:#888;font-size:13px}
+	.sp-notify{display:grid;justify-items:start;gap:8px;margin-block:0 20px}.sp-notify__bell{min-height:44px;padding:8px 14px;border:1px solid #e8e0d6;border-radius:999px;background:#fff;color:#3b2418;display:inline-flex;align-items:center;gap:8px;font:inherit;cursor:pointer}.sp-notify__count{text-align:center;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#e75f36;color:#fff;font:700 11px/18px Vazirmatn,Tahoma,sans-serif}.sp-notify__panel{width:min(360px,100%);max-height:min(430px,65vh);overflow:auto;background:#fff;border:1px solid #e8e0d6;border-radius:16px;box-shadow:0 18px 50px #33251b24;color:#252525}.sp-notify__panel[hidden]{display:none}.sp-notify__panel header{position:sticky;top:0;background:#fff;padding:13px 15px;border-bottom:1px solid #eee;display:flex;justify-content:space-between}.sp-notify__all{border:0;background:none;color:#b24b2b;cursor:pointer;font:inherit;font-size:12px}.sp-notify__items{padding:8px}.sp-notify__item{padding:12px;border-radius:10px;border-bottom:1px solid #f0ece7}.sp-notify__item.is-unread{background:#fff7f1}.sp-notify__item b{display:block;font-size:13px}.sp-notify__item p{margin:5px 0;font-size:12.5px;line-height:1.8;color:#666;white-space:pre-line}.sp-notify__item a{font-size:12px;color:#c4512e;font-weight:700}.sp-notify__item time{display:block;font-size:10px;color:#999;margin-top:5px}.sp-notify__empty{padding:18px;text-align:center;color:#888;font-size:13px}
 	</style>';
 }, 50 );
 
