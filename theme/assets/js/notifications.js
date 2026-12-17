@@ -1,91 +1,141 @@
-/* صندوق اعلان‌های داخلی سودپز */
+/* صندوق اعلان‌های سودپز: پیش‌نمایش ورود و تاریخچهٔ میز کار. */
 (function () {
 	'use strict';
 
-	function init() {
-		var root = document.getElementById('sp-notify');
-		if (!root || root.dataset.spNotifyInit === '1') return;
-		root.dataset.spNotifyInit = '1';
-	var button = root.querySelector('.sp-notify__bell');
-	var panel = root.querySelector('.sp-notify__panel');
-	var list = root.querySelector('.sp-notify__items');
-	var count = root.querySelector('.sp-notify__count');
-	var endpoint = root.dataset.endpoint;
-	var nonce = root.dataset.nonce;
-	var loaded = false;
-	function request(url, method, data) {
+	function request(url, nonce, data) {
 		return fetch(url, {
-			method: method || 'GET',
+			method: data ? 'POST' : 'GET',
 			credentials: 'same-origin',
+			cache: 'no-store',
 			headers: { 'X-WP-Nonce': nonce, 'Content-Type': 'application/json' },
 			body: data ? JSON.stringify(data) : undefined
-		}).then(function (r) { if (!r.ok) throw new Error('request_failed'); return r.json(); });
-	}
-	function setCount(n) {
-		n = Number(n) || 0;
-		count.textContent = n > 99 ? '۹۹+' : String(n);
-		count.hidden = n < 1;
-	}
-	function escapeHtml(s) {
-		return String(s || '').replace(/[&<>"']/g, function (c) {
-			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+		}).then(function (response) {
+			if (!response.ok) throw new Error('notification_request_failed');
+			return response.json();
 		});
 	}
-	function render(data) {
-		setCount(data.unread);
-		if (!data.items || !data.items.length) {
-			list.innerHTML = '<p class="sp-notify__empty">هنوز اعلانی نداری.</p>';
-			return;
-		}
-		list.innerHTML = data.items.map(function (item) {
-			var unread = !item.read_at;
-			var date = item.created_at || '';
-			var link = item.url ? '<a href="' + escapeHtml(item.url) + '">مشاهده</a>' : '';
-			return '<article class="sp-notify__item' + (unread ? ' is-unread' : '') + '" data-id="' + Number(item.id) + '">' +
-				'<b>' + escapeHtml(item.title) + '</b><p>' + escapeHtml(item.body) + '</p>' + link +
-				'<time>' + escapeHtml(date) + '</time></article>';
-		}).join('');
+	function fa(value) {
+		return String(value).replace(/\d/g, function (digit) { return '۰۱۲۳۴۵۶۷۸۹'[digit]; });
 	}
-	function load() {
-		return request(endpoint, 'GET').then(render).then(function () { loaded = true; }).catch(function () {
-			list.innerHTML = '<p class="sp-notify__empty">دریافت اعلان‌ها ممکن نشد. دوباره تلاش کن.</p>';
-		});
-	}
-	function open() {
-		panel.hidden = false;
-		button.setAttribute('aria-expanded', 'true');
-		load();
-	}
-	function close() {
-		panel.hidden = true;
-		button.setAttribute('aria-expanded', 'false');
-	}
-	button.addEventListener('click', function () { panel.hidden ? open() : close(); });
-	document.addEventListener('click', function (e) {
-		if (!root.contains(e.target)) close();
-	});
-	list.addEventListener('click', function (e) {
-		var item = e.target.closest('.sp-notify__item');
-		if (!item || !item.classList.contains('is-unread')) return;
-		var id = Number(item.dataset.id);
-		request(endpoint + '/read', 'POST', { id: id }).then(function () {
-			item.classList.remove('is-unread');
-			var n = Math.max(0, Number(count.textContent.replace(/[^\d]/g, '')) - 1);
-			setCount(n);
-		}).catch(function () {});
-	});
-	root.querySelector('.sp-notify__all').addEventListener('click', function () {
-		request(endpoint + '/read', 'POST', { id: 0 }).then(function () {
-			Array.prototype.forEach.call(list.querySelectorAll('.sp-notify__item'), function (item) { item.classList.remove('is-unread'); });
-			setCount(0);
-		}).catch(function () {});
-	});
-	// شمارنده هنگام ورود و سپس هر ۶۰ ثانیه به‌روز می‌شود.
-	load();
-	window.setInterval(load, 60000);
+	function element(tag, className, value) {
+		var node = document.createElement(tag);
+		if (className) node.className = className;
+		if (value != null) node.textContent = value;
+		return node;
 	}
 
-	// ممکن است مارک‌آپ اعلان‌ها بعد از فایل اسکریپت در wp_footer چاپ شود.
+	function initInbox(root) {
+		var tab = document.querySelector('[data-tab="notifications"]');
+		var badge = document.getElementById('sp-inbox-badge');
+		var summary = root.querySelector('[data-inbox-summary]');
+		var all = root.querySelector('[data-inbox-all]');
+		var retry = root.querySelector('[data-inbox-retry]');
+		var list = root.querySelector('.sp-inbox__items');
+		var nonce = root.dataset.nonce;
+		var seen = null;
+		var busy = false;
+		var reading = false;
+
+		function render(data) {
+			var unread = Number(data.unread) || 0;
+			var label = unread ? fa(unread) + ' اعلان نخونده' : 'اعلان نخونده‌ای نداری';
+			summary.textContent = label;
+			all.hidden = !unread;
+			retry.hidden = true;
+			if (badge && tab) {
+				badge.textContent = unread > 99 ? '+۹۹' : fa(unread);
+				badge.hidden = !unread;
+				tab.setAttribute('aria-label', unread ? 'اعلان‌ها، ' + label : 'اعلان‌ها');
+			}
+			var items = Array.isArray(data.items) ? data.items : [];
+			var fingerprint = JSON.stringify(items);
+			if (fingerprint === seen) return;
+			seen = fingerprint;
+			list.replaceChildren();
+			if (!items.length) {
+				list.appendChild(element('p', 'sp-inbox__empty', 'هنوز اعلانی برات نیومده.'));
+				return;
+			}
+			items.forEach(function (item) {
+				var article = element('article', 'sp-inbox__item' + (item.read_at ? '' : ' is-unread'));
+				var title = element('h3', '', item.title);
+				if (!item.read_at) title.appendChild(element('span', 'sp-inbox__new', 'نخونده'));
+				var meta = element('div', 'sp-inbox__meta');
+				var time = element('time', '', fa(item.created_at || ''));
+				time.dir = 'ltr';
+				meta.appendChild(time);
+				if (!item.read_at) {
+					var button = element('button', 'sp-inbox__action', 'خواندم');
+					button.type = 'button';
+					button.setAttribute('aria-label', 'خواندم: ' + item.title);
+					button.addEventListener('click', function () { mark(Number(item.id), button); });
+					meta.appendChild(button);
+				}
+				if (item.url) {
+					try {
+						var url = new URL(item.url, location.href);
+						if (/^https?:$/.test(url.protocol)) {
+							var link = element('a', 'sp-inbox__action', 'باز کردن لینک');
+							link.href = url.href;
+							meta.appendChild(link);
+						}
+					} catch (error) {}
+				}
+				article.append(title, element('p', 'sp-inbox__body', item.body), meta);
+				list.appendChild(article);
+			});
+		}
+
+		function load() {
+			if (busy || reading) return Promise.resolve();
+			busy = true;
+			return request(root.dataset.endpoint, nonce).then(render).catch(function () {
+				summary.textContent = 'اعلان‌ها به‌روز نشدن.';
+				retry.hidden = false;
+			}).finally(function () { busy = false; });
+		}
+		function mark(id, control) {
+			if (reading || busy) return;
+			reading = true;
+			control.disabled = true;
+			request(root.dataset.read, nonce, { id: id }).then(function () {
+				reading = false;
+				return load();
+			}).catch(function () {
+				summary.textContent = 'وضعیت اعلان ثبت نشد. دوباره امتحان کن.';
+			}).finally(function () {
+				reading = false;
+				control.disabled = false;
+				if (!control.isConnected || control.hidden) {
+					var next = list.querySelector('button') || tab;
+					if (next) next.focus({ preventScroll: true });
+				}
+			});
+		}
+		all.addEventListener('click', function () { mark(0, all); });
+		retry.addEventListener('click', load);
+		if (tab) tab.addEventListener('click', load);
+		load();
+		window.setInterval(function () { if (!document.hidden) load(); }, 60000);
+		window.addEventListener('pageshow', function (event) { if (event.persisted) load(); });
+	}
+
+	function initLoginPreview(dialog) {
+		if (!dialog || typeof dialog.showModal !== 'function') return;
+		request(dialog.dataset.endpoint, dialog.dataset.nonce, {}).then(function (data) {
+			if (!data.unread || !data.item || location.hash === '#notifications') return;
+			dialog.querySelector('h2').textContent = fa(data.unread) + ' اعلان نخونده داری';
+			dialog.querySelector('strong').textContent = data.item.title || '';
+			dialog.querySelector('p').textContent = data.item.body || '';
+			dialog.showModal();
+		}).catch(function () {});
+		dialog.querySelector('a').addEventListener('click', function () { dialog.close(); });
+	}
+	function init() {
+		var root = document.getElementById('sp-inbox');
+		if (root) initInbox(root);
+		initLoginPreview(document.getElementById('sp-inbox-login'));
+	}
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', init, { once: true });
 	} else {
