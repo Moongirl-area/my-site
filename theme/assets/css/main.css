@@ -1837,7 +1837,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-result__link:focus-visible { outline:2px solid #fff; outline-offset:3px; }
 
 /* صفحهٔ اصلی: انتخاب نوع کسب‌وکار و سه سؤال پیش از قیمت دادن */
-.sp-pains--story .sp-kswitch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(100%,530px);padding:12px;margin:0 auto 22px;border:1px solid #eadace;border-radius:20px;background:linear-gradient(125deg,#fffaf4,#f8eee5);box-shadow:0 8px 24px #42251b0e}
+.sp-pains--story .sp-kswitch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;width:min(100%,530px);padding:12px;margin:0 auto 22px;border:1px solid #eadace;border-radius:20px;background:linear-gradient(125deg,#fffaf4,#f8eee5);box-shadow:0 8px 24px #42251b0e}
 .sp-pains--story .sp-kswitch__label{grid-column:1 / -1;width:auto;padding:1px 0 3px;text-align:center;color:#553e32;font-weight:800;font-size:.85rem}
 .sp-pains--story .sp-kswitch button{position:relative;justify-content:center;min-width:0;min-height:48px;padding:7px 8px;gap:6px;border:1px solid #e9d6c8;border-radius:12px;background:#fffdf9;color:#583c30;line-height:1.35;text-align:center;font-size:clamp(.77rem,3.45vw,.92rem);box-shadow:none}
 .sp-pains--story .sp-kswitch button[data-set-k="food"]{border-color:#d8e4d6;color:#304e3e;background:#f8fbf6}
