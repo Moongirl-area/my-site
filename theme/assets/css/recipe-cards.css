@@ -40,3 +40,14 @@
 .sp-recipecard__actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:auto}
 .sp-recipecard__edit{display:inline-flex;align-items:center;gap:5px;min-height:40px;color:#963d22;font-size:.8rem;font-weight:800}
 .sp-recipecard__actions button{min-height:40px;font-size:.73rem}
+
+.sp-recipe-library__kinds{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 10px}
+.sp-recipe-library__kinds button,.sp-recipecard__remove,.sp-recipecard__confirm button{min-height:40px;padding:5px 12px;border:1px solid var(--recipe-line);border-radius:11px;background:#fff;color:var(--recipe-ink);font:inherit;font-size:.8rem;cursor:pointer}
+.sp-recipe-library__kinds button[aria-pressed=true]{background:#f7e6da;border-color:#dfb299;color:#813915;font-weight:800}
+.sp-recipecard__remove{display:inline-flex;align-items:center;gap:4px;background:transparent;color:var(--recipe-red)}
+.sp-recipecard__confirm{border:1px solid #edc4b9;border-radius:11px;padding:9px;background:#fff4f0;color:var(--recipe-red);font-size:.79rem}
+.sp-recipecard__confirm p{margin:0 0 6px;overflow-wrap:anywhere}
+.sp-recipecard__confirm div{display:flex;gap:6px;flex-wrap:wrap}
+.sp-recipecard__confirm button[type=submit]{background:var(--recipe-red);color:#fff;border-color:var(--recipe-red)}
+.sp-recipe-library__feedback{padding:9px 12px;margin:0 0 10px;border-radius:10px;background:#e9f4e9;color:var(--recipe-green);font-size:.85rem}
+.sp-recipe-library__feedback.is-error{background:#fff2ef;color:var(--recipe-red)}
