@@ -1,5 +1,5 @@
 {
- "version": "ac0651cb1bb5f6c9bcddc20e4708d635",
+ "version": "513f59fc94c27f4768f22f01a7de4ef1",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -29,6 +29,8 @@
   "home-food/weekly-home-food-menu-pricing",
   "cost-breakdown/roulade-cost",
   "catering/catering-pricing-per-person",
-  "cake-pricing/custom-decorated-cake-price"
+  "cake-pricing/custom-decorated-cake-price",
+  "cost-breakdown/kookoo-sabzi-cost",
+  "packaging/cake-packaging-cost"
  ]
 }
