@@ -1962,3 +1962,8 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-footer__bar { margin-top: 12px; padding-top: 12px; gap: 6px; font-size: 12px; }
 	.sp-totop { min-block-size: 44px; }
 }
+
+/* Calculator: show the rate per selected consumption unit at every breakpoint. */
+.sp-irow .sp-irow__pl { display: block; margin-block-end: 3px; white-space: normal; line-height: 1.35; }
+.sp-irow .sp-irow__buy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-block-start: 5px; }
+.sp-irow__buy select { max-inline-size: 100%; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; font: inherit; min-block-size: 28px; }
