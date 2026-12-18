@@ -131,7 +131,7 @@ function sp_v1_radar($uid,$recipes){
           <h2 id="sp-radar-title">با قیمت فعلی چقدر برات می‌مونه؟</h2>
         </div>
       </header>
-      <p class="sp-radar__intro">قیمت فروشی که ثبت کردی رو با هزینهٔ هر عدد، کیلو یا پرس مقایسه می‌کنیم. این عدد برآورده، نه گزارش فروش.</p>
+      <p class="sp-radar__intro">قیمت فروشی که ثبت کردی رو با هزینهٔ هر عدد، کیلو یا پرس مقایسه می‌کنیم. عددها تخمینی‌ان و فروش واقعی رو نشون نمی‌دن.</p>
       <?php if(!$rows): ?>
         <div class="sp-radar__empty"><p>هنوز دستوری ذخیره نکردی. با اولین دستور، سود یا ضررت رو اینجا می‌بینی.</p><a class="sp-radar__action" href="<?php echo esc_url(sp_url('calculator')); ?>">ساخت اولین دستور <?php echo sp_icon('arrow',15); ?></a></div>
       <?php else: ?>
