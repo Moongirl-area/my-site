@@ -111,23 +111,99 @@ function sp_v1_cost_context($uid,$store=null){
 }
 function sp_v1_radar($uid,$recipes){
     list($plan,$store,$reference,$ingredients,$units)=sp_v1_cost_context($uid);
-    $labels=array('loss'=>'زیان‌ده','low'=>'کمتر از سود هدف','good'=>'سودآور','unset'=>'قیمت فروش ثبت نشده','incomplete'=>'نیازمند تکمیل');
-    $counts=array_fill_keys(array_keys($labels),0);$rows=array();
-    foreach($recipes as $id=>$r){if(!is_array($r))continue;$s=sp_v1_radar_cost($r,$store,$reference,$ingredients,$units);$counts[$s['state']]++;$rows[]=array('id'=>$id,'name'=>$r['name']??'دستور بدون نام','data'=>$s);}
+    $counts=array_fill_keys(array('loss','low','good','unset','incomplete'),0);
+    $rows=array();
+    foreach($recipes as $id=>$r){
+        if(!is_array($r))continue;
+        $s=sp_v1_radar_cost($r,$store,$reference,$ingredients,$units);
+        $counts[$s['state']]++;
+        $rows[]=array('id'=>$id,'name'=>($r['name']??'')?:'دستور بدون نام','data'=>$s);
+    }
     $rank=array('loss'=>0,'low'=>1,'incomplete'=>2,'unset'=>3,'good'=>4);
     usort($rows,function($a,$b)use($rank){return $rank[$a['data']['state']]<=>$rank[$b['data']['state']];});
+    $review=count($rows)-$counts['good'];
     ?>
-    <section class="sp-dbox sp-v1-radar" dir="rtl">
-      <h2>رادار سود و ضرر</h2><p class="sp-dbox__note">وضعیت هر دستور با قیمت فروش ثبت‌شده و هزینه محاسباتی آن؛ نه سود فروش واقعی. <?php echo $plan==='free'?'پلن رایگان: قیمت مرجع مطابق شرایط پلن و نسخه ثبت‌شده محاسبه می‌شود.':'قیمت مرجع به‌روز یا قیمت اختصاصی تو، هرکدام که برای ماده تنظیم شده است.'; ?></p>
-      <div class="sp-v1-kpis"><?php foreach($labels as $key=>$label): ?><div class="sp-v1-tile sp-v1-<?php echo esc_attr($key); ?>"><span><?php echo esc_html($label); ?></span><b><?php echo esc_html(sp_fa($counts[$key])); ?></b></div><?php endforeach; ?></div>
-      <?php if(!$rows): ?><p>هنوز دستوری نداری. <a href="<?php echo esc_url(sp_url('calculator')); ?>">اولین دستور رو بساز</a>.</p><?php endif; ?>
-      <div class="sp-v1-grid"><?php foreach($rows as $row): $s=$row['data']; ?>
-      <article class="sp-v1-tile sp-v1-<?php echo esc_attr($s['state']); ?>">
-       <div class="sp-v1-flex"><b><?php echo esc_html($row['name']); ?></b><span class="sp-v1-state"><?php echo esc_html($labels[$s['state']]); ?></span></div>
-       <?php if($s['state']==='incomplete'): ?><p>مواد، مقدار یا قیمت‌ها رو کامل کن. <?php if($s['missing'])echo esc_html(sp_fa($s['missing']).' ماده نیازمند بررسی'); ?></p>
-       <?php else: ?><dl><dt>هزینه هر <?php echo esc_html($s['unit']); ?></dt><dd><?php echo esc_html(sp_v1_money($s['cost']).' تومان'); ?></dd><dt>قیمت فروش فعلی</dt><dd><?php echo $s['sale']?esc_html(sp_v1_money($s['sale']).' تومان'):'—'; ?></dd><dt>سود / زیان هر واحد</dt><dd><?php echo $s['sale']?'<bdi dir="ltr">'.esc_html(($s['sale']<$s['cost']?'−':'').sp_v1_money(abs($s['sale']-$s['cost']))).'</bdi> تومان':'—'; ?></dd><dt>حاشیه سود فعلی / هدف</dt><dd><?php echo $s['margin']!==null?esc_html(sp_fa(round($s['margin'],1),false).'٪ / '.sp_fa($s['target']).'٪'):'—'; ?></dd><dt>قیمت پیشنهادی برای حفظ سود هدف</dt><dd><?php echo esc_html(sp_v1_money($s['recommended']).' تومان'); ?></dd></dl><?php endif; ?>
-       <a class="sp-btn sp-btn--paper sp-btn--sm" href="<?php echo esc_url(add_query_arg('r',$row['id'],sp_url('calculator'))); ?>">بررسی دستور</a>
-      </article><?php endforeach; ?></div>
+    <section class="sp-dbox sp-v1-radar sp-radar" dir="rtl" aria-labelledby="sp-radar-title">
+      <header class="sp-radar__head">
+        <span class="sp-radar__icon" aria-hidden="true"><?php echo sp_icon('spark',22); ?></span>
+        <div>
+          <p>رادار سود و ضرر</p>
+          <h2 id="sp-radar-title">با قیمت فعلی چقدر برات می‌مونه؟</h2>
+        </div>
+      </header>
+      <p class="sp-radar__intro">قیمت فروشی که ثبت کردی رو با هزینهٔ هر عدد، کیلو یا پرس مقایسه می‌کنیم. این عدد برآورده، نه گزارش فروش.</p>
+      <?php if(!$rows): ?>
+        <div class="sp-radar__empty"><p>هنوز دستوری ذخیره نکردی. با اولین دستور، سود یا ضررت رو اینجا می‌بینی.</p><a class="sp-radar__action" href="<?php echo esc_url(sp_url('calculator')); ?>">ساخت اولین دستور <?php echo sp_icon('arrow',15); ?></a></div>
+      <?php else: ?>
+        <div class="sp-radar__summary">
+          <div class="sp-radar__stat is-review">
+            <span>برای بررسی</span><strong><?php echo esc_html(sp_fa($review)); ?> <small>دستور</small></strong>
+            <p><?php if(!$review){echo 'فعلاً موردی برای بررسی نیست.';} else {
+                $reasons=array();
+                if($counts['loss'])$reasons[]=sp_fa($counts['loss']).' ضررده';
+                if($counts['low'])$reasons[]=sp_fa($counts['low']).' زیر هدف';
+                if($counts['incomplete'])$reasons[]=sp_fa($counts['incomplete']).' با هزینهٔ ناقص';
+                if($counts['unset'])$reasons[]=sp_fa($counts['unset']).' بدون قیمت فروش';
+                echo esc_html(implode(' · ',$reasons));
+            } ?></p>
+          </div>
+          <div class="sp-radar__stat is-ok">
+            <span>به هدف سود رسیده</span><strong><?php echo esc_html(sp_fa($counts['good'])); ?> <small>دستور</small></strong>
+            <p>با قیمت فروش ثبت‌شده</p>
+          </div>
+        </div>
+        <h3 class="sp-radar__list-title">وضعیت دستورها</h3>
+        <div class="sp-radar__grid">
+        <?php foreach($rows as $row):
+            $s=$row['data'];
+            $state=$s['state'];
+            $unit=(is_string($s['unit'])&&$s['unit']!=='')?$s['unit']:'واحد';
+            $has_sale=$state!=='incomplete'&&$state!=='unset';
+            $diff=$has_sale?$s['sale']-$s['cost']:null;
+            $labels=array('loss'=>'ضررده','low'=>'کمتر از سود هدف','good'=>'به هدف رسیده','unset'=>'بدون قیمت فروش','incomplete'=>'هزینه نامشخص');
+            $action=$state==='incomplete'?'تکمیل هزینه‌ها':($state==='unset'?'ثبت قیمت فروش':($state==='good'?'دیدن دستور':'بررسی قیمت فروش'));
+            $link=add_query_arg('r',$row['id'],sp_url('calculator'));
+            $show_suggestion=$s['recommended']>0&&in_array($state,array('loss','low','unset'),true);
+        ?>
+          <article class="sp-radar__card is-<?php echo esc_attr($state); ?>">
+            <header><h4><?php echo esc_html($row['name']); ?></h4><span class="sp-radar__badge"><?php echo esc_html($labels[$state]); ?></span></header>
+            <div class="sp-radar__result">
+              <?php if($has_sale): ?>
+                <span><?php echo esc_html($diff<0?'ضرر برآوردی':($diff>0?'سود برآوردی':'نه سود، نه ضرر')); ?></span>
+                <div><strong><bdi><?php echo esc_html(abs($diff)>0&&abs($diff)<0.5?'کمتر از ۱':sp_v1_money(abs($diff))); ?></bdi></strong> <small><?php echo esc_html('تومان برای هر '.$unit); ?></small></div>
+              <?php elseif($state==='unset'&&$show_suggestion): ?>
+                <span>قیمت فروش پیشنهادی</span>
+                <div><strong><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['recommended'])); ?></bdi></strong> <small><?php echo esc_html('تومان برای هر '.$unit); ?></small></div>
+              <?php else: ?>
+                <span><?php echo esc_html($state==='incomplete'?'هنوز نمی‌شه سود رو حساب کرد':'قیمت فروشت رو ثبت کن'); ?></span>
+                <p><?php echo esc_html($state==='incomplete'?($s['missing']?sp_fa($s['missing']).' ماده به بررسیِ مقدار یا قیمت نیاز داره.':'اول مواد و هزینه‌های این دستور رو وارد کن.'):'بعد از ثبت قیمت، سود یا ضرر هر '.$unit.' اینجا می‌آد.'); ?></p>
+              <?php endif; ?>
+            </div>
+            <?php if($state!=='incomplete'): ?>
+              <dl class="sp-radar__prices">
+                <div><dt><?php echo esc_html('هزینهٔ هر '.$unit); ?></dt><dd><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['cost'])); ?></bdi> <small>تومان</small></dd></div>
+                <?php if($has_sale): ?><div><dt>قیمت فروش ثبت‌شده</dt><dd><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['sale'])); ?></bdi> <small>تومان</small></dd></div><?php else: ?><div><dt>قیمت فروش</dt><dd>ثبت نشده</dd></div><?php endif; ?>
+              </dl>
+              <?php if($has_sale&&$show_suggestion): ?><p class="sp-radar__suggestion"><span>قیمت فروش پیشنهادی</span> <b><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['recommended'])); ?></bdi> تومان</b></p><?php endif; ?>
+            <?php endif; ?>
+            <footer>
+              <a class="sp-radar__action" href="<?php echo esc_url($link); ?>"><?php echo esc_html($action); ?> <?php echo sp_icon('arrow',15); ?></a>
+              <?php if($state!=='incomplete'): ?>
+                <details class="sp-radar__details">
+                  <summary>جزئیات محاسبه</summary>
+                  <dl>
+                    <?php if($has_sale): ?><div><dt>سهم سود از قیمت فروش</dt><dd><bdi dir="ltr"><?php echo esc_html(($s['margin']<0?'−':'').sp_fa(round(abs($s['margin']),1),false).'٪'); ?></bdi></dd></div><?php endif; ?>
+                    <div><dt>درصد سودی که انتخاب کردی</dt><dd><?php echo esc_html(sp_fa($s['target'],false).'٪'); ?></dd></div>
+                    <?php if(!$show_suggestion&&$s['recommended']>0): ?><div><dt><?php echo esc_html('فروش پیشنهادی هر '.$unit); ?></dt><dd><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['recommended'])); ?></bdi> تومان</dd></div><?php endif; ?>
+                  </dl>
+                </details>
+              <?php endif; ?>
+            </footer>
+          </article>
+        <?php endforeach; ?>
+        </div>
+        <?php if($plan==='free'): ?><p class="sp-radar__plan">در پلن رایگان، هزینه‌ها با قیمت‌های مرجع زمان ثبت دستور یا قیمت‌هایی که خودت وارد کردی حساب می‌شن.</p><?php endif; ?>
+      <?php endif; ?>
     </section>
     <?php
 }
