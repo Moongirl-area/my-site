@@ -441,11 +441,22 @@
 	});
 
 	/* ---------- ردیف‌های مواد ---------- */
+	/* Prices remain stored per purchase unit; only the row uses the consumption unit. */
+	function rowPriceFactor(it) { return toBuy(ingOf(it.k), 1, it.u); }
+	function rowPriceText(price) { return price > 0 ? faNum(price, 6) : ''; }
+	function setRowPrice(row, it, keepValue) {
+		var factor = rowPriceFactor(it), input = row.querySelector('.sp-irow__p');
+		var label = 'قیمت هر ' + it.u;
+		row.querySelector('.sp-irow__pl').textContent = label;
+		input.setAttribute('aria-label', label + ' ' + ingOf(it.k).name);
+		input.disabled = !(factor > 0 && isFinite(factor));
+		if (!keepValue || input.disabled) input.value = input.disabled ? '' : rowPriceText(priceOf(it.k) * factor);
+	}
 	function srcNote(it) {
 		var ing = ingOf(it.k), ref = refPrice(it.k), mine = priceOf(it.k);
 		if (ing.custom) return mine ? '<span class="sp-src is-mine">' + icon('user') + ' ماده‌ی خودت</span>' : '<span class="sp-src is-warn">قیمت خریدت رو بنویس</span>';
 		if (!ref) return mine ? '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت</span>' : '<span class="sp-src is-warn">' + icon('info') + ' قیمت مرجع نداریم؛ قیمت خریدت رو بنویس</span>';
-		var refTxt = 'پیشنهاد سودپز: ' + shortToman(ref) + ' تومان هر ' + ing.unit;
+		var refTxt = 'پیشنهاد سودپز: ' + rowPriceText(ref * rowPriceFactor(it)) + ' تومان هر ' + esc(it.u);
 		var srcTxt = (ing.src ? ' · ' + esc(ing.src) : '') + (ing.date ? '، ' + esc(ing.date) : '');
 		if (Math.abs(mine - ref) > 0.5) return '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت · ' + refTxt + ' <button type="button" class="sp-src__reset" data-reset="' + esc(it.k) + '">برگرد به پیشنهاد</button></span>';
 		return '<span class="sp-src">' + icon('tag') + ' ' + refTxt + srcTxt + '</span>';
@@ -464,11 +475,10 @@
 			var ing = ingOf(it.k), row = el('div', 'sp-irow' + (ing.custom ? ' is-custom' : '')); row.dataset.i = i;
 			var units = ing.custom ? Object.keys(U).filter(function (u) { return U[u].d === (U[ing.unit] || {}).d; }) : unitsFor(ing);
 			if (units.indexOf(it.u) < 0) units.unshift(it.u);
-			var p = priceOf(it.k);
 			row.innerHTML =
 				'<div class="sp-irow__name">' + (ing.custom ? '<input class="sp-irow__nm" type="text" value="' + esc(ing.name) + '" aria-label="اسم ماده">' : '<b>' + esc(ing.name) + '</b>') + '</div>' +
 				'<div class="sp-irow__qty"><label>مقدار</label><div class="sp-qty"><input class="sp-irow__q" type="text" inputmode="decimal" value="' + (it.q !== '' ? qtyStr(it.q, it.u) : '') + '" aria-label="مقدار ' + esc(ing.name) + '"><select class="sp-irow__u" aria-label="واحد مقدار"></select></div></div>' +
-				'<div class="sp-irow__price"><label>قیمت هر ' + (ing.custom ? '' : esc(ing.unit)) + '</label><div class="sp-qty' + (ing.custom ? '' : ' sp-qty--solo') + '"><input class="sp-irow__p" type="text" inputmode="numeric" value="' + (p ? faNum(p) : '') + '" placeholder="تومان" aria-label="قیمت هر ' + esc(ing.unit) + ' ' + esc(ing.name) + '">' + (ing.custom ? '<select class="sp-irow__bu" aria-label="واحد خرید"></select>' : '') + '</div></div>' +
+				'<div class="sp-irow__price"><label class="sp-irow__pl"></label><div class="sp-qty sp-qty--solo"><input class="sp-irow__p" type="text" inputmode="decimal" placeholder="تومان"></div>' + (ing.custom ? '<label class="sp-irow__buy">واحد خرید<select class="sp-irow__bu" aria-label="واحد خرید"></select></label>' : '') + '</div>' +
 				'<div class="sp-irow__cost"><label>هزینه</label><b>—</b></div>' +
 				'<button type="button" class="sp-iconbtn sp-irow__del" aria-label="حذف ' + esc(ing.name) + '">' + icon('x') + '</button>' +
 				'<div class="sp-irow__src">' + srcNote(it) + '</div>';
@@ -478,7 +488,8 @@
 			updateRow(row, it);
 		});
 	}
-	function updateRow(row, it) {
+	function updateRow(row, it, keepValue) {
+		setRowPrice(row, it, keepValue);
 		var c = rowCost(it), cell = row.querySelector('.sp-irow__cost b');
 		cell.textContent = c.ok ? shortToman(c.v) : '—';
 		row.classList.toggle('is-missing', !c.ok);
@@ -490,24 +501,35 @@
 		var c = rowCtx(e); if (!c) return; var t = e.target, it = c.it;
 		if (t.classList.contains('sp-irow__q')) it.q = t.value.trim() === '' ? '' : num(t.value);
 		else if (t.classList.contains('sp-irow__p')) {
-			groupMoney(t);
-			var v = num(t.value);
-			if (it.k.indexOf('c:') === 0) { store.ings[it.k.slice(2)].p = v; }
-			else if (t.value.trim() === '' || Math.abs(v - refPrice(it.k)) < 0.5) delete store.prices[it.k];
+			var factor = rowPriceFactor(it), v = num(t.value) / factor;
+			if (!(factor > 0) || !isFinite(v)) return;
+			if (it.k.indexOf('c:') === 0) {
+				var custom = store.ings[it.k.slice(2)];
+				if (!custom) return;
+				custom.p = v;
+			} else if (t.value.trim() === '' || Math.abs(v - refPrice(it.k)) < 0.5) delete store.prices[it.k];
 			else store.prices[it.k] = v;
 			persist();
-			// همان ماده در ردیف‌های دیگر
-			Array.prototype.forEach.call(ilist.querySelectorAll('.sp-irow'), function (r) { var o = R.items[+r.dataset.i]; if (o.k === it.k) updateRow(r, o); });
+			// Other rows may use the same ingredient in a different consumption unit.
+			Array.prototype.forEach.call(ilist.querySelectorAll('.sp-irow'), function (r) { var o = R.items[+r.dataset.i]; if (r !== c.row && o.k === it.k) updateRow(r, o); });
 		} else if (t.classList.contains('sp-irow__nm')) { store.ings[it.k.slice(2)].name = t.value; persist(); }
-		updateRow(c.row, it); touch(); calc();
+		updateRow(c.row, it, t.classList.contains('sp-irow__p')); touch(); calc();
+	});
+	ilist.addEventListener('focusout', function (e) {
+		if (!e.target.classList.contains('sp-irow__p')) return;
+		var c = rowCtx(e); if (c) setRowPrice(c.row, c.it);
 	});
 	ilist.addEventListener('change', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target;
 		if (t.classList.contains('sp-irow__q')) { if (c.it.q !== '' && num(c.it.q) > 0 && window.SP_UA_EVENT) { var qtyIng = ingOf(c.it.k); window.SP_UA_EVENT('ingredient_quantity_set', { object_key: c.it.k, object_name: qtyIng.name, details: { quantity: num(c.it.q), unit: c.it.u, custom: !!qtyIng.custom, kitchen: R.kitchen, recipe_name: R.name } }); } }
 		else if (t.classList.contains('sp-irow__u')) { c.it.u = t.value; updateRow(c.row, c.it); }
 		else if (t.classList.contains('sp-irow__bu')) {
-			var ci = store.ings[c.it.k.slice(2)]; ci.unit = t.value; persist();
-			if ((U[c.it.u] || {}).d !== U[t.value].d) c.it.u = t.value;
+			var ci = store.ings[c.it.k.slice(2)], nextUnit = t.value;
+			if (!ci) return;
+			var conversion = toBuy(ingOf(c.it.k), 1, nextUnit);
+			ci.p = isFinite(conversion) ? (ci.p || 0) * conversion : 0;
+			ci.unit = nextUnit; persist();
+			if ((U[c.it.u] || {}).d !== U[nextUnit].d) c.it.u = nextUnit;
 			renderItems();
 		}
 		touch(); calc();
