@@ -202,7 +202,7 @@ function sp_v1_radar($uid,$recipes){
           </article>
         <?php endforeach; ?>
         </div>
-        <?php if($plan==='free'): ?><p class="sp-radar__plan">در پلن رایگان، هزینه‌ها با قیمت‌های مرجع زمان ثبت دستور یا قیمت‌هایی که خودت وارد کردی حساب می‌شن.</p><?php endif; ?>
+        <?php if($plan==='free'): ?><p class="sp-radar__plan">قیمت‌هایی که خودت وارد کردی اولویت دارن. در پلن رایگان، قیمت‌های مرجعی که برای حسابت ذخیره شدن ثابت می‌مونن.</p><?php endif; ?>
       <?php endif; ?>
     </section>
     <?php
