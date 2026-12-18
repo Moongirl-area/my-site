@@ -448,7 +448,7 @@ function sp_midcta_html( $type = 'calculator', $slug = '' ) {
 	<aside class="sp-midcta<?php echo $food ? ' sp-midcta--food' : ''; ?>">
 		<span class="sp-midcta__ico"><?php echo sp_icon( 'calc', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 		<div class="sp-midcta__body">
-			<b class="sp-midcta__t">این عدد با قیمت‌های مرجع این هفته حساب شده. تو ارزون‌تر یا گرون‌تر خریدی؟</b>
+			<b class="sp-midcta__t">با قیمت خرید خودت، نتیجهٔ این حساب چقدر می‌شه؟</b>
 			<p>سودپز همین حساب رو با قیمت‌های خودِ تو می‌زنه: دستور رو یه بار وارد می‌کنی، <?php echo esc_html( $unit ); ?> رو می‌گه، و هر وقت <?php echo esc_html( $ing ); ?> گرون شد قیمت همه‌ی <?php echo esc_html( $what ); ?>ت با یه کلیک درست می‌شه.</p>
 		</div>
 		<a class="sp-btn sp-btn--coral sp-btn--sm sp-midcta__btn" href="<?php echo esc_url( sp_cta_calc_url( $type, 'mid', $slug ) ); ?>">با قیمت خودم حساب کن</a>
