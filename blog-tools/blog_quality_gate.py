@@ -34,7 +34,7 @@ for slot in posts:
         problems.append(f"{slug}: {wc} words (required 1000..1800)")
     if '<div class="sp-ptable"' not in html:
         problems.append(f"{slug}: missing cost table")
-    if len(re.findall(r"<h2\\b", html)) < 3:
+    if len(re.findall(r"<h2\b", html)) < 3:
         problems.append(f"{slug}: fewer than three H2")
     if len(re.findall(r'href="#sp-link-', html)) < 3:
         problems.append(f"{slug}: fewer than three internal links")

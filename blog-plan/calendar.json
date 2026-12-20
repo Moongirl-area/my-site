@@ -553,28 +553,44 @@
       "n": 38,
       "day": 19,
       "date": "2026-12-20",
-      "publish_at": "2026-12-20T10:00:00+03:30",
+      "publish_at": "2026-12-20T14:45:11+03:30",
       "category": "catering",
       "slug": "nazri-bulk-cooking-cost",
       "focus_keyword": "هزینه غذای نذری",
       "working_title": "غذای نذری و سفارش‌های عمده: حساب هزینه‌ی دیگ بزرگ",
       "pillar": false,
       "intent": "آموزشی",
-      "status": "planned",
-      "seo_weekly_note_2026_12_16": "پیش از تولید با nazri-100-serving-cost هم‌پوشانی را بررسی کن؛ زاویه مستقل بازده/دیگ بزرگ، در غیر این‌صورت تقویت صفحه موجود به جای URL تکراری."
+      "status": "published",
+      "seo_weekly_note_2026_12_16": "پیش از تولید با nazri-100-serving-cost هم‌پوشانی را بررسی کن؛ زاویه مستقل بازده/دیگ بزرگ، در غیر این‌صورت تقویت صفحه موجود به جای URL تکراری.",
+      "reschedule_history": [
+        {
+          "review": "2026-12-20",
+          "publish_at": "2026-12-20T10:00:00+03:30",
+          "status": "planned",
+          "reason": "انتشار در اجرای فوری ۲۹ آذر به درخواست مهسا."
+        }
+      ]
     },
     {
       "n": 39,
       "day": 20,
       "date": "2026-12-20",
-      "publish_at": "2026-12-20T18:30:00+03:30",
+      "publish_at": "2026-12-20T14:45:11+03:30",
       "category": "ingredients",
       "slug": "chocolate-cocoa-price",
       "focus_keyword": "قیمت شکلات کاورتور",
       "working_title": "قیمت شکلات و پودر کاکائو؛ کدوم بصرفه‌تره؟",
       "pillar": false,
       "intent": "قیمت مواد",
-      "status": "planned"
+      "status": "published",
+      "reschedule_history": [
+        {
+          "review": "2026-12-20",
+          "publish_at": "2026-12-20T18:30:00+03:30",
+          "status": "planned",
+          "reason": "انتشار در اجرای فوری ۲۹ آذر به درخواست مهسا."
+        }
+      ]
     },
     {
       "n": 40,
