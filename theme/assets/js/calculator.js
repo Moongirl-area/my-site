@@ -115,7 +115,7 @@
 			return;
 		}
 		if (isFree() && (saved ? !canEdit() : !canCreate())) {
-			note.textContent = 'توی پلن رایگان یه دستور ذخیره‌شده داری و قیمت‌هاش خودکار به‌روز نمی‌شه. پرو هر چند تا دستور که بخوای نگه می‌داره و قیمت‌ها رو هر هفته خودش درست می‌کنه.';
+			note.textContent = 'توی پلن رایگان یه دستور ذخیره‌شده داری و قیمت‌هاش خودکار به‌روز نمی‌شه. با پرو می‌تونی قیمت‌های پیشنهادی رو روی همهٔ دستورهای قابل‌ویرایش اعمال کنی.';
 			btn.textContent = 'پرو رو ببین'; btn.href = ME.upgrade; btn.removeAttribute('data-act');
 			return;
 		}
@@ -157,8 +157,8 @@
 			if (!canEdit()) html = '<b>این دستور فقط‌خواندنیه.</b> توی پلن رایگان یه دستور رو می‌تونی ویرایش کنی. ';
 			html += todayView
 				? 'داری با <b>قیمت امروز</b> می‌بینی. <button type="button" class="sp-linkbtn" data-plan="snap">قیمت‌های ذخیره‌شده</button>'
-				: 'قیمت مواد این دستور مال <b>' + esc(ME.snap && ME.snap.date || 'قبل') + '</b> هستن. <button type="button" class="sp-linkbtn" data-plan="today">با قیمت امروز ببین</button>';
-			html += ' · به‌روز شدن خودکار مال پروئه. <a href="' + esc(ME.upgrade) + '">پرو بگیر</a>';
+				: 'داری با <b>قیمت‌های ذخیره‌شده</b> می‌بینی. <button type="button" class="sp-linkbtn" data-plan="today">با قیمت امروز ببین</button>';
+			html += ' · قیمت مرجع رو از میز کار بررسی کن. <a href="' + esc(ME.upgrade) + '">پرو بگیر</a>';
 		}
 		b.innerHTML = html; b.hidden = !html;
 	}
@@ -180,7 +180,17 @@
 		}
 		return D.ingredients[k];
 	}
-	function refPrice(k) { var i = ingOf(k); if (!i || i.custom) return 0; if (useSnap() && ME.snap.prices[k] != null) return +ME.snap.prices[k]; return i.p || 0; }
+	function marketPrice(k) { var i = ingOf(k); return i && !i.custom ? i.p || 0 : 0; }
+	function savedReference(k) {
+		var rates = ME.store && ME.store.recipe_reference;
+		return R && R.id && rates && rates[R.id] && rates[R.id][k];
+	}
+	function refPrice(k) {
+		var entry = savedReference(k);
+		if (!todayView && entry && ingOf(k) && entry.u === ingOf(k).unit) return +entry.p;
+		if (useSnap() && !ME.priceReview && ME.snap.prices[k] != null) return +ME.snap.prices[k];
+		return marketPrice(k);
+	}
 	function priceOf(k) {
 		if (k.indexOf('c:') === 0) { var c = store.ings[k.slice(2)]; return c ? (c.p || 0) : 0; }
 		return Object.prototype.hasOwnProperty.call(store.prices, k) ? store.prices[k] : refPrice(k);
@@ -454,11 +464,17 @@
 	}
 	function srcNote(it) {
 		var ing = ingOf(it.k), ref = refPrice(it.k), mine = priceOf(it.k);
+		var pinned = savedReference(it.k), market = marketPrice(it.k);
+		var manual = Object.prototype.hasOwnProperty.call(store.prices, it.k);
 		if (ing.custom) return mine ? '<span class="sp-src is-mine">' + icon('user') + ' ماده‌ی خودت</span>' : '<span class="sp-src is-warn">قیمت خریدت رو بنویس</span>';
+		if (!todayView && pinned && Math.abs(ref - market) > 0.000001 && !manual) {
+			var kept = ref ? 'قیمت ذخیره‌شده: ' + rowPriceText(ref * rowPriceFactor(it)) + ' تومان هر ' + esc(it.u) : 'قیمت ذخیره‌شده نداره';
+			return '<span class="sp-src">' + icon('tag') + ' ' + kept + (market > 0 ? ' · <a href="' + esc(ME.priceReview) + '">بررسی تغییر قیمت مواد</a>' : '') + '</span>';
+		}
 		if (!ref) return mine ? '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت</span>' : '<span class="sp-src is-warn">' + icon('info') + ' قیمت مرجع نداریم؛ قیمت خریدت رو بنویس</span>';
 		var refTxt = 'پیشنهاد سودپز: ' + rowPriceText(ref * rowPriceFactor(it)) + ' تومان هر ' + esc(it.u);
 		var srcTxt = (ing.src ? ' · ' + esc(ing.src) : '') + (ing.date ? '، ' + esc(ing.date) : '');
-		if (Math.abs(mine - ref) > 0.5) return '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت · ' + refTxt + ' <button type="button" class="sp-src__reset" data-reset="' + esc(it.k) + '">برگرد به پیشنهاد</button></span>';
+		if (Math.abs(mine - ref) > 0.5) return '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت · ' + refTxt + ' <button type="button" class="sp-src__reset" data-reset="' + esc(it.k) + '">برگرد به قیمت مرجع این دستور</button></span>';
 		return '<span class="sp-src">' + icon('tag') + ' ' + refTxt + srcTxt + '</span>';
 	}
 	function rowCost(it) {

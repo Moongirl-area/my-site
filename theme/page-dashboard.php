@@ -6,6 +6,8 @@ $sp_u     = wp_get_current_user();
 $sp_uid   = (int) $sp_u->ID;
 $sp_recs  = sp_dash_recipes( $sp_uid );
 $sp_st    = sp_dash_stats( $sp_recs, $sp_uid );
+$sp_review = sp_review_dashboard_data( $sp_uid );
+$sp_review_count = count( $sp_review['groups'] );
 $sp_plan  = sp_dash_plan( $sp_uid );
 $sp_free  = 'free' === $sp_plan['plan'];
 $sp_freei = (string) get_user_meta( $sp_uid, 'sp_free_recipe', true );
@@ -15,7 +17,7 @@ $sp_money = function ( $v ) { return sp_fa( round( $v ) ); };
 
 /** کارت یک دستور. */
 $sp_templates = sp_recipes();
-$sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st, $sp_templates ) {
+$sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st, $sp_templates, $sp_review ) {
 	$sp_money = 'sp_v1_money';
 	if ( ! is_array( $r ) ) { return; }
 	$s = $sp_st['costs'][ $id ] ?? array();
@@ -32,9 +34,10 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 	$change = $s['price_change'] ?? null;
 	$rows = $change['rows'] ?? array();
 	$delta = $change['delta'] ?? 0;
+	$pending = $sp_review['by_recipe'][ $id ] ?? 0;
 	$link = add_query_arg( 'r', $id, sp_url( 'calculator' ) );
 	?>
-	<article class="sp-recipecard" data-recipe-card data-kind="<?php echo $food ? 'food' : 'sweet'; ?>" data-name="<?php echo esc_attr( $name ); ?>" data-status="<?php echo esc_attr( $status ); ?>" data-changed="<?php echo $rows ? 'yes' : 'no'; ?>">
+	<article class="sp-recipecard" data-recipe-card data-kind="<?php echo $food ? 'food' : 'sweet'; ?>" data-name="<?php echo esc_attr( $name ); ?>" data-status="<?php echo esc_attr( $status ); ?>" data-changed="<?php echo $rows || $pending ? 'yes' : 'no'; ?>">
 		<header class="sp-recipecard__head">
 			<span class="sp-recipecard__media<?php echo $food ? ' is-food' : ''; ?>">
 				<?php if ( $image ) : ?>
@@ -78,6 +81,9 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 				</details>
 			<?php endif; ?>
 		<?php endif; ?>
+		<?php if ( $pending ) : ?>
+			<button class="sp-price-review__recipe-link" type="button" data-tab-go="price-changes"><?php echo esc_html( sp_fa( $pending ) ); ?> پیشنهاد تازه برای قیمت مواد · بررسی</button>
+		<?php endif; ?>
 		<footer class="sp-recipecard__actions">
 			<a class="sp-recipecard__edit" href="<?php echo esc_url( $link ); ?>"><?php echo $lock ? 'دیدن دستور' : 'بررسی و ویرایش'; ?><?php echo sp_icon( 'arrow', 15 ); // phpcs:ignore ?></a>
 			<?php if ( $ok && ! $lock && sp_sm_enabled( get_current_user_id() ) ) : ?>
@@ -99,6 +105,7 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 $sp_tabs = array(
 	'home'  => array( 'خلاصه', 'spark' ),
 	'recs'  => array( 'دستورهای من', 'cake', count( $sp_recs ) ),
+	'price-changes' => array( 'تغییر قیمت مواد', 'refresh', $sp_review_count ),
 	'radar' => array( 'رادار سود و ضرر', 'tag' ),
 	'reads' => array( 'خوندنی‌ها', 'book', count( $sp_posts ) ),
 	'plan'  => array( 'اشتراک', 'clock' ),
@@ -154,6 +161,12 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 			</div>
 			<?php endif; ?>
 			<div class="sp-dpanel is-on" data-panel="home">
+				<?php if ( $sp_review_count ) : ?>
+					<section class="sp-price-review__banner">
+						<div><b><?php echo esc_html( sp_fa( $sp_review_count ) ); ?> ماده با پیشنهاد تازه</b><p>تا خودت انتخاب نکنی، هزینهٔ دستورات عوض نمی‌شه.</p></div>
+						<button class="sp-btn sp-btn--primary sp-btn--sm" type="button" data-tab-go="price-changes">بررسی تغییر قیمت‌ها</button>
+					</section>
+				<?php endif; ?>
 				<?php if ( ! empty( $sp_warnings ) ) : ?>
 				<section class="sp-dbox sm-warning"><b>سود فروش کاهش پیدا کرده</b>
 					<p><?php echo esc_html( implode( '، ', $sp_warnings ) ); ?> · هزینه بیشتر شده. قیمت فروش رو دوباره بررسی کن.</p>
@@ -270,6 +283,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 				</div>
 			</div>
 
+			<div class="sp-dpanel" data-panel="price-changes" hidden><?php sp_review_panel( $sp_review ); ?></div>
 			<div class="sp-dpanel" data-panel="radar" hidden><?php sp_v1_radar( $sp_uid, $sp_recs ); ?></div>
 			<!-- ===== تب دستورها ===== -->
 			<div class="sp-dpanel sp-recipe-library" data-panel="recs" data-recipe-library hidden>
@@ -354,7 +368,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 							<p class="sp-dplan__note">
 								<?php
 								if ( 'free' === $sp_plan['plan'] ) {
-									echo 'یه دستور قابل ویرایش داری و قیمت دستورهات خودکار به‌روز نمی‌شه.';
+									echo 'یه دستور قابل ویرایش داری؛ اعمال قیمت مرجع برای دستورهای فقط‌خواندنی ممکن نیست.';
 								} elseif ( 'trial' === $sp_plan['plan'] ) {
 									echo 'پرو رایگانته. بعدش یه دستور برات رایگان می‌مونه.';
 								} elseif ( ! empty( $sp_plan['until'] ) ) {
@@ -375,7 +389,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 							array( 'ماشین‌حساب با قیمت روز مواد', true ),
 							array( 'ذخیره‌ی دستور', true ),
 							array( 'هر چند تا دستور که بخوای', ! $sp_free ),
-							array( 'به‌روز شدن خودکار قیمت دستورها', ! $sp_free ),
+							array( 'اعمال انتخابی قیمت مرجع روی دستورهای قابل‌ویرایش', true ),
 							array( 'هشدار وقتی زیر قیمت تمام‌شده می‌فروشی', ! $sp_free ),
 						);
 						foreach ( $sp_rows as $r ) :

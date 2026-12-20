@@ -224,7 +224,7 @@ $sp_guide_faq = array(
 		<div class="sp-guide-account-grid">
 			<div class="sp-guide-account-card">
 				<div class="sp-guide-account-card__top"><span><?php echo sp_icon( 'save', 22 ); // phpcs:ignore ?></span><b>ذخیره‌ی دستور</b></div>
-				<p>بعد از ورود یا عضویت، روی «ذخیره در دستورهای من» بزن. دستورهای ذخیره‌شده در حساب تو نگهداری می‌شن. دستورهایی که از قبل ذخیره کردی، با تغییراتت به‌صورت خودکار به‌روز می‌شن.</p>
+				<p>بعد از ورود یا عضویت، روی «ذخیره در دستورهای من» بزن. دستورهای ذخیره‌شده در حساب تو نگهداری می‌شن. برای اعمال قیمت‌های مرجع تازه، از بخش «تغییر قیمت مواد» میز کار استفاده کن.</p>
 				<a class="sp-guide-text-link" href="<?php echo esc_url( $sp_guide_account_url ); ?>"><?php echo esc_html( $sp_guide_account_label ); ?> <?php echo sp_icon( 'arrow', 16 ); // phpcs:ignore ?></a>
 			</div>
 			<div class="sp-guide-account-card">
@@ -274,7 +274,7 @@ $sp_guide_faq = array(
 				<h3>پرو</h3>
 				<ul>
 					<li><?php echo sp_icon( 'check', 16 ); // phpcs:ignore ?>ذخیره و ویرایش هر تعداد دستور</li>
-					<li><?php echo sp_icon( 'check', 16 ); // phpcs:ignore ?>به‌روزرسانی خودکار قیمت دستورها با تغییر قیمت مواد</li>
+					<li><?php echo sp_icon( 'check', 16 ); // phpcs:ignore ?>بررسی تغییر قیمت مواد و اعمال روی دستورهای دلخواه</li>
 					<li><?php echo sp_icon( 'check', 16 ); // phpcs:ignore ?>هشدار وقتی قیمت فروش از تمام‌شده کمتره</li>
 					<li><?php echo sp_icon( 'check', 16 ); // phpcs:ignore ?>مدیریت راحت‌تر چند محصول در یک حساب</li>
 				</ul>
