@@ -1,5 +1,5 @@
 {
- "version": "513f59fc94c27f4768f22f01a7de4ef1",
+ "version": "8d63c990694091edc1c3fc674fb8f091",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -31,6 +31,8 @@
   "catering/catering-pricing-per-person",
   "cake-pricing/custom-decorated-cake-price",
   "cost-breakdown/kookoo-sabzi-cost",
-  "packaging/cake-packaging-cost"
+  "packaging/cake-packaging-cost",
+  "catering/nazri-bulk-cooking-cost",
+  "ingredients/chocolate-cocoa-price"
  ]
 }
