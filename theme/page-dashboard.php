@@ -7,7 +7,7 @@ $sp_uid   = (int) $sp_u->ID;
 $sp_recs  = sp_dash_recipes( $sp_uid );
 $sp_st    = sp_dash_stats( $sp_recs, $sp_uid );
 $sp_review = sp_review_dashboard_data( $sp_uid );
-$sp_review_count = count( $sp_review['groups'] );
+$sp_review_count = $sp_review['pending'];
 $sp_plan  = sp_dash_plan( $sp_uid );
 $sp_free  = 'free' === $sp_plan['plan'];
 $sp_freei = (string) get_user_meta( $sp_uid, 'sp_free_recipe', true );
@@ -163,7 +163,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 			<div class="sp-dpanel is-on" data-panel="home">
 				<?php if ( $sp_review_count ) : ?>
 					<section class="sp-price-review__banner">
-						<div><b><?php echo esc_html( sp_fa( $sp_review_count ) ); ?> ماده با پیشنهاد تازه</b><p>تا خودت انتخاب نکنی، هزینهٔ دستورات عوض نمی‌شه.</p></div>
+						<div><b><?php echo esc_html( sp_fa( $sp_review_count ) ); ?> پیشنهاد تغییر قیمت</b><p>پیشنهادهای قیمت مرجع و قیمت خرید خودت رو بررسی کن.</p></div>
 						<button class="sp-btn sp-btn--primary sp-btn--sm" type="button" data-tab-go="price-changes">بررسی تغییر قیمت‌ها</button>
 					</section>
 				<?php endif; ?>

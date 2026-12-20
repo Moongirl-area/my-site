@@ -13,6 +13,9 @@ function sp_current_prices() { return $GLOBALS['market']; }
 function sp_ingredients() { return array( 'egg' => array( 'name' => 'تخم‌مرغ', 'unit' => 'عدد' ), 'flour' => array( 'name' => 'آرد', 'unit' => 'کیلو' ) ); }
 function sp_units() { return array( 'عدد' => array( 'f' => 1, 'd' => 'n' ), 'کیلو' => array( 'f' => 1000, 'd' => 'm' ), 'گرم' => array( 'f' => 1, 'd' => 'm' ) ); }
 function sp_fa( $n ) { return (string) $n; }
+function wp_generate_uuid4() { static $n = 0; return 'quote-' . ++$n; }
+function sp_dash_url() { return '/dashboard/'; }
+function add_query_arg( $k, $v, $url ) { return $url . '?' . urlencode($k) . '=' . urlencode($v); }
 function esc_html( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); }
 function esc_attr( $s ) { return esc_html( $s ); }
 function esc_url( $s ) { return esc_html( $s ); }
@@ -79,6 +82,38 @@ $plan = 'free';
 eq( 'read-only prescriptions excluded by plan', array_keys( sp_review_dashboard_data( 1 )['groups']['egg']['rows'] ), array( 'r1' ) );
 eq( 'plan switch does not overwrite confirmed rate', price_cost( 1, 'r2' ), 525 );
 $plan = 'pro';
+// Separate source calculations, exact scope and persistence for manual changes.
+$db[1] = array( 'recipes' => array( 'r1' => rr( 'r1', 4, 2 ), 'r2' => rr( 'r2', 6, 2 ), 'r3' => rr( 'r3', 1, 1 ) ) );
+$market['egg'] = 130;
+$old = $db[1];
+$db[1] = sp_review_store_personal(1,$old,$old,array('r1'=>array('egg'=>array('p'=>160,'u'=>'عدد'))),$market,sp_ingredients());
+eq('manual edit immediately affects source',price_cost(1,'r1'),320);
+eq('manual edit does not affect other recipes',price_cost(1,'r2'),300);
+$groups = sp_review_dashboard_data(1)['groups'];
+eq('two distinct quote sources',count($groups),2);
+eq('reference does not overwrite personal',array_keys($groups['egg']['rows']),array('r2','r3'));
+eq('personal quote from recipe 1', $groups['personal:egg']['from'], 'نمونه r1');
+eq('personal quote previews cost difference', $groups['personal:egg']['rows']['r2']['delta'], 180);
+eq('select just one recipe for manual',sp_review_apply(1,$db[1],$groups['personal:egg'],array('r2'),false),1);
+eq('chosen recipe takes personal rate',price_cost(1,'r2'),480);
+eq('other recipe stays at old reference',price_cost(1,'r3'),100);
+$old = $db[1];
+$db[1] = sp_review_store_personal(1,$old,$old,array(),$market,sp_ingredients());
+eq('autosave preserves accepted manual rate',price_cost(1,'r2'),480);
+$manual = sp_review_dashboard_data(1)['groups']['personal:egg'];
+eq('only remaining destination pending', array_keys($manual['rows']), array('r3'));
+eq('dismiss manual quote',sp_review_apply(1,$db[1],$manual,array('r3'),true),1);
+eq('reference still visible after dismissing personal', array_keys(sp_review_dashboard_data(1)['groups']), array('egg'));
+eq('dismiss keeps cost fixed',price_cost(1,'r3'),100);
+$old=$db[1];$db[1]=sp_review_store_personal(1,$old,$old,array('r1'=>array('egg'=>array('p'=>90,'u'=>'عدد'))),$market,sp_ingredients());
+eq('new decreasing manual quote reappears',sp_review_dashboard_data(1)['groups']['personal:egg']['rows']['r3']['delta'],-10);
+eq('manual approval keeps recorded sale', $db[1]['recipes']['r2']['current'], 340);
+$plan='free';
+$old=$db[1];$next=sp_review_store_personal(1,$old,$old,array('r3'=>array('egg'=>array('p'=>200,'u'=>'عدد'))),$market,sp_ingredients());
+eq('read-only recipe rejects manual edit',isset($next['recipe_personal']['r3']['egg']),false);
+$plan='pro';
+eq('bad filter falls back to all',sp_review_filter('random'),'all');
+eq('personal filter accepted',sp_review_filter('personal'),'personal');
 if ( getenv( 'SP_REVIEW_RENDER' ) ) {
 	echo '<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><main style="margin:12px">';
 	sp_review_panel( sp_review_dashboard_data( 1 ) );

@@ -51,6 +51,70 @@ function sp_review_rate_map( $recipes, $old, $reference, $ingredients, $cutover 
 	return $out;
 }
 
+/** Price inputs are private per recipe; legacy account-wide purchase prices remain fallbacks. */
+function sp_review_personal_line( $store, $id, $k, $unit ) {
+	$line = $store['recipe_personal'][ $id ][ $k ] ?? null;
+	return is_array( $line ) && ($line['u'] ?? null) === $unit ? $line : null;
+}
+
+function sp_review_ingredient( $k, $store, $ingredients ) {
+	if ( 0 !== strpos( $k, 'c:' ) ) { return $ingredients[ $k ] ?? null; }
+	$ing = $store['ings'][ substr( $k, 2 ) ] ?? null;
+	if ( ! is_array( $ing ) ) { return null; }
+	$ing['d'] = 0;
+	$ing['each'] = 0;
+	return $ing;
+}
+
+function sp_review_effective_price( $store, $id, $k, $ing, $reference ) {
+	$local = sp_review_personal_line( $store, $id, $k, $ing['unit'] ?? '' );
+	if ( $local && null !== $local['p'] ) { return sp_v1_num( $local['p'] ); }
+	if ( 0 === strpos( $k, 'c:' ) ) { return sp_v1_num( $ing['p'] ?? 0 ); }
+	$prices = (array) ( $store['prices'] ?? array() );
+	if ( ! $local && array_key_exists( $k, $prices ) ) { return sp_v1_num( $prices[ $k ] ); }
+	return sp_v1_num( $store['recipe_reference'][ $id ][ $k ]['p'] ?? $reference[ $k ] ?? 0 );
+}
+
+/** Merge explicit editor changes only. A stale tab's normal save cannot overwrite an accepted offer. */
+function sp_review_store_personal( $uid, $keep, $old, $edits, $reference, $ingredients ) {
+	$rates = array();
+	$offers = (array) ( $old['manual_offers'] ?? array() );
+	$editable = 'free' === sp_user_plan( $uid ) ? sp_free_setup( $uid ) : null;
+	foreach ( $keep['recipes'] as $id => $r ) {
+		if ( ! is_array( $r ) ) { continue; }
+		foreach ( (array) ( $r['items'] ?? array() ) as $it ) {
+			$k = $it['k'] ?? null;
+			if ( ! is_string( $k ) ) { continue; }
+			$ing = sp_review_ingredient( $k, $keep, $ingredients );
+			if ( ! isset( $ing['unit'] ) ) { continue; }
+			$old_line = $old['recipe_personal'][ $id ][ $k ] ?? null;
+			// Preserve the original value/unit even if an ingredient's purchase unit later changes.
+			if ( is_array( $old_line ) ) { $rates[ $id ][ $k ] = $old_line; }
+			$edit = $edits[ $id ][ $k ] ?? null;
+			if ( null !== $editable && (string) $id !== (string) $editable ) { continue; }
+			if ( ! is_array( $edit ) || ! array_key_exists( 'p', $edit ) || $ing['unit'] !== ( $edit['u'] ?? null ) ) { continue; }
+			$p = $edit['p'];
+			if ( null !== $p && ( ! is_numeric( $p ) || ! is_finite( (float) $p ) || $p <= 0 || $p > 1e12 ) ) { continue; }
+			$p = null === $p ? null : (float) $p;
+			$line = array( 'p' => $p, 'u' => $ing['unit'] );
+			$rates[ $id ][ $k ] = $line;
+			if ( null === $p ) {
+				if ( (string) ( $offers[ $k ]['recipe'] ?? '' ) === (string) $id ) { unset( $offers[ $k ] ); }
+			} elseif ( $line !== $old_line && empty( $edit['quiet'] ) ) {
+				$offers[ $k ] = $line + array( 'recipe' => (string) $id, 'version' => wp_generate_uuid4() );
+			}
+		}
+	}
+	foreach ( $offers as $k => $offer ) {
+		$id = $offer['recipe'] ?? '';
+		if ( ! isset( $rates[ $id ][ $k ] ) ) { unset( $offers[ $k ] ); }
+	}
+	$keep['recipe_personal'] = $rates;
+	$keep['manual_offers'] = array_slice( $offers, -500, null, true );
+	$keep['ignored_manual'] = array_intersect_key( (array) ( $old['ignored_manual'] ?? array() ), $keep['manual_offers'] );
+	return $keep;
+}
+
 function sp_review_dashboard_data( $uid, $store = null ) {
 	$store = $store ?? sp_user_store( $uid );
 	list( $plan, $store, , $ingredients, $units ) = sp_v1_cost_context( $uid, $store );
@@ -63,38 +127,71 @@ function sp_review_dashboard_data( $uid, $store = null ) {
 		foreach ( (array) ( $r['items'] ?? array() ) as $it ) {
 			$k = $it['k'] ?? null;
 			$q = sp_v1_num( $it['q'] ?? 0 );
-			if ( ! is_string( $k ) || ! $q || empty( $market[ $k ] ) || ! isset( $ingredients[ $k ] ) ) { continue; }
-			$b = sp_v1_buy( $ingredients[ $k ], $q, (string) ( $it['u'] ?? '' ), $units );
+			if ( ! is_string( $k ) || ! $q ) { continue; }
+			$ing = sp_review_ingredient( $k, $store, $ingredients );
+			if ( ! $ing ) { continue; }
+			$b = sp_v1_buy( $ing, $q, (string) ( $it['u'] ?? '' ), $units );
 			if ( null === $b || $b <= 0 ) { continue; }
 			$qtys[ $k ] = ( $qtys[ $k ] ?? 0 ) + $b;
 		}
 		foreach ( $qtys as $k => $buy_qty ) {
-			$line = $store['recipe_reference'][ $id ][ $k ];
-			$theirs = sp_v1_num( $market[ $k ] );
-			$mine = sp_v1_num( $line['p'] );
-			if ( $theirs <= 0 || abs( $mine - $theirs ) < 0.000001 ||
-				( isset( $line['skip'] ) && abs( $line['skip'] - $theirs ) < 0.000001 ) ) { continue; }
-			if ( array_key_exists( $k, (array) ( $store['prices'] ?? array() ) ) ) {
-				$out['personal'] = true;
-				continue;
-			}
+			$ing = sp_review_ingredient( $k, $store, $ingredients );
+			$unit = $ing['unit'];
+			$line = $store['recipe_reference'][ $id ][ $k ] ?? array();
+			$local = sp_review_personal_line( $store, $id, $k, $unit );
+			$has_personal = $local ? null !== $local['p'] : array_key_exists( $k, (array) ( $store['prices'] ?? array() ) );
+			$mine = sp_review_effective_price( $store, $id, $k, $ing, $market );
+			$manual = $store['manual_offers'][ $k ] ?? array();
+			$manual_p = sp_v1_num( $manual['p'] ?? 0 );
+			$market_p = sp_v1_num( $market[ $k ] ?? 0 );
+			$has_ref_change = $market_p > 0 && abs( $mine - $market_p ) >= 0.000001;
+			$has_manual_change = $manual_p > 0 && $unit === ( $manual['u'] ?? null )
+				&& (string) $id !== (string) ( $manual['recipe'] ?? '' )
+				&& ( $store['ignored_manual'][ $k ] ?? null ) !== ( $manual['version'] ?? null )
+				&& abs( $mine - $manual_p ) >= 0.000001;
+			if ( $has_ref_change && $has_personal ) { $out['personal'] = true; }
+			if ( $has_ref_change && isset( $line['skip'] ) && abs( $line['skip'] - $market_p ) < 0.000001 ) { $has_ref_change = false; }
+			if ( ! $has_manual_change && ( ! $has_ref_change || $has_personal ) ) { continue; }
 			if ( null !== $editable && (string) $id !== (string) $editable ) {
 				$out['locked'] = true;
 				continue;
 			}
-			if ( ! isset( $out['groups'][ $k ] ) ) {
-				$out['groups'][ $k ] = array( 'id' => $k, 'name' => $ingredients[ $k ]['name'] ?? $k, 'unit' => $line['u'],
-					'price' => $theirs, 'up' => false, 'rows' => array() );
+			$sources = array();
+			if ( $has_ref_change && ! $has_personal ) { $sources['reference'] = $market_p; }
+			if ( $has_manual_change ) { $sources['personal'] = $manual_p; }
+			foreach ( $sources as $source => $theirs ) {
+				$group_id = 'personal' === $source ? 'personal:' . $k : $k;
+				if ( ! isset( $out['groups'][ $group_id ] ) ) {
+					$out['groups'][ $group_id ] = array( 'id' => $k, 'key' => $group_id, 'source' => $source, 'name' => $ing['name'] ?? $k, 'unit' => $unit,
+						'price' => $theirs, 'up' => false, 'rows' => array() );
+					if ( 'personal' === $source ) {
+						$out['groups'][ $group_id ]['version'] = $manual['version'];
+						$out['groups'][ $group_id ]['from'] = $store['recipes'][ $manual['recipe'] ]['name'] ?? '';
+					}
+				}
+				$out['groups'][ $group_id ]['up'] = $out['groups'][ $group_id ]['up'] || ( $mine > 0 && $theirs > $mine );
+				$d = $mine > 0 ? ( $theirs - $mine ) * $buy_qty / ( sp_v1_num( $r['yq'] ?? 0 ) ?: 1 ) : null;
+				$out['groups'][ $group_id ]['rows'][ $id ] = array( 'name' => ( $r['name'] ?? '' ) ?: 'دستور بدون نام',
+					'unit' => ( $r['yu'] ?? '' ) ?: 'واحد', 'old' => $mine, 'delta' => $d );
+				$out['by_recipe'][ $id ] = ( $out['by_recipe'][ $id ] ?? 0 ) + 1;
 			}
-			$out['groups'][ $k ]['up'] = $out['groups'][ $k ]['up'] || ( $mine > 0 && $theirs > $mine );
-			$d = $mine > 0 ? ( $theirs - $mine ) * $buy_qty / ( sp_v1_num( $r['yq'] ?? 0 ) ?: 1 ) : null;
-			$out['groups'][ $k ]['rows'][ $id ] = array( 'name' => ( $r['name'] ?? '' ) ?: 'دستور بدون نام',
-				'unit' => ( $r['yu'] ?? '' ) ?: 'واحد', 'old' => $mine, 'delta' => $d );
-			$out['by_recipe'][ $id ] = ( $out['by_recipe'][ $id ] ?? 0 ) + 1;
 		}
 	}
+	// Keep the newest personal quote visible even with no other eligible recipes, but don't count it as pending.
+	foreach ( (array) ( $store['manual_offers'] ?? array() ) as $k => $manual ) {
+		$key = 'personal:' . $k;
+		if ( isset( $out['groups'][ $key ] ) || empty( $manual['p'] ) ||
+			( $store['ignored_manual'][ $k ] ?? null ) === ( $manual['version'] ?? null ) ) { continue; }
+		$ing = sp_review_ingredient( $k, $store, $ingredients );
+		$origin = $store['recipes'][ $manual['recipe'] ] ?? null;
+		if ( ! $origin || ( $ing['unit'] ?? null ) !== $manual['u'] ) { continue; }
+		$out['groups'][ $key ] = array( 'id' => $k, 'key' => $key, 'source' => 'personal', 'name' => $ing['name'] ?? $k,
+			'unit' => $manual['u'], 'price' => $manual['p'], 'up' => false, 'rows' => array(),
+			'version' => $manual['version'], 'from' => $origin['name'] ?? '' );
+	}
+	$out['pending'] = count( array_filter( $out['groups'], function ( $g ) { return ! empty( $g['rows'] ); } ) );
 	uasort( $out['groups'], function ( $a, $b ) {
-		return ( $b['up'] <=> $a['up'] ) ?: ( count( $b['rows'] ) <=> count( $a['rows'] ) ) ?: strcmp( $a['name'], $b['name'] );
+		return ( (bool) $b['rows'] <=> (bool) $a['rows'] ) ?: ( $b['up'] <=> $a['up'] ) ?: ( count( $b['rows'] ) <=> count( $a['rows'] ) ) ?: strcmp( $a['name'], $b['name'] );
 	} );
 	return $out;
 }
@@ -106,9 +203,14 @@ function sp_review_apply( $uid, $old, $group, $ids, $ignore ) {
 	foreach ( array_unique( $ids ) as $id ) {
 		$k = $group['id'];
 		if ( ! isset( $group['rows'][ $id ], $old['recipes'][ $id ] ) ) { continue; }
-		$line = array( 'p' => $ignore ? $group['rows'][ $id ]['old'] : $group['price'], 'u' => $group['unit'] );
-		if ( $ignore ) { $line['skip'] = $group['price']; }
-		$next['recipe_reference'][ $id ][ $k ] = $line;
+		if ( 'personal' === ( $group['source'] ?? 'reference' ) ) {
+			if ( $ignore ) { $next['ignored_manual'][ $k ] = $group['version']; }
+			else { $next['recipe_personal'][ $id ][ $k ] = array( 'p' => $group['price'], 'u' => $group['unit'] ); }
+		} else {
+			$line = array( 'p' => $ignore ? $group['rows'][ $id ]['old'] : $group['price'], 'u' => $group['unit'] );
+			if ( $ignore ) { $line['skip'] = $group['price']; }
+			$next['recipe_reference'][ $id ][ $k ] = $line;
+		}
 		$count++;
 	}
 	if ( ! $count ) { return 0; }
@@ -140,11 +242,18 @@ add_action( 'admin_post_sp_price_review', function () {
 		$count = sp_review_apply( $uid, $old, $group, $ids, 'ignore_all' === $mode );
 		$result = $count < 0 ? 'stale' : ( $count === 0 ? 'empty' : ( 'ignore_all' === $mode ? 'ignored' : 'applied' ) );
 	}
-	wp_safe_redirect( add_query_arg( array( 'price_review' => $result, 'recipe_count' => max( 0, $count ) ), sp_dash_url() ) . '#price-changes', 303 );
+	wp_safe_redirect( add_query_arg( array( 'price_review' => $result, 'recipe_count' => max( 0, $count ), 'price_source' => sp_review_filter( $_POST['price_source'] ?? '' ) ), sp_dash_url() ) . '#price-changes', 303 );
 	exit;
 } );
 
+function sp_review_filter( $raw ) {
+	return is_string( $raw ) && in_array( $raw, array( 'personal', 'reference' ), true ) ? $raw : 'all';
+}
+
 function sp_review_panel( $data ) {
+	$filter = sp_review_filter( $_GET['price_source'] ?? '' );
+	$filtered = array_filter( $data['groups'], function ( $g ) use ( $filter ) { return 'all' === $filter || $filter === $g['source']; } );
+	$counts = array_count_values( array_column( $data['groups'], 'source' ) );
 	$result = is_string( $_GET['price_review'] ?? null ) ? wp_unslash( $_GET['price_review'] ) : '';
 	$count = is_scalar( $_GET['recipe_count'] ?? null ) ? max( 0, (int) $_GET['recipe_count'] ) : 0;
 	$messages = array( 'applied' => 'هزینهٔ ' . sp_fa( $count ) . ' دستور به‌روز شد. قیمت فروش ثبت‌شده تغییر نکرد.',
@@ -156,26 +265,37 @@ function sp_review_panel( $data ) {
 		<header class="sp-price-review__intro">
 			<span>میز کار · قیمت مواد اولیه</span>
 			<h2 id="sp-price-review-title">تغییر قیمت مواد</h2>
-			<p>سودپز فرق قیمت مرجع و قیمت فعلی دستورات رو نشون می‌ده. فقط با تأیید تو، هزینه و قیمت فروش پیشنهادی همون دستورها دوباره حساب می‌شن. قیمت فروش ثبت‌شده و منوی فروش دست نمی‌خورن.</p>
+			<p>قیمت مرجع تازه و قیمت خریدی که خودت وارد کردی اینجا جدا هستن. انتخاب کن کدوم قیمت روی کدوم دستور اعمال بشه. قیمت فروش ثبت‌شده و منوی فروش تغییر نمی‌کنن.</p>
 		</header>
 		<?php if ( isset( $messages[ $result ] ) ) : ?><p class="sp-price-review__notice" role="status"><?php echo esc_html( $messages[ $result ] ); ?></p><?php endif; ?>
-		<?php if ( ! $data['groups'] ) : ?><p class="sp-price-review__notice">فعلاً پیشنهاد تازه‌ای برای دستورهای قابل‌ویرایش نیست.</p><?php endif; ?>
-		<?php if ( $data['personal'] ) : ?><p class="sp-price-review__hint">موادِ دارای قیمت خرید شخصی در این فهرست نیستن؛ قیمت خودت اولویت داره.</p><?php endif; ?>
+		<nav class="sp-price-review__filters" aria-label="فیلتر بر اساس منبع قیمت">
+			<?php foreach ( array( 'all' => 'همه', 'personal' => 'قیمت خودم', 'reference' => 'قیمت مرجع' ) as $key => $label ) : ?>
+				<a href="<?php echo esc_url( add_query_arg( 'price_source', $key, sp_dash_url() ) . '#price-changes' ); ?>"<?php if ( $filter === $key ) : ?> aria-current="true"<?php endif; ?>><?php echo esc_html( $label ); ?> <small><?php echo esc_html( sp_fa( 'all' === $key ? count( $data['groups'] ) : ( $counts[ $key ] ?? 0 ) ) ); ?></small></a>
+			<?php endforeach; ?>
+		</nav>
+		<?php if ( ! $filtered ) : ?><p class="sp-price-review__notice"><?php echo $data['groups'] ? 'برای این نوع قیمت، پیشنهادی نداری.' : 'فعلاً پیشنهاد تازه‌ای برای دستورهای قابل‌ویرایش نیست.'; ?></p><?php endif; ?>
+		<?php if ( $data['personal'] ) : ?><p class="sp-price-review__hint">پیشنهاد مرجع جای قیمت خرید شخصی همون دستور رو نمی‌گیره.</p><?php endif; ?>
 		<?php if ( $data['locked'] ) : ?><p class="sp-price-review__hint">قیمت دستورهای فقط‌خواندنیِ پلن رایگان تغییر نمی‌کنه.</p><?php endif; ?>
-		<?php foreach ( $data['groups'] as $g ) : ?>
+		<?php foreach ( $filtered as $g ) : ?>
 			<?php
 				$old = array_unique( array_column( $g['rows'], 'old' ), SORT_REGULAR );
 				$first = reset( $old );
-				$direction = count( $old ) === 1 ? ( $first <= 0 ? 'قیمت جدید' : ( $g['price'] > $first ? 'افزایش قیمت' : 'کاهش قیمت' ) ) : 'قیمت‌های ذخیره‌شده متفاوت‌ان';
+				$direction = ! $g['rows'] ? 'ثبت‌شده' : ( count( $old ) === 1 ? ( $first <= 0 ? 'قیمت جدید' : ( $g['price'] > $first ? 'افزایش قیمت' : 'کاهش قیمت' ) ) : 'قیمت‌های ذخیره‌شده متفاوت‌ان' );
 			?>
 			<article class="sp-price-review__card">
 				<div class="sp-price-review__head"><h3><?php echo esc_html( $g['name'] ); ?></h3>
 					<span class="<?php echo $g['up'] ? 'is-up' : ''; ?>"><?php echo esc_html( $direction ); ?></span></div>
-				<p><strong><?php echo esc_html( sp_v1_money( $g['price'] ) ); ?> تومان</strong> قیمت مرجع هر <?php echo esc_html( $g['unit'] ); ?> · <?php echo esc_html( sp_fa( count( $g['rows'] ) ) ); ?> دستور
+				<p class="sp-price-review__source <?php echo 'personal' === $g['source'] ? 'is-personal' : ''; ?>"><b><?php echo 'personal' === $g['source'] ? 'قیمت خودم' : 'قیمت مرجع'; ?></b>
+					<?php if ( ! empty( $g['from'] ) ) : ?><span><?php echo esc_html( 'ثبت‌شده در «' . $g['from'] . '»' ); ?></span><?php endif; ?></p>
+				<p><strong><?php echo esc_html( sp_v1_money( $g['price'] ) ); ?> تومان</strong> برای هر <?php echo esc_html( $g['unit'] ); ?><?php if ( $g['rows'] ) : ?> · <?php echo esc_html( sp_fa( count( $g['rows'] ) ) ); ?> دستور<?php endif; ?>
 					<?php if ( count( $old ) === 1 && $first > 0 ) : ?><small>قیمت فعلی: <?php echo esc_html( sp_v1_money( $first ) ); ?> تومان</small><?php endif; ?></p>
+				<?php if ( ! $g['rows'] ) : ?>
+					<p class="sp-price-review__hint">فعلاً دستور قابل‌ویرایش دیگه‌ای نیست که این قیمت رو لازم داشته باشه.</p>
+				<?php else : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="sp_price_review">
-					<input type="hidden" name="ingredient" value="<?php echo esc_attr( $g['id'] ); ?>">
+					<input type="hidden" name="ingredient" value="<?php echo esc_attr( $g['key'] ); ?>">
+					<input type="hidden" name="price_source" value="<?php echo esc_attr( $filter ); ?>">
 					<?php wp_nonce_field( sp_review_nonce_action( $g ), '_wpnonce', false ); ?>
 					<details>
 						<summary>انتخاب دستورها و دیدن اثر روی هزینه</summary>
@@ -193,6 +313,7 @@ function sp_review_panel( $data ) {
 						<button class="sp-btn sp-btn--paper sp-btn--sm" type="submit" name="mode" value="ignore_all">این پیشنهاد رو اعمال نکن</button>
 					</div>
 				</form>
+				<?php endif; ?>
 			</article>
 		<?php endforeach; ?>
 	</section>

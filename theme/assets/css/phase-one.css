@@ -107,3 +107,12 @@
   .sp-price-review__intro h2 { font-size:1.375rem; }
   .sp-price-review__card h3 { font-size:1.0625rem; }
 }
+
+.sp-price-review__filters { display:flex; flex-wrap:wrap; gap:7px; margin-block:12px; }
+.sp-price-review__filters a { display:inline-flex; gap:6px; align-items:center; min-block-size:44px; padding:6px 11px; border:1px solid #e6d6c6; border-radius:999px; background:#fffdf9; color:#653321; font-weight:700; text-decoration:none; }
+.sp-price-review__filters a[aria-current="true"] { border-color:#a75839; background:#ffeddc; color:#653321; }
+.sp-price-review__filters a:focus-visible { outline:2px solid #813d28; outline-offset:2px; }
+.sp-price-review__filters small { background:#eee2d5; border-radius:50px; padding-inline:5px; }
+.sp-price-review .sp-price-review__source { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; font-size:.8rem; }
+.sp-price-review__source b { color:#653321; background:#f4e7d8; border-radius:50px; padding:3px 8px; }
+.sp-price-review__source.is-personal b { color:#15594e; background:#def3ec; }

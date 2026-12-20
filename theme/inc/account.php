@@ -271,6 +271,19 @@ add_action( 'rest_api_init', function () {
 			foreach ( array( 'recipes', 'prices', 'ings', 'prefs', 'last' ) as $k ) {
 				$keep[ $k ] = isset( $body[ $k ] ) && is_array( $body[ $k ] ) ? $body[ $k ] : array();
 			}
+			$legacy_prices = (array) ( $old_store['prices'] ?? array() );
+			// Old calculator tabs must not silently write a new account-wide price.
+			if ( ( $body['price_mode'] ?? '' ) !== 'per_recipe' ) {
+				if ( $keep['prices'] != $legacy_prices ) {
+					return new WP_Error( 'price_editor_refresh', 'برای ثبت قیمت، صفحهٔ ماشین‌حساب را تازه کن.', array( 'status' => 409 ) );
+				}
+				foreach ( $keep['ings'] as $id => $ing ) {
+					if ( (float) ( $ing['p'] ?? 0 ) !== (float) ( $old_store['ings'][ $id ]['p'] ?? 0 ) ) {
+						return new WP_Error( 'price_editor_refresh', 'برای ثبت قیمت، صفحهٔ ماشین‌حساب را تازه کن.', array( 'status' => 409 ) );
+					}
+				}
+			}
+			$keep['prices'] = $legacy_prices;
 			$deleted = (array) ( $old_store['deleted_recipes'] ?? array() );
 			foreach ( $deleted as $id => $ts ) {
 				unset( $keep['recipes'][ $id ] );
@@ -281,11 +294,20 @@ add_action( 'rest_api_init', function () {
 				}
 			}
 			$keep = apply_filters( 'sp_store_before_save', $keep, $uid );
+			foreach ( $keep['recipes'] as &$saved_recipe ) {
+				if ( is_array( $saved_recipe ) ) { unset( $saved_recipe['manualDraft'] ); }
+			}
+			unset( $saved_recipe );
 			if ( strlen( wp_json_encode( $keep ) ) > 400000 ) {
 				return new WP_Error( 'too_big', 'حجم دستورها زیاده.', array( 'status' => 413 ) );
 			}
 			list( , , , $ingredients, , $cutover ) = sp_v1_cost_context( $uid, $old_store );
 			$keep['recipe_reference'] = sp_review_rate_map( $keep['recipes'], $old_store, sp_current_prices(), $ingredients, $cutover );
+			$edits = is_array( $body['price_edits'] ?? null ) ? $body['price_edits'] : array();
+			if ( strlen( wp_json_encode( $edits ) ) > 100000 ) {
+				return new WP_Error( 'too_big', 'حجم تغییر قیمت‌ها زیاده.', array( 'status' => 413 ) );
+			}
+			$keep = sp_review_store_personal( $uid, $keep, $old_store, $edits, sp_current_prices(), $ingredients );
 			if ( function_exists( 'sp_dash_price_baselines' ) ) {
 				$keep['price_baselines'] = sp_dash_price_baselines( $uid, $keep, $old_store );
 			}
@@ -340,7 +362,7 @@ function sp_calc_user_data() {
 		$d['name']  = $u->display_name;
 		list( , $store ) = sp_v1_cost_context( $u->ID );
 		$store['recipe_reference'] = (object) $store['recipe_reference'];
-		unset( $store['price_baselines'], $store['deleted_recipes'] ); // دادهٔ مقایسه فقط روی سرور می‌ماند.
+		unset( $store['price_baselines'], $store['deleted_recipes'], $store['manual_offers'], $store['ignored_manual'] ); // دادهٔ مقایسه فقط روی سرور می‌ماند.
 		$d['store'] = (object) $store;
 		$d['rest']  = esc_url_raw( rest_url( 'soodpaz/v1/store' ) );
 		$d['suggest'] = esc_url_raw( rest_url( 'soodpaz/v1/ingredient-suggestions' ) );

@@ -61,6 +61,26 @@
 	function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 	function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 	function mergeIn(src, keys) { keys.forEach(function (k) { var o = src && src[k]; if (o && typeof o === 'object') for (var id in o) if (!(id in store[k])) store[k][id] = o[id]; }); }
+	var personalRates = Object.assign(Object.create(null), ME.store && ME.store.recipe_personal);
+	var priceEdits = Object.create(null);
+	function rememberRate(id, k, line, quiet) {
+		if (!personalRates[id]) personalRates[id] = Object.create(null);
+		personalRates[id][k] = line;
+		if (!priceEdits[id]) priceEdits[id] = Object.create(null);
+		priceEdits[id][k] = { p: line.p, u: line.u, quiet: !!quiet };
+	}
+	function carryDraft(r) {
+		Object.keys(r.manualDraft || {}).forEach(function (k) { rememberRate(r.id, k, r.manualDraft[k]); });
+		delete r.manualDraft;
+	}
+	function setPersonal(k, p) {
+		var line = { p: p, u: ingOf(k).unit };
+		if (ME.in && R.id && canEdit()) rememberRate(R.id, k, line);
+		else {
+			if (!R.manualDraft) R.manualDraft = Object.create(null);
+			R.manualDraft[k] = line;
+		}
+	}
 	var saving = Promise.resolve(), saveTimer = 0, savePending = false, saveFail = false;
 	function persist() {
 		if (!ME.in) return; // مهمان: چیزی نگه داشته نمی‌شود
@@ -72,17 +92,32 @@
 		clearTimeout(saveTimer);
 		if (!ME.in || !savePending) return saving;
 		savePending = false;
-		return saving = fetch(ME.rest, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': ME.nonce },
-			body: JSON.stringify({ recipes: store.recipes, prices: store.prices, ings: store.ings, prefs: store.prefs, last: store.last }) })
-			.then(function (r) { if (!r.ok) throw 0; saveFail = false; renderCta(); })
-			.catch(function () { saveFail = true; renderCta(); status('ذخیره نشد؛ اینترنت رو چک کن'); });
+		return saving = saving.then(function () {
+			var edits = priceEdits;
+			priceEdits = Object.create(null);
+			return fetch(ME.rest, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': ME.nonce },
+				body: JSON.stringify({ recipes: store.recipes, prices: store.prices, ings: store.ings, prefs: store.prefs, last: store.last, price_edits: edits, price_mode: 'per_recipe' }) })
+				.then(function (r) { if (!r.ok) throw r.status; saveFail = false; renderCta(); })
+				.catch(function (error) {
+					Object.keys(edits).forEach(function (id) { priceEdits[id] = Object.assign(Object.create(null), edits[id], priceEdits[id]); });
+					saveFail = true; renderCta(); status(error === 409 ? 'ذخیره نشد؛ صفحه رو تازه کن' : 'ذخیره نشد؛ دوباره امتحان کن');
+				});
+		});
 	}
 	var migrated = false;
 	if (ME.in) {
 		var srv = ME.store || {};
 		for (var sk in store) if (srv[sk] && typeof srv[sk] === 'object' && !Array.isArray(srv[sk])) store[sk] = srv[sk];
 		var old = lsGet(KEY); // دستورهایی که قبل از عضویت در همین مرورگر مانده بود، به حساب منتقل شود
-		if (old) { mergeIn(old, ['recipes', 'ings', 'prices']); lsDel(KEY); migrated = true; }
+		if (old) { mergeIn(old, ['recipes', 'ings']);
+			// Preserve prices from old local recipes only in the recipes that were just migrated.
+			Object.keys(old.recipes || {}).forEach(function (id) {
+				if (!store.recipes[id] || (srv.recipes && srv.recipes[id])) return;
+				(store.recipes[id].items || []).forEach(function (it) {
+					var ing = D.ingredients[it.k];
+					if (ing && old.prices && old.prices[it.k] > 0) rememberRate(id, it.k, {p: old.prices[it.k], u: ing.unit}, true);
+				});
+			}); lsDel(KEY); migrated = true; }
 	}
 	/* مهمان «ذخیره» زد: دستور موقتاً نگه داشته می‌شود تا بعد از عضویت/ورود در حسابش ذخیره شود */
 	function needAccount() {
@@ -191,9 +226,15 @@
 		if (useSnap() && !ME.priceReview && ME.snap.prices[k] != null) return +ME.snap.prices[k];
 		return marketPrice(k);
 	}
+	function personalLine(k) {
+		var line = R && ((R.manualDraft && R.manualDraft[k]) || (R.id && personalRates[R.id] && personalRates[R.id][k]));
+		return line && ingOf(k) && line.u === ingOf(k).unit ? line : null;
+	}
 	function priceOf(k) {
+		var line = personalLine(k);
+		if (line && line.p != null) return line.p;
 		if (k.indexOf('c:') === 0) { var c = store.ings[k.slice(2)]; return c ? (c.p || 0) : 0; }
-		return Object.prototype.hasOwnProperty.call(store.prices, k) ? store.prices[k] : refPrice(k);
+		return !line && Object.prototype.hasOwnProperty.call(store.prices, k) ? store.prices[k] : refPrice(k);
 	}
 	function unitsFor(ing) {
 		var b = U[ing.unit]; if (!b) return [ing.unit];
@@ -362,6 +403,7 @@
 		if (!canCreate()) { proGate('توی پلن رایگان یه دستور ذخیره‌شده داری. برای دستورهای بیشتر، پرو بگیر.'); return; }
 		if (!R.from) delete store.draft[R.kitchen];
 		R.id = uid('r'); R.from = R.from || null; R.updated = Date.now();
+		carryDraft(R);
 		if (isFree()) ME.freeId = R.id;
 		store.recipes[R.id] = clone(R); store.last[R.kitchen] = currentRef();
 		dirty = false; persist(); renderHead(); renderPicker(); status('ذخیره شد ✓');
@@ -372,6 +414,8 @@
 		if (!canCreate()) { proGate('توی پلن رایگان یه دستور ذخیره‌شده داری. برای کپی و دستورهای بیشتر، پرو بگیر.'); return; }
 		var c = clone(R); c.id = uid('r'); c.name = (R.name || 'دستور') + ' (کپی)'; c.updated = Date.now();
 		if (isFree()) ME.freeId = c.id;
+		Object.keys(personalRates[R.id] || {}).forEach(function (k) { rememberRate(c.id, k, personalRates[R.id][k], true); });
+		carryDraft(c);
 		store.recipes[c.id] = c; persist(); open('my:' + c.id); status('کپی ساخته شد ✓');
 	});
 	var delArmed = 0;
@@ -465,7 +509,13 @@
 	function srcNote(it) {
 		var ing = ingOf(it.k), ref = refPrice(it.k), mine = priceOf(it.k);
 		var pinned = savedReference(it.k), market = marketPrice(it.k);
-		var manual = Object.prototype.hasOwnProperty.call(store.prices, it.k);
+		var local = personalLine(it.k);
+		var manual = local ? local.p != null : Object.prototype.hasOwnProperty.call(store.prices, it.k);
+		if (local && local.p != null) {
+			return '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت برای همین دستور' +
+				(ME.in && R.id ? ' · <a href="' + esc(ME.priceReview) + '">تغییر قیمت مواد</a>' : '') +
+				(!ing.custom ? ' <button type="button" class="sp-src__reset" data-reset="' + esc(it.k) + '">برگرد به قیمت مرجع</button>' : '') + '</span>';
+		}
 		if (ing.custom) return mine ? '<span class="sp-src is-mine">' + icon('user') + ' ماده‌ی خودت</span>' : '<span class="sp-src is-warn">قیمت خریدت رو بنویس</span>';
 		if (!todayView && pinned && Math.abs(ref - market) > 0.000001 && !manual) {
 			var kept = ref ? 'قیمت ذخیره‌شده: ' + rowPriceText(ref * rowPriceFactor(it)) + ' تومان هر ' + esc(it.u) : 'قیمت ذخیره‌شده نداره';
@@ -519,13 +569,7 @@
 		else if (t.classList.contains('sp-irow__p')) {
 			var factor = rowPriceFactor(it), v = num(t.value) / factor;
 			if (!(factor > 0) || !isFinite(v)) return;
-			if (it.k.indexOf('c:') === 0) {
-				var custom = store.ings[it.k.slice(2)];
-				if (!custom) return;
-				custom.p = v;
-			} else if (t.value.trim() === '' || Math.abs(v - refPrice(it.k)) < 0.5) delete store.prices[it.k];
-			else store.prices[it.k] = v;
-			persist();
+			setPersonal(it.k, t.value.trim() === '' || v <= 0 ? null : v);
 			// Other rows may use the same ingredient in a different consumption unit.
 			Array.prototype.forEach.call(ilist.querySelectorAll('.sp-irow'), function (r) { var o = R.items[+r.dataset.i]; if (r !== c.row && o.k === it.k) updateRow(r, o); });
 		} else if (t.classList.contains('sp-irow__nm')) { store.ings[it.k.slice(2)].name = t.value; persist(); }
@@ -542,9 +586,11 @@
 		else if (t.classList.contains('sp-irow__bu')) {
 			var ci = store.ings[c.it.k.slice(2)], nextUnit = t.value;
 			if (!ci) return;
-			var conversion = toBuy(ingOf(c.it.k), 1, nextUnit);
+			var conversion = toBuy(ingOf(c.it.k), 1, nextUnit), personal = personalLine(c.it.k);
 			ci.p = isFinite(conversion) ? (ci.p || 0) * conversion : 0;
-			ci.unit = nextUnit; persist();
+			ci.unit = nextUnit;
+			if (personal && personal.p != null) setPersonal(c.it.k, isFinite(conversion) ? personal.p * conversion : null);
+			persist();
 			if ((U[c.it.u] || {}).d !== U[nextUnit].d) c.it.u = nextUnit;
 			renderItems();
 		}
@@ -552,7 +598,7 @@
 	});
 	ilist.addEventListener('click', function (e) {
 		var rs = e.target.closest('.sp-src__reset');
-		if (rs) { delete store.prices[rs.dataset.reset]; persist(); renderItems(); calc(); return; }
+		if (rs) { setPersonal(rs.dataset.reset, null); touch(); renderItems(); calc(); return; }
 		var d = e.target.closest('.sp-irow__del'); if (!d) return;
 		var c = rowCtx(e); R.items.splice(+c.row.dataset.i, 1); renderItems(); touch(); calc(); renderHead();
 	});
@@ -839,7 +885,15 @@
 	var pend = ME.in ? lsGet(PEND) : null;
 	if (pend && pend.r && Date.now() - (pend.t || 0) < 7 * 864e5) {
 		lsDel(PEND);
-		mergeIn(pend, ['ings', 'prices']);
+		mergeIn(pend, ['ings']);
+		// Old pending guest drafts used a local global price map. Adopt it only on this recipe.
+		if (!pend.r.manualDraft) {
+			pend.r.manualDraft = Object.create(null);
+			(pend.r.items || []).forEach(function (it) {
+				var i = ingOf(it.k);
+				if (i && pend.prices && pend.prices[it.k] > 0) pend.r.manualDraft[it.k] = { p: pend.prices[it.k], u: i.unit };
+			});
+		}
 		var pr = pend.r; if (!D.recipes[pr.from]) pr.from = null;
 		root.setAttribute('data-k', pr.kitchen === 'food' ? 'food' : 'sweet');
 		if (!canCreate()) { // رایگان و جای دستور رایگان پر است: فقط باز شود
@@ -847,6 +901,7 @@
 			proGate('توی پلن رایگان یه دستور ذخیره‌شده داری. برای ذخیره‌ی این یکی، پرو بگیر.');
 		} else {
 			pr.id = uid('r'); pr.updated = Date.now(); if (isFree()) ME.freeId = pr.id;
+			carryDraft(pr);
 			store.recipes[pr.id] = pr; persist(); open('my:' + pr.id, pr.kitchen); status('دستورت توی حسابت ذخیره شد ✓');
 		}
 	} else if (qs.get('r') && store.recipes[qs.get('r')]) {

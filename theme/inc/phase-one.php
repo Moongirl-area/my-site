@@ -43,6 +43,7 @@ function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
             $ing=$ingredients[$k]??null;
             $p=sp_v1_num(array_key_exists($k,$personal)?$personal[$k]:($saved[$k]['p']??$reference[$k]??0));
         }
+        if(function_exists('sp_review_effective_price') && is_array($ing))$p=sp_review_effective_price($store,$r['id']??'',$k,$ing,$reference);
         $b=is_array($ing)?sp_v1_buy($ing,$q,(string)($it['u']??''),$units):null;
         if($b===null||$p<=0){$miss++;continue;}
         $line=$b*$p; $mat+=$line;
