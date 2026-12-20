@@ -284,11 +284,16 @@ add_action( 'rest_api_init', function () {
 			if ( strlen( wp_json_encode( $keep ) ) > 400000 ) {
 				return new WP_Error( 'too_big', 'حجم دستورها زیاده.', array( 'status' => 413 ) );
 			}
+			list( , , , $ingredients, , $cutover ) = sp_v1_cost_context( $uid, $old_store );
+			$keep['recipe_reference'] = sp_review_rate_map( $keep['recipes'], $old_store, sp_current_prices(), $ingredients, $cutover );
 			if ( function_exists( 'sp_dash_price_baselines' ) ) {
 				$keep['price_baselines'] = sp_dash_price_baselines( $uid, $keep, $old_store );
 			}
 			if ( $deleted ) {
 				$keep['deleted_recipes'] = $deleted;
+			}
+			if ( strlen( wp_json_encode( $keep ) ) > 600000 ) {
+				return new WP_Error( 'too_big', 'حجم دستورها زیاده.', array( 'status' => 413 ) );
 			}
 			if ( $keep !== $old_store && ! update_user_meta( $uid, 'sp_calc_store', $keep, $old_store ) && $keep !== sp_user_store( $uid ) ) {
 				return new WP_Error( 'recipe_store_conflict', 'دستورها تغییر کرده‌اند؛ صفحه را دوباره باز کن.', array( 'status' => 409 ) );
@@ -333,12 +338,14 @@ function sp_calc_user_data() {
 	if ( $d['in'] ) {
 		$u          = wp_get_current_user();
 		$d['name']  = $u->display_name;
-		$store = sp_user_store( $u->ID );
+		list( , $store ) = sp_v1_cost_context( $u->ID );
+		$store['recipe_reference'] = (object) $store['recipe_reference'];
 		unset( $store['price_baselines'], $store['deleted_recipes'] ); // دادهٔ مقایسه فقط روی سرور می‌ماند.
 		$d['store'] = (object) $store;
 		$d['rest']  = esc_url_raw( rest_url( 'soodpaz/v1/store' ) );
 		$d['suggest'] = esc_url_raw( rest_url( 'soodpaz/v1/ingredient-suggestions' ) );
 		$d['nonce'] = wp_create_nonce( 'wp_rest' );
+		$d['priceReview'] = sp_dash_url() . '#price-changes';
 		$d          = array_merge( $d, sp_calc_plan_data( $u->ID ) );
 	}
 	return $d;

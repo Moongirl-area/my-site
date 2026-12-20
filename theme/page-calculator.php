@@ -206,7 +206,7 @@ $sp_date = sp_prices_latest_date();
 						<small id="sm-transfer-status" role="status"></small>
 						<?php endif; ?>
 						<div id="r-cta">
-							<p class="sp-result__cta" id="r-cta-note">این قیمت مال امروزه. هفته‌ی بعد که مواد گرون شد، باید از اول حساب کنی. سودپز پرو این کار رو خودش برات می‌کنه.</p>
+							<p class="sp-result__cta" id="r-cta-note">دستورت رو ذخیره کن تا هر وقت قیمت مرجع عوض شد، توی میز کار بررسی کنی و فقط روی دستورهای دلخواهت اعمال کنی.</p>
 							<a class="sp-btn sp-btn--primary sp-btn--block" id="r-cta-btn" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">عضو بنیان‌گذار شو</a>
 						</div>
 					</div>

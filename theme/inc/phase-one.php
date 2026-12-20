@@ -30,6 +30,7 @@ function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
     $n=sp_v1_num($r['yq']??0)?:1;
     $items=(array)($r['items']??array()); $mat=0; $miss=0; $used=0; $materials=array();
     $personal=(array)($store['prices']??array()); $custom=(array)($store['ings']??array());
+    $saved=(array)($store['recipe_reference'][$r['id']??'']??array());
     foreach($items as $it){
         if(!is_array($it)){$miss++;continue;}
         $q=sp_v1_num($it['q']??0); if(!$q)continue;
@@ -40,7 +41,7 @@ function sp_v1_radar_cost($r,$store,$reference,$ingredients,$units) {
             if(is_array($ing)){$ing['d']=0;$ing['each']=0;}
         }else{
             $ing=$ingredients[$k]??null;
-            $p=sp_v1_num(array_key_exists($k,$personal)?$personal[$k]:($reference[$k]??0));
+            $p=sp_v1_num(array_key_exists($k,$personal)?$personal[$k]:($saved[$k]['p']??$reference[$k]??0));
         }
         $b=is_array($ing)?sp_v1_buy($ing,$q,(string)($it['u']??''),$units):null;
         if($b===null||$p<=0){$miss++;continue;}
@@ -103,11 +104,13 @@ function sp_v1_onboarding($uid,$recipes){
 function sp_v1_cost_context($uid,$store=null){
     $plan=sp_user_plan($uid);$store=$store??sp_user_store($uid);
     $reference=sp_current_prices();$ingredients=sp_ingredients();$units=sp_units();
+    $cutover=sp_review_cutover();
     if($plan==='free'){
         sp_free_setup($uid);$snap=get_user_meta($uid,'sp_price_snap',true);
         foreach((array)($snap['prices']??array()) as $k=>$p)$reference[$k]=$p;
     }
-    return array($plan,$store,$reference,$ingredients,$units);
+    $store['recipe_reference']=sp_review_rate_map((array)($store['recipes']??array()),$store,$reference,$ingredients,$cutover);
+    return array($plan,$store,$reference,$ingredients,$units,$cutover);
 }
 function sp_v1_radar($uid,$recipes){
     list($plan,$store,$reference,$ingredients,$units)=sp_v1_cost_context($uid);
@@ -202,7 +205,7 @@ function sp_v1_radar($uid,$recipes){
           </article>
         <?php endforeach; ?>
         </div>
-        <?php if($plan==='free'): ?><p class="sp-radar__plan">قیمت‌هایی که خودت وارد کردی اولویت دارن. در پلن رایگان، قیمت‌های مرجعی که برای حسابت ذخیره شدن ثابت می‌مونن.</p><?php endif; ?>
+        <?php if($plan==='free'): ?><p class="sp-radar__plan">قیمت‌هایی که خودت وارد کردی اولویت دارن. هزینهٔ دستورهای قابل‌ویرایش فقط با تأیید تو به‌روز می‌شه.</p><?php endif; ?>
       <?php endif; ?>
     </section>
     <?php
