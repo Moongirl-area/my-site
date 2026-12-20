@@ -43,7 +43,12 @@ function sp_dash_remove_recipe( $uid, $id ) {
 	}
 	$next = $old;
 	$recipe = $old['recipes'][ $id ];
-	unset( $next['recipes'][ $id ], $next['price_baselines'][ $id ], $next['recipe_reference'][ $id ] );
+	unset( $next['recipes'][ $id ], $next['price_baselines'][ $id ], $next['recipe_reference'][ $id ], $next['recipe_personal'][ $id ] );
+	foreach ( (array) ( $next['manual_offers'] ?? array() ) as $key => $offer ) {
+		if ( (string) ( $offer['recipe'] ?? '' ) === (string) $id ) {
+			unset( $next['manual_offers'][ $key ], $next['ignored_manual'][ $key ] );
+		}
+	}
 	foreach ( (array) ( $next['last'] ?? array() ) as $key => $ref ) {
 		if ( 'my:' . $id === $ref ) {
 			unset( $next['last'][ $key ] );
