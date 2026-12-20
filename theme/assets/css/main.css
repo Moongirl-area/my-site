@@ -1967,3 +1967,32 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 .sp-irow .sp-irow__pl { display: block; margin-block-end: 3px; white-space: normal; line-height: 1.35; }
 .sp-irow .sp-irow__buy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-block-start: 5px; }
 .sp-irow__buy select { max-inline-size: 100%; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; font: inherit; min-block-size: 28px; }
+
+/* Calculator: keep the quantity and unit-price controls on the same baseline. */
+@media (max-width: 1100px) {
+	.sp-irow {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-areas: "name del" "qty-label price-label" "qty price" "cost cost" "src src";
+	}
+	.sp-irow.is-custom {
+		grid-template-areas: "name del" "qty-label price-label" "qty price" "buy buy" "cost cost" "src src";
+	}
+	.sp-irow__name { grid-column: 1 / -1; min-inline-size: 0; padding-inline-end: 52px; overflow-wrap: anywhere; }
+	.sp-irow__del { justify-self: end; }
+	.sp-irow__qty, .sp-irow__price { display: contents; }
+	.sp-irow__qty > label { grid-area: qty-label; }
+	.sp-irow__price > .sp-irow__pl { grid-area: price-label; }
+	.sp-irow__qty > label, .sp-irow__price > .sp-irow__pl {
+		align-self: end; margin: 0; line-height: 1.35; overflow-wrap: anywhere;
+	}
+	.sp-irow__qty > .sp-qty { grid-area: qty; }
+	.sp-irow__price > .sp-qty { grid-area: price; }
+	.sp-irow__qty > .sp-qty, .sp-irow__price > .sp-qty {
+		align-self: stretch; min-inline-size: 0; min-block-size: 44px;
+	}
+	.sp-irow__buy { grid-area: buy; }
+}
+@media (max-width: 680px) {
+	.sp-irow__qty .sp-qty select { max-inline-size: 70%; padding-inline: 5px; }
+	.sp-irow__qty .sp-qty input { padding-inline: 7px; }
+}
