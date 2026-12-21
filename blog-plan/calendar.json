@@ -596,27 +596,43 @@
       "n": 40,
       "day": 20,
       "date": "2026-12-21",
-      "publish_at": "2026-12-21T10:00:00+03:30",
+      "publish_at": "2026-12-21T17:16:54+03:30",
       "category": "home-business",
       "slug": "deposit-and-order-rules",
       "focus_keyword": "پیش پرداخت سفارش",
       "working_title": "پیش‌پرداخت، کنسلی و حداقل سفارش: قانون‌های فروش خانگی",
       "pillar": false,
       "intent": "کسب‌وکار",
-      "status": "planned"
+      "status": "planned",
+      "reschedule_history": [
+        {
+          "review": "2026-12-21",
+          "publish_at": "2026-12-21T10:00:00+03:30",
+          "status": "planned",
+          "reason": "اجرای فوری مطالب امروز به درخواست مهسا."
+        }
+      ]
     },
     {
       "n": 42,
       "day": 21,
       "date": "2026-12-21",
-      "publish_at": "2026-12-21T18:30:00+03:30",
+      "publish_at": "2026-12-21T17:16:54+03:30",
       "category": "home-food",
       "slug": "pasta-macaroni-cost",
       "focus_keyword": "قیمت ماکارونی خانگی",
       "working_title": "ماکارونی خانگی برای فروش: قیمت هر پرس",
       "pillar": false,
       "intent": "قیمت تمام‌شده",
-      "status": "planned"
+      "status": "planned",
+      "reschedule_history": [
+        {
+          "review": "2026-12-21",
+          "publish_at": "2026-12-21T18:30:00+03:30",
+          "status": "planned",
+          "reason": "اجرای فوری مطالب امروز به درخواست مهسا."
+        }
+      ]
     },
     {
       "n": 44,
