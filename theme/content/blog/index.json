@@ -1,5 +1,5 @@
 {
- "version": "2d6e55dbec6a360ccfd970a32c5f8a31",
+ "version": "8b99290d2c4e1fbd794c510f4b7e9bc0",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -35,6 +35,8 @@
   "catering/nazri-bulk-cooking-cost",
   "ingredients/chocolate-cocoa-price",
   "home-business/deposit-and-order-rules",
-  "home-food/pasta-macaroni-cost"
+  "home-food/pasta-macaroni-cost",
+  "cost-breakdown/yazdi-cupcake-cost",
+  "home-food/home-food-hourly-wage"
  ]
 }
