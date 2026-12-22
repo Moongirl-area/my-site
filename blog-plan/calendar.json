@@ -645,7 +645,7 @@
       "working_title": "دستمزد آشپز خانگی: وقتت رو چطور توی قیمت غذا حساب کنی",
       "pillar": false,
       "intent": "آموزشی",
-      "status": "planned",
+      "status": "published",
       "reschedule_history": [
         {
           "review": "2026-12-22",
@@ -666,7 +666,7 @@
       "working_title": "کیک یزدی دونه‌ای چند تموم می‌شه؟",
       "pillar": false,
       "intent": "قیمت تمام‌شده",
-      "status": "planned",
+      "status": "published",
       "reschedule_history": [
         {
           "review": "2026-12-22",
