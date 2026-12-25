@@ -52,7 +52,7 @@ function sp_sm_recipes( $uid ) {
 		$unit = 'کیلو' === $s['unit'] ? 'کیلوگرم' : $s['unit'];
 		if ( 'incomplete' === $s['state'] || $s['recommended'] <= 0 || ! in_array( $unit, sp_sm_units(), true ) ) continue;
 		$result[ $id ] = array(
-			'name' => sp_sm_text( $recipe['name'] ?? '' ), 'price' => $s['recommended'],
+			'name' => sp_sm_text( $recipe['name'] ?? '' ), 'price' => $s['recommended'], 'current' => $s['sale'],
 			'unit' => $unit, 'cost' => $s['cost'],
 		);
 	}

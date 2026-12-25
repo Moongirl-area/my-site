@@ -79,7 +79,7 @@ function sp_v1_onboarding($uid,$recipes){
     list($plan,$store,$reference,$ingredients,$units)=sp_v1_cost_context($uid);
     foreach($recipes as $r){if(!is_array($r))continue;$s=sp_v1_radar_cost($r,$store,$reference,$ingredients,$units);if($s['state']!=='incomplete' && sp_v1_num($r['hours']??0)>0 && sp_v1_num($r['wage']??0)>0)$complete=true;if($s['sale']>0)$priced=true;}
     $hidden=get_user_meta($uid,'sp_v1_onboard_hidden',true);
-    $steps=array(array($has,'اولین دستور رو ذخیره کن','یک دستور آماده انتخاب کن یا دستور خودت رو بساز.'),array($complete,'هزینه واقعی رو کامل کن','قیمت مواد و دستمزد خودت رو وارد کن؛ هزینه‌های جانبی رو هم بررسی کن.'),array($priced,'قیمت فروشت رو ثبت کن','تا رادار سود بتونه وضعیت محصولت رو نشون بده.'));
+    $steps=array(array($has,'اولین دستور رو ذخیره کن','یک دستور آماده انتخاب کن یا دستور خودت رو بساز.'),array($complete,'هزینه واقعی رو کامل کن','قیمت مواد و دستمزد خودت رو وارد کن؛ هزینه‌های جانبی رو هم بررسی کن.'),array($priced,'قیمت فروش خودت رو وارد کن','مبلغی که برای هر عدد، کیلو یا پرس از مشتری می‌گیری، نه تعداد سفارش؛ تا سودت معلوم بشه.'));
     $done=count(array_filter($steps,function($s){return $s[0];}));
     if($done===3 && $segment!=='unknown' && !$hidden)return;
     ?>
@@ -135,7 +135,7 @@ function sp_v1_radar($uid,$recipes){
           <h2 id="sp-radar-title">با قیمت فعلی چقدر برات می‌مونه؟</h2>
         </div>
       </header>
-      <p class="sp-radar__intro">قیمت فروشی که ثبت کردی رو با هزینهٔ هر عدد، کیلو یا پرس مقایسه می‌کنیم. عددها تخمینی‌ان و فروش واقعی رو نشون نمی‌دن.</p>
+      <p class="sp-radar__intro">مبلغی که برای هر عدد، کیلو یا پرس از مشتری می‌گیری رو با هزینه‌اش مقایسه می‌کنیم. عددها تخمینی‌ان و فروش واقعی رو نشون نمی‌دن.</p>
       <?php if(!$rows): ?>
         <div class="sp-radar__empty"><p>هنوز دستوری ذخیره نکردی. با اولین دستور، سود یا ضررت رو اینجا می‌بینی.</p><a class="sp-radar__action" href="<?php echo esc_url(sp_url('calculator')); ?>">ساخت اولین دستور <?php echo sp_icon('arrow',15); ?></a></div>
       <?php else: ?>
@@ -153,7 +153,7 @@ function sp_v1_radar($uid,$recipes){
           </div>
           <div class="sp-radar__stat is-ok">
             <span>به هدف سود رسیده</span><strong><?php echo esc_html(sp_fa($counts['good'])); ?> <small>دستور</small></strong>
-            <p>با قیمت فروش ثبت‌شده</p>
+            <p>با قیمت فروش خودت</p>
           </div>
         </div>
         <h3 class="sp-radar__list-title">وضعیت دستورها</h3>
@@ -165,8 +165,9 @@ function sp_v1_radar($uid,$recipes){
             $has_sale=$state!=='incomplete'&&$state!=='unset';
             $diff=$has_sale?$s['sale']-$s['cost']:null;
             $labels=array('loss'=>'ضررده','low'=>'کمتر از سود هدف','good'=>'به هدف رسیده','unset'=>'بدون قیمت فروش','incomplete'=>'هزینه نامشخص');
-            $action=$state==='incomplete'?'تکمیل هزینه‌ها':($state==='unset'?'ثبت قیمت فروش':($state==='good'?'دیدن دستور':'بررسی قیمت فروش'));
+            $action=$state==='incomplete'?'تکمیل هزینه‌ها':($state==='unset'?'وارد کردن قیمت فروش خودت':($state==='good'?'دیدن دستور':'بررسی قیمت فروش'));
             $link=add_query_arg('r',$row['id'],sp_url('calculator'));
+            if($state==='unset') $link.='#sp-sale-price';
             $show_suggestion=$s['recommended']>0&&in_array($state,array('loss','low','unset'),true);
         ?>
           <article class="sp-radar__card is-<?php echo esc_attr($state); ?>">
@@ -179,14 +180,14 @@ function sp_v1_radar($uid,$recipes){
                 <span>قیمت فروش پیشنهادی</span>
                 <div><strong><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['recommended'])); ?></bdi></strong> <small><?php echo esc_html('تومان برای هر '.$unit); ?></small></div>
               <?php else: ?>
-                <span><?php echo esc_html($state==='incomplete'?'هنوز نمی‌شه سود رو حساب کرد':'قیمت فروشت رو ثبت کن'); ?></span>
+                <span><?php echo esc_html($state==='incomplete'?'هنوز نمی‌شه سود رو حساب کرد':'قیمت فروش خودت رو وارد کن'); ?></span>
                 <p><?php echo esc_html($state==='incomplete'?($s['missing']?sp_fa($s['missing']).' ماده به بررسیِ مقدار یا قیمت نیاز داره.':'اول مواد و هزینه‌های این دستور رو وارد کن.'):'بعد از ثبت قیمت، سود یا ضرر هر '.$unit.' اینجا می‌آد.'); ?></p>
               <?php endif; ?>
             </div>
             <?php if($state!=='incomplete'): ?>
               <dl class="sp-radar__prices">
                 <div><dt><?php echo esc_html('هزینهٔ هر '.$unit); ?></dt><dd><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['cost'])); ?></bdi> <small>تومان</small></dd></div>
-                <?php if($has_sale): ?><div><dt>قیمت فروش ثبت‌شده</dt><dd><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['sale'])); ?></bdi> <small>تومان</small></dd></div><?php else: ?><div><dt>قیمت فروش</dt><dd>ثبت نشده</dd></div><?php endif; ?>
+                <?php if($has_sale): ?><div><dt>قیمت فروش خودت</dt><dd><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['sale'])); ?></bdi> <small>تومان</small></dd></div><?php else: ?><div><dt>قیمت فروش خودت</dt><dd>وارد نشده</dd></div><?php endif; ?>
               </dl>
               <?php if($has_sale&&$show_suggestion): ?><p class="sp-radar__suggestion"><span>قیمت فروش پیشنهادی</span> <b><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['recommended'])); ?></bdi> تومان</b></p><?php endif; ?>
             <?php endif; ?>
@@ -198,7 +199,7 @@ function sp_v1_radar($uid,$recipes){
                   <dl>
                     <?php if($has_sale): ?><div><dt>سهم سود از قیمت فروش</dt><dd><bdi dir="ltr"><?php echo esc_html(($s['margin']<0?'−':'').sp_fa(round(abs($s['margin']),1),false).'٪'); ?></bdi></dd></div><?php endif; ?>
                     <div><dt>درصد سودی که انتخاب کردی</dt><dd><?php echo esc_html(sp_fa($s['target'],false).'٪'); ?></dd></div>
-                    <?php if(!$show_suggestion&&$s['recommended']>0): ?><div><dt><?php echo esc_html('فروش پیشنهادی هر '.$unit); ?></dt><dd><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['recommended'])); ?></bdi> تومان</dd></div><?php endif; ?>
+                    <?php if(!$show_suggestion&&$s['recommended']>0): ?><div><dt><?php echo esc_html('قیمت پیشنهادی هر '.$unit); ?></dt><dd><bdi dir="ltr"><?php echo esc_html(sp_v1_money($s['recommended'])); ?></bdi> تومان</dd></div><?php endif; ?>
                   </dl>
                 </details>
               <?php endif; ?>

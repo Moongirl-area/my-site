@@ -256,7 +256,7 @@ function sp_review_panel( $data ) {
 	$counts = array_count_values( array_column( $data['groups'], 'source' ) );
 	$result = is_string( $_GET['price_review'] ?? null ) ? wp_unslash( $_GET['price_review'] ) : '';
 	$count = is_scalar( $_GET['recipe_count'] ?? null ) ? max( 0, (int) $_GET['recipe_count'] ) : 0;
-	$messages = array( 'applied' => 'هزینهٔ ' . sp_fa( $count ) . ' دستور به‌روز شد. قیمت فروش ثبت‌شده تغییر نکرد.',
+	$messages = array( 'applied' => 'هزینهٔ ' . sp_fa( $count ) . ' دستور به‌روز شد. قیمت فروش خودت تغییر نکرد.',
 		'ignored' => 'این پیشنهاد کنار گذاشته شد. قیمت تازهٔ بعدی باز بهت نمایش داده می‌شه.',
 		'empty' => 'برای اعمال، دست‌کم یک دستور رو انتخاب کن.',
 		'stale' => 'قیمت مرجع یا دستورها عوض شده‌ن. پیشنهاد تازه رو دوباره بررسی کن.' );
@@ -265,7 +265,7 @@ function sp_review_panel( $data ) {
 		<header class="sp-price-review__intro">
 			<span>میز کار · قیمت مواد اولیه</span>
 			<h2 id="sp-price-review-title">تغییر قیمت مواد</h2>
-			<p>قیمت مرجع تازه و قیمت خریدی که خودت وارد کردی اینجا جدا هستن. انتخاب کن کدوم قیمت روی کدوم دستور اعمال بشه. قیمت فروش ثبت‌شده و منوی فروش تغییر نمی‌کنن.</p>
+			<p>قیمت مرجع تازه و قیمت خریدی که خودت وارد کردی اینجا جدا هستن. انتخاب کن کدوم قیمت روی کدوم دستور اعمال بشه. قیمت فروش خودت و منوی آنلاین تغییر نمی‌کنن.</p>
 		</header>
 		<?php if ( isset( $messages[ $result ] ) ) : ?><p class="sp-price-review__notice" role="status"><?php echo esc_html( $messages[ $result ] ); ?></p><?php endif; ?>
 		<nav class="sp-price-review__filters" aria-label="فیلتر بر اساس منبع قیمت">

@@ -252,6 +252,14 @@ p { margin: 0 0 1em; }
 .sp-result .sp-field input { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .2); color: #fff; }
 .sp-result .sp-field input::placeholder { color: rgba(255, 255, 255, .4); }
 .sp-result__cta { font-size: 14px; color: #B7B3AC; }
+.sp-sale-price{scroll-margin-top:155px;border:1px solid #ffffff33;border-radius:16px;padding:12px;background:#ffffff0b}
+.sp-result .sp-sale-price small{color:#e2dcd5;line-height:1.75}
+.sp-sale-price__pick{font:inherit;font-size:.82rem;font-weight:700;color:#fff4e6;background:#ffffff14;border:1px solid #ffffff35;border-radius:10px;padding:9px 10px;cursor:pointer;text-align:center}
+.sp-sale-price__pick[hidden]{display:none}
+.sp-sale-menu-cta{margin:12px 0;padding:13px;border-radius:16px;background:#fff2df;color:#3b2418}
+.sp-sale-menu-cta b{font-size:.92rem}.sp-sale-menu-cta p{margin:5px 0 11px;font-size:.78rem;line-height:1.75;color:#715039}
+.sp-sale-menu-cta .sp-btn{gap:6px;white-space:normal}
+@media(max-width:640px){.sp-sale-price{scroll-margin-top:155px}}
 .sp-verdict { border-radius: 14px; padding: 12px 14px; font-weight: 700; font-size: 15px; margin-bottom: 14px; }
 .sp-verdict--good { background: #E1F2E9; color: var(--good); }
 .sp-verdict--bad { background: #FCE3E3; color: var(--red); }

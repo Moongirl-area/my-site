@@ -30,7 +30,7 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 	$image = ( $template['kitchen'] ?? null ) === ( $r['kitchen'] ?? 'sweet' ) && ! empty( $template['img'] ) ? sp_img_url( $template['img'] ) : '';
 	$profit = $ok && $s['sale'] > 0 ? round( $s['sale'] - $s['cost'] ) : null;
 	$status = ! $ok ? 'incomplete' : ( null === $profit ? 'unset' : ( $profit < 0 ? 'loss' : ( $profit > 0 ? 'gain' : 'even' ) ) );
-	$labels = array( 'incomplete' => 'نیاز به تکمیل', 'unset' => 'فروش ثبت نشده', 'loss' => 'زیان‌ده', 'gain' => 'سودآور', 'even' => 'سربه‌سر' );
+	$labels = array( 'incomplete' => 'نیاز به تکمیل', 'unset' => 'قیمت فروش خودت رو وارد کن', 'loss' => 'زیان‌ده', 'gain' => 'سودآور', 'even' => 'سربه‌سر' );
 	$change = $s['price_change'] ?? null;
 	$rows = $change['rows'] ?? array();
 	$delta = $change['delta'] ?? 0;
@@ -55,18 +55,18 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 			<span class="sp-recipecard__badge"><?php echo esc_html( $labels[ $status ] ); ?></span>
 			<?php if ( null !== $profit ) : ?>
 				<p><b><bdi dir="ltr"><?php echo esc_html( ( $profit < 0 ? '−' : ( $profit > 0 ? '+' : '' ) ) . $sp_money( abs( $profit ) ) ); ?></bdi></b> <span>تومان / هر <?php echo esc_html( $unit ); ?></span></p>
-				<small>با قیمت فروش ثبت‌شده</small>
+				<small>با قیمت فروش خودت</small>
 			<?php elseif ( ! $ok ) : ?>
 				<small>مقدار یا قیمت مواد رو بررسی کن.</small>
 			<?php else : ?>
-				<small>قیمت فروشت رو ثبت کن تا سودت معلوم شه.</small>
+				<small>مبلغی که از مشتری برای هر <?php echo esc_html( $unit ); ?> می‌گیری رو وارد کن تا سودت معلوم شه.</small>
 			<?php endif; ?>
 		</div>
 		<?php if ( $ok ) : ?>
 			<dl class="sp-recipecard__values">
 				<div><dt>هزینهٔ هر <?php echo esc_html( $unit ); ?></dt><dd><?php echo esc_html( $sp_money( $s['cost'] ) ); ?></dd></div>
-				<div><dt>فروش ثبت‌شده</dt><dd><?php echo $s['sale'] > 0 ? esc_html( $sp_money( $s['sale'] ) ) : '—'; ?></dd></div>
-				<div><dt>فروش پیشنهادی</dt><dd><?php echo $s['recommended'] > 0 ? esc_html( $sp_money( $s['recommended'] ) ) : '—'; ?></dd></div>
+				<div class="sp-recipecard__own-price"><dt>قیمت فروش خودت</dt><dd><?php echo $s['sale'] > 0 ? esc_html( $sp_money( $s['sale'] ) ) : 'وارد نشده'; ?></dd><?php if ( ! $lock ) : ?><a href="<?php echo esc_url( $link . '#sp-sale-price' ); ?>"><?php echo $s['sale'] > 0 ? 'ویرایش قیمت' : 'وارد کردن قیمت'; ?></a><?php endif; ?></div>
+				<div><dt>قیمت پیشنهادی سودپز</dt><dd><?php echo $s['recommended'] > 0 ? esc_html( $sp_money( $s['recommended'] ) ) : '—'; ?></dd></div>
 			</dl>
 			<?php if ( $rows ) : ?>
 				<details class="sp-recipecard__change<?php echo $delta > 0 ? ' is-up' : ( $delta < 0 ? ' is-down' : '' ); ?>">
@@ -87,7 +87,7 @@ $sp_render_recipe_card = function ( $id, $r ) use ( $sp_free, $sp_freei, $sp_st,
 		<footer class="sp-recipecard__actions">
 			<a class="sp-recipecard__edit" href="<?php echo esc_url( $link ); ?>"><?php echo $lock ? 'دیدن دستور' : 'بررسی و ویرایش'; ?><?php echo sp_icon( 'arrow', 15 ); // phpcs:ignore ?></a>
 			<?php if ( $ok && ! $lock && sp_sm_enabled( get_current_user_id() ) ) : ?>
-				<button type="button" class="sp-btn sp-btn--paper sp-btn--sm" data-add-recipe="<?php echo esc_attr( $id ); ?>">افزودن به منوی فروش</button>
+				<button type="button" class="sp-btn sp-btn--paper sp-btn--sm" data-add-recipe="<?php echo esc_attr( $id ); ?>">افزودن به منوی آنلاین</button>
 			<?php endif; ?>
 			<button type="button" class="sp-recipecard__remove" data-recipe-delete aria-expanded="false" aria-label="<?php echo esc_attr( 'حذف ' . $name ); ?>" hidden><?php echo sp_icon( 'trash', 16 ); // phpcs:ignore ?> حذف</button>
 		</footer>
@@ -189,7 +189,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 					</div>
 					<?php if ( $sp_has_result ) : ?>
 						<p class="sp-result__amount"><bdi dir="ltr"><?php echo esc_html( $sp_money( $sp_result ) ); ?></bdi><span>تومان</span></p>
-						<p class="sp-result__note">بر اساس قیمت‌های فروش ثبت‌شده</p>
+						<p class="sp-result__note">بر اساس قیمت‌های فروش خودت</p>
 					<?php else : ?>
 						<p class="sp-result__note sp-result__note--empty"><?php echo $sp_st['count'] ? 'هزینه‌ها و قیمت فروش رو وارد کن تا سود یا زیان اینجا نمایش داده بشه.' : 'هزینهٔ اولین دستور رو حساب کن و قیمت فروشش رو ثبت کن.'; ?></p>
 					<?php endif; ?>
@@ -201,8 +201,8 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 					<?php
 					$sp_tiles = array(
 						array( 'cake', 'cake', sp_fa( $sp_st['count'] ), 'دستور ذخیره‌شده' ),
-						array( 'profit', 'spark', $sp_st['ready'] ? $sp_money( $sp_st['profit_batch'] ) : '—', 'تومان سود / زیان برآوردی با قیمت ثبت‌شده' ),
-						array( 'margin', 'tag', $sp_st['ready'] ? sp_fa( round( $sp_st['margin'] ) ) . '٪' : '—', 'میانگین حاشیه سود با قیمت ثبت‌شده' ),
+						array( 'profit', 'spark', $sp_st['ready'] ? $sp_money( $sp_st['profit_batch'] ) : '—', 'تومان سود / زیان برآوردی با قیمت فروش خودت' ),
+						array( 'margin', 'tag', $sp_st['ready'] ? sp_fa( round( $sp_st['margin'] ) ) . '٪' : '—', 'میانگین حاشیه سود با قیمت فروش خودت' ),
 						array( 'margin', 'tag', $sp_st['priced'] ? sp_fa( round( $sp_st['target_margin'] ) ) . '٪' : '—', 'میانگین سود هدف' ),
 						array( 'profit', 'spark', $sp_st['priced'] ? $sp_money( $sp_st['suggested_profit'] ) : '—', 'تومان سود برآوردی با قیمت پیشنهادی' ),
 						array( 'save', 'refund', $sp_st['ready'] ? $sp_money( $sp_st['saved'] ) : '—', 'تومان کسری قیمت‌های فروش نسبت به پیشنهاد' ),
@@ -221,7 +221,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 					<section class="sp-dbox">
 						<h2><?php echo sp_icon( 'calc', 20 ); // phpcs:ignore ?>سود هر دستور</h2>
 						<?php if ( $sp_st['bars'] ) : ?>
-							<p class="sp-dbox__note">۵ دستور با بیشترین سود برآوردی بر اساس قیمت فروش ثبت‌شده؛ برای یک بار پخت کامل.</p>
+							<p class="sp-dbox__note">۵ دستور با بیشترین سود برآوردی بر اساس قیمت فروش خودت؛ برای یک بار پخت کامل.</p>
 							<?php
 							$sp_max = max( 1, max( array_map( function ( $b ) { return abs( $b['profit'] ); }, $sp_st['bars'] ) ) );
 							?>
@@ -277,7 +277,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 								</ul>
 							</div>
 						<?php else : ?>
-							<p class="sp-dempty"><?php echo $sp_st['ready'] && $sp_st['pr'] < 0 ? 'با قیمت‌های فروش ثبت‌شده، هزینه‌ها از درآمد بیشتره. مقدار زیان رو در بخش سود و رادار ببین.' : 'بعد از ثبت هزینه و قیمت فروش، سهم هزینه‌ها و سود اینجا می‌آد.'; ?></p>
+							<p class="sp-dempty"><?php echo $sp_st['ready'] && $sp_st['pr'] < 0 ? 'با قیمت‌های فروش خودت، هزینه‌ها از درآمد بیشتره. مقدار زیان رو در بخش سود و رادار ببین.' : 'بعد از ثبت هزینه و قیمت فروش، سهم هزینه‌ها و سود اینجا می‌آد.'; ?></p>
 						<?php endif; ?>
 					</section>
 				</div>
@@ -296,7 +296,9 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 					<p class="sp-recipe-library__feedback<?php echo '0' === $recipe_removed ? ' is-error' : ''; ?>" role="status"><?php echo '1' === $recipe_removed ? 'دستور حذف شد.' : 'دستور حذف نشد. اگر هنوز در فهرسته، دوباره امتحان کن.'; ?></p>
 				<?php endif; ?>
 				<?php if ( $sp_recs ) : ?>
-					<p class="sp-recipe-library__intro">ببین با قیمت فروشی که ثبت کردی، از هر محصول چقدر سود می‌کنی یا ضرر می‌دی. همهٔ مبلغ‌ها به تومانه.</p>
+					<p class="sp-recipe-library__intro">سود یا ضرر هر محصول، با قیمت فروش خودت و هزینهٔ هر واحد مقایسه شده. همهٔ مبلغ‌ها به تومانه.</p>
+					<p class="sp-recipe-library__intro sp-recipe-library__explain"><b>قیمت فروش خودت</b> یعنی مبلغی که بابت هر عدد، کیلو یا پرس از مشتری می‌گیری؛ نه تعداد فروش. قیمت پیشنهادی سودپز جداگانه محاسبه می‌شه.</p>
+					<?php if ( $sp_sales ) : ?><div class="sp-recipe-library__menu"><div><b>محصولاتت رو آنلاین معرفی کن</b><p>منوی اختصاصی با عکس و قیمت دلخواه بساز؛ لینک رو در بیو یا دایرکت برای مشتری بفرست.</p></div><button class="sp-btn sp-btn--coral sp-btn--sm" type="button" data-tab-go="sales">منوی آنلاین من</button></div><?php endif; ?>
 					<div class="sp-recipe-library__kinds" role="group" aria-label="دسته‌بندی دستورها" data-recipe-kinds hidden>
 						<button type="button" data-recipe-kind="" aria-pressed="true">همه</button>
 						<button type="button" data-recipe-kind="sweet" aria-pressed="false">قنادی</button>
@@ -304,7 +306,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 					</div>
 					<div class="sp-recipe-library__tools" data-recipe-tools hidden>
 						<label><span>جست‌وجوی دستور</span><input type="search" data-recipe-search placeholder="مثلاً چیزکیک"></label>
-						<label><span>نمایش</span><select data-recipe-filter><option value="">همهٔ دستورها</option><option value="changed">تغییر قیمت مواد</option><option value="loss">زیان‌ده‌ها</option><option value="incomplete">نیاز به تکمیل</option></select></label>
+						<label><span>نمایش</span><select data-recipe-filter><option value="">همهٔ دستورها</option><option value="changed">تغییر قیمت مواد</option><option value="loss">زیان‌ده‌ها</option><option value="incomplete">نیاز به تکمیل</option><option value="unset">بدون قیمت فروش خودم</option></select></label>
 					</div>
 					<p class="sp-recipe-library__empty" data-recipe-empty role="status" hidden>دستوری با این فیلتر پیدا نشد.</p>
 					<div class="sp-recipe-library__grid">
