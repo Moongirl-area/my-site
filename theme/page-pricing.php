@@ -148,7 +148,7 @@ $sp_features = array(
 					<h3>پرو سالانه</h3><p class="sp-prx-card__for">برای کسب‌وکاری که مرتب سفارش داره</p>
 					<div class="sp-prx-card__price"><b><bdi dir="ltr"><?php echo esc_html( sp_fa( $sp_year ) ); ?></bdi></b><small>تومان</small></div>
 					<p class="sp-prx-card__billing">برای یک سال کامل · پرداخت یکجا</p>
-					<div class="sp-prx-card__saving"><b><?php if ( $sp_save > 0 ) : ?><?php echo esc_html( sp_fa( $sp_save ) ); ?> تومان صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه<?php else : ?>اشتراک یک‌ساله<?php endif; ?></b>معادل ماهانه حدود <?php echo esc_html( sp_fa( $sp_year_equiv ) ); ?> تومان</div>
+					<div class="sp-prx-card__saving"><?php if ( $sp_month > 0 && $sp_year === 10 * $sp_month ) : ?><b>۱۲ ماه پرو، به قیمت ۱۰ ماه!</b><span><?php echo esc_html( sp_fa( $sp_save ) ); ?> تومان کمتر پرداخت کن.</span><br><?php elseif ( $sp_save > 0 ) : ?><b><?php echo esc_html( sp_fa( $sp_save ) ); ?> تومان کمتر از ۱۲ پرداخت ماهانه</b><?php else : ?><b>اشتراک یک‌ساله</b><?php endif; ?>معادل ماهانه حدود <?php echo esc_html( sp_fa( $sp_year_equiv ) ); ?> تومان</div>
 					<ul class="sp-prx-card__lines"><li><?php echo sp_icon( 'check', 15 ); ?> همهٔ امکانات پرو به مدت ۳۶۵ روز</li><li><?php echo sp_icon( 'check', 15 ); ?> یک بار پرداخت برای یک سال</li><li><?php echo sp_icon( 'check', 15 ); ?> دسترسی به امکانات پرو در طول اشتراک</li></ul>
 					<a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'year' ) ); ?>">انتخاب سالانه <?php echo sp_icon( 'arrow', 17 ); ?></a>
 					<p class="sp-prx-card__note">بدون تمدید اجباری</p>
