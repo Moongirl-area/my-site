@@ -307,9 +307,10 @@ function soodpaz_ua_plan_readonly( $uid, $registered, $now ) {
 	return $now < $trial_start + sp_trial_days() * DAY_IN_SECONDS ? 'trial' : 'free';
 }
 /** رویدادهایی که واقعاً رفتار کاربر هستند؛ تأیید پرداخت/ماده توسط مدیر را فعالیت کاربر نمی‌شماریم. */
-function soodpaz_ua_report_event_days( $window ) {
+function soodpaz_ua_report_event_days( $window, $user_id = 0 ) {
 	global $wpdb;
 	$table = $wpdb->prefix.'sp_user_activity';
+	$scope = $user_id ? $wpdb->prepare( ' AND user_id=%d', (int) $user_id ) : '';
 	// created_at و daily_seconds هر دو با تاریخ محلی وردپرس ثبت می‌شوند.
 	$rows = $wpdb->get_results( $wpdb->prepare(
 		"SELECT user_id, DATE(created_at) AS day, COUNT(*) AS hits,
@@ -322,7 +323,7 @@ function soodpaz_ua_report_event_days( $window ) {
 		SUM(event_type='custom_ingredient_created') AS custom,
 		SUM(event_type='bookmark_added') AS bookmarks,
 		SUM(event_type='sales_menu_feature_viewed') AS menu
-		FROM {$table} WHERE user_id>0 AND created_at >= %s AND created_at < %s
+		FROM {$table} WHERE user_id>0{$scope} AND created_at >= %s AND created_at < %s
 		AND event_type IN ('page_view','dashboard_viewed','recipe_saved','recipe_updated','recipe_deleted',
 		'ingredient_added','ingredient_quantity_set','custom_ingredient_created','custom_ingredient_renamed',
 		'bookmark_added','bookmark_removed','ingredient_suggested','sales_menu_feature_viewed','sales_menu_creation_started',
@@ -657,128 +658,213 @@ function soodpaz_ua_render_admin_section() {
 
 /** جزئیات و پیش‌نمایش فقط‌خواندنی داشبورد یک عضو. */
 function soodpaz_ua_render_user_detail( $user_id ) {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		return '';
-	}
+	if ( ! current_user_can( 'manage_options' ) ) return '';
 	$user = get_userdata( (int) $user_id );
-	if ( ! $user ) {
-		return '<div class="notice notice-error"><p>کاربر پیدا نشد.</p></div>';
-	}
+	if ( ! $user ) return '<div class="notice notice-error"><p>کاربر پیدا نشد.</p></div>';
+	$user_id = (int) $user->ID;
 	$summary = soodpaz_ua_user_summary( $user_id );
-	$event_stats = soodpaz_ua_event_counts( $user_id );
-	$event_counts = $event_stats['counts'];
-	$store   = function_exists( 'sp_user_store' ) ? sp_user_store( $user_id ) : array();
+	$store = function_exists( 'sp_user_store' ) ? sp_user_store( $user_id ) : array();
 	$recipes = isset( $store['recipes'] ) && is_array( $store['recipes'] ) ? $store['recipes'] : array();
-	$custom  = isset( $store['ings'] ) && is_array( $store['ings'] ) ? $store['ings'] : array();
+	$custom = isset( $store['ings'] ) && is_array( $store['ings'] ) ? $store['ings'] : array();
 	$price_overrides = isset( $store['prices'] ) && is_array( $store['prices'] ) ? $store['prices'] : array();
 	$builtins = function_exists( 'sp_ingredients' ) ? sp_ingredients() : array();
-	global $wpdb;
-	$events_table = $wpdb->prefix . 'sp_user_activity';
-	$events = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$events_table} WHERE user_id = %d ORDER BY created_at DESC LIMIT 100", $user_id ) );
-	$event_labels = array(
-		'page_view' => 'بازدید صفحه', 'dashboard_viewed' => 'مشاهده داشبورد',
-		'recipe_saved' => 'ذخیره دستور', 'recipe_updated' => 'ویرایش دستور', 'recipe_deleted' => 'حذف دستور',
-		'ingredient_added' => 'افزودن ماده به دستور', 'ingredient_quantity_set' => 'ثبت مقدار ماده',
-		'custom_ingredient_created' => 'ساخت ماده اختصاصی', 'custom_ingredient_renamed' => 'تغییر نام ماده اختصاصی',
-		'bookmark_added' => 'ذخیره مطلب', 'bookmark_removed' => 'برداشتن مطلب از ذخیره‌ها',
-		'ingredient_suggested' => 'پیشنهاد ماده برای کتابخانه', 'ingredient_suggestion_approved' => 'تأیید ماده پیشنهادی',
-	);
-	$plan = function_exists( 'sp_dash_plan' ) ? sp_dash_plan( $user_id ) : array( 'label' => 'نامشخص' );
 	$saved_posts = function_exists( 'sp_saved_posts' ) ? sp_saved_posts( $user_id ) : array();
+	$now = current_datetime();
+	$registered = (int) strtotime( $user->user_registered.' UTC' );
+	$plan = soodpaz_ua_plan_readonly( $user_id, $registered, $now->getTimestamp() );
+	$options = soodpaz_ua_filter_options();
+	$segment = function_exists( 'sp_v1_segment' ) ? sp_v1_segment( $user_id ) : 'unknown';
+	$period_options = $options['period'] + array( '180'=>'همه داده‌های ۱۸۰ روز اخیر' );
+	$period = isset( $_GET['period'] ) && is_scalar( $_GET['period'] ) ? sanitize_key( (string) $_GET['period'] ) : '30';
+	if ( ! isset( $period_options[$period] ) ) $period = '30';
+	$w = soodpaz_ua_window( min( 90, (int) $period ), $now );
+	if ( '180' === $period ) {
+		$w['start'] = $now->setTime(0,0,0)->modify('-179 days')->format('Y-m-d');
+		$w['days'] = 180;
+	}
+	$w['previous'] = $w['start'];
+	$data = soodpaz_ua_report_event_days( $w, $user_id );
+	$daily = get_user_meta( $user_id, '_sp_ua_daily_seconds', true );
+	$daily = is_array( $daily ) ? $daily : array();
+	$days = $data[$user_id] ?? array();
+	$period_stats = soodpaz_ua_user_periods( $daily, $days, $w );
+	$n = $period_stats['now'];
+	global $wpdb;
+	$table = $wpdb->prefix.'sp_user_activity';
+	$from = $w['start'].' 00:00:00'; $to = $w['end'].' 00:00:00';
+	$counts = $wpdb->get_results( $wpdb->prepare( "SELECT event_type, COUNT(*) total FROM {$table} WHERE user_id=%d AND created_at >= %s AND created_at < %s GROUP BY event_type", $user_id,$from,$to ), OBJECT_K );
+	$available = is_array( $data ) && is_array( $counts ) && ! $wpdb->last_error;
+	$counts = (array) $counts;
+	$top = $wpdb->get_results( $wpdb->prepare( "SELECT object_name, COUNT(*) total FROM {$table} WHERE user_id=%d AND created_at >= %s AND created_at < %s AND event_type='ingredient_added' AND object_name<>'' GROUP BY object_name ORDER BY total DESC LIMIT 8", $user_id,$from,$to ) );
+	$available = $available && is_array( $top ) && ! $wpdb->last_error;
+	$labels = array(
+		'page_view'=>'بازدید صفحه','dashboard_viewed'=>'مشاهده داشبورد','recipe_saved'=>'ذخیره دستور','recipe_updated'=>'ویرایش دستور','recipe_deleted'=>'حذف دستور',
+		'ingredient_added'=>'افزودن ماده به دستور','ingredient_quantity_set'=>'ثبت مقدار ماده','custom_ingredient_created'=>'ساخت ماده اختصاصی','custom_ingredient_renamed'=>'تغییر نام ماده اختصاصی',
+		'bookmark_added'=>'ذخیره مطلب','bookmark_removed'=>'برداشتن مطلب از ذخیره‌ها','ingredient_suggested'=>'پیشنهاد ماده برای کتابخانه','ingredient_suggestion_approved'=>'تأیید ماده پیشنهادی',
+		'sales_menu_feature_viewed'=>'مشاهده منوی فروش','sales_menu_creation_started'=>'شروع ساخت منوی فروش','sales_menu_share_clicked'=>'اشتراک‌گذاری منو','sales_menu_link_copied'=>'کپی لینک منو',
+		'sales_menu_attributed_signup'=>'ثبت‌نام منتسب به منو','sales_menu_attributed_subscription'=>'خرید منتسب به منو',
+	);
+	$type = isset($_GET['event_type']) && is_scalar($_GET['event_type']) ? sanitize_key((string)$_GET['event_type']) : 'all';
+	if ( ! isset($labels[$type]) ) $type = 'all';
+	$filter = $type === 'all' ? '' : $wpdb->prepare(' AND event_type=%s',$type);
+	// The WHERE restriction and bounds stay private to the selected account.
+	$total = $wpdb->get_var( $wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE user_id=%d AND created_at >= %s AND created_at < %s{$filter}",$user_id,$from,$to) );
+	$available = $available && null !== $total && ! $wpdb->last_error;
+	$total = (int) $total;
+	$pages = max(1,(int)ceil($total/30));
+	$page = isset($_GET['event_page']) && is_scalar($_GET['event_page']) ? min($pages,max(1,absint($_GET['event_page']))) : 1;
+	$events = $wpdb->get_results( $wpdb->prepare("SELECT * FROM {$table} WHERE user_id=%d AND created_at >= %s AND created_at < %s{$filter} ORDER BY created_at DESC,id DESC LIMIT 30 OFFSET %d",$user_id,$from,$to,30*($page-1)) );
+	$available = $available && is_array($events) && ! $wpdb->last_error;
+	$trend = array(); $max = 1;
+	for ( $d = new DateTimeImmutable($w['start'],wp_timezone()); $d->format('Y-m-d') < $w['end']; $d = $d->modify('+1 day') ) {
+		$key = $d->format('Y-m-d');
+		$trend[$key] = max(0,(int)($daily[$key]??0));
+		$max = max($max,$trend[$key]);
+	}
+	$has_sale = 0; $has_cost = 0;
+	foreach ( $recipes as $recipe ) {
+		if ( ! is_array($recipe) ) continue;
+		if ( is_numeric($recipe['current']??null) && (float)$recipe['current']>0 ) $has_sale++;
+		if ( is_numeric($recipe['sum']['c']??null) && (float)$recipe['sum']['c']>0 ) $has_cost++;
+	}
+	$base = admin_url('admin.php?page=soodpaz-usage');
+	$profile = add_query_arg(array('sp_user'=>$user_id,'period'=>$period),$base);
+	$feature_labels = array('recipe_saved'=>'ذخیره دستور','recipe_updated'=>'ویرایش دستور','ingredient_added'=>'افزودن ماده به دستور','ingredient_quantity_set'=>'ثبت مقدار مواد','custom_ingredient_created'=>'ساخت ماده اختصاصی','bookmark_added'=>'ذخیره مطلب مجله','ingredient_suggested'=>'پیشنهاد ماده','ingredient_suggestion_approved'=>'تأیید ماده پیشنهادی','sales_menu_feature_viewed'=>'مشاهده منوی فروش');
+	$feature_max = 1;
+	foreach ($feature_labels as $k=>$label) $feature_max=max($feature_max,(int)($counts[$k]->total??0));
 	ob_start();
 	echo soodpaz_ua_admin_styles(); // phpcs:ignore WordPress.Security.EscapeOutput
 	?>
-	<div class="sp-kova" style="background:#f3f2ee;padding:22px;border-radius:22px;direction:rtl;text-align:right">
-		<a class="sp-ua__back" href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz-usage' ) ); ?>">← بازگشت به نمای کلی</a>
-		<div class="sp-ua__head"><div><h1 style="font-size:22px;margin:0 0 5px">پروفایل فعالیت کاربر</h1><p class="sp-ua__muted"><?php echo esc_html( $user->display_name . ' · ' . $user->user_email ); ?></p></div><span class="sp-kv-pill">نمای فقط‌خواندنی</span></div>
-		<div class="sp-ua__stats">
-			<div class="sp-ua__stat"><b><?php echo esc_html( soodpaz_ua_duration( $summary['total_seconds'] ) ); ?></b><small>زمان حضور فعال</small></div>
-			<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $summary['days_active'] ) ); ?></b><small>روزهای فعال</small></div>
-			<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $summary['page_views'] ) ); ?></b><small>بازدید صفحه</small></div>
-			<div class="sp-ua__stat"><b><?php echo esc_html( soodpaz_ua_date( $summary['last_active'] ) ); ?></b><small>آخرین فعالیت</small></div>
-			<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( count( $recipes ) ) ); ?></b><small>دستورهای ذخیره‌شده</small></div>
-			<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( count( $custom ) ) ); ?></b><small>مواد اختصاصی فعلی</small></div>
-			<div class="sp-ua__stat"><b><?php echo esc_html( $plan['label'] ?? 'نامشخص' ); ?></b><small>وضعیت اشتراک</small></div>
-			<div class="sp-ua__stat"><b><?php echo esc_html( soodpaz_ua_date( strtotime( $user->user_registered ) ) ); ?></b><small>تاریخ عضویت</small></div>
+	<style>
+	.sp-up{--up-bg:#f5f4f1;--up-white:#fff;--up-text:#28343d;--up-muted:#697786;--up-line:#e3e8ec;--up-orange:#b84b26;--up-green:#197c53;background:var(--up-bg);border-radius:20px;border:1px solid #e8e4de;padding:20px;color:var(--up-text);direction:rtl;text-align:right;font-size:13px;max-width:1650px}
+	.sp-up *{box-sizing:border-box}.sp-up h1,.sp-up h2,.sp-up h3,.sp-up p{margin:0;color:inherit}
+	.sp-up .up-muted{color:var(--up-muted);font-size:12px;line-height:1.85}
+	.sp-up .up-back{display:inline-flex;align-items:center;color:var(--up-orange);text-decoration:none;font-weight:700;margin-block-end:13px}
+	.sp-up .up-head{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;background:var(--up-white);border:1px solid var(--up-line);padding:19px;border-radius:14px}
+	.sp-up .up-person{display:flex;align-items:center;gap:13px;min-width:0}.sp-up .up-avatar{display:grid;place-items:center;width:54px;height:54px;flex:none;border-radius:14px;background:#fbece3;color:var(--up-orange)}
+	.sp-up .up-avatar .dashicons{font-size:31px;width:31px;height:31px}
+	.sp-up .up-person h1{font-size:21px;line-height:1.6;padding:0;overflow-wrap:anywhere}
+	.sp-up .up-person small{display:block;color:var(--up-muted);overflow-wrap:anywhere;font-size:11px}
+	.sp-up .up-tags{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}.sp-up .up-tag{display:inline-flex;align-items:center;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:700;background:#eef1f4;color:#536172;line-height:1.7}
+	.sp-up .up-tag--green{background:#e5f5ec;color:#19734e}.sp-up .up-tag--orange{background:#fff1dd;color:#94601a}
+	.sp-up .up-section{margin-block:18px}.sp-up .up-section-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-block-end:10px}.sp-up .up-section-head h2{font-size:18px;font-weight:800}
+	.sp-up .up-panel{background:var(--up-white);border:1px solid var(--up-line);border-radius:13px;padding:16px;min-width:0;box-shadow:0 2px 6px rgba(27,39,51,.035)}
+	.sp-up .up-panel h3{font-size:15px;font-weight:800;line-height:1.6;margin-block-end:6px}
+	.sp-up .up-snapshot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-block-start:12px}
+	.sp-up .up-stat{background:#fff;border:1px solid var(--up-line);border-radius:12px;padding:13px;min-width:0}
+	.sp-up .up-stat span{display:block;font-size:11.5px;font-weight:650;color:#637282;line-height:1.7}
+	.sp-up .up-stat b{display:block;font-size:23px;margin-block-start:5px;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+	.sp-up .up-stat--long b{font-size:17px}
+	.sp-up .up-stat--accent{border-block-start:3px solid #218055}.sp-up .up-stat--blue{border-block-start:3px solid #397da3}.sp-up .up-stat--orange{border-block-start:3px solid #c76535}.sp-up .up-stat--purple{border-block-start:3px solid #8060a5}
+	.sp-up .up-filter{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap;margin-block:8px}
+	.sp-up .up-field{display:flex;flex-direction:column;gap:4px;min-width:150px}.sp-up .up-field label{font-size:12px;font-weight:700}
+	.sp-up .up-field select{font:inherit;width:100%;min-height:37px;max-width:none;border:1px solid #cdd6df;border-radius:8px;background:#fff;color:var(--up-text);padding-inline:8px}
+	.sp-up .up-button{display:inline-flex;justify-content:center;align-items:center;min-height:37px;padding:7px 12px;border:1px solid #cdd6df;border-radius:8px;background:#fff;color:#35495b;cursor:pointer;text-decoration:none;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+	.sp-up .up-button--primary{background:var(--up-orange);border-color:var(--up-orange);color:#fff}
+	.sp-up .up-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;margin-block-start:12px}
+	.sp-up .up-chart-wrap{max-width:100%;overflow:auto;margin-block:12px}
+	.sp-up .up-chart{display:flex;align-items:flex-end;gap:3px;min-height:136px;padding-block-start:6px;border-bottom:1px solid var(--up-line);background:repeating-linear-gradient(to top,#fff 0,#fff 31px,#edf0f2 31px,#edf0f2 32px)}
+	.sp-up .up-day{flex:1;min-width:13px;display:flex;align-items:center;flex-direction:column;gap:3px}.sp-up .up-day-bars{display:flex;align-items:end;justify-content:center;width:100%;height:100px}
+	.sp-up .up-bar{width:72%;max-width:14px;background:#23835a;border-radius:4px 4px 0 0}.sp-up .up-day-label{color:var(--up-muted);font-size:9px;min-height:20px;white-space:nowrap}
+	.sp-up .up-feature{display:grid;grid-template-columns:minmax(100px,1fr) minmax(40px,1fr) auto;align-items:center;gap:8px;margin-block:10px;font-size:12px}
+	.sp-up .up-track{height:8px;background:#edf1f3;border-radius:8px;overflow:hidden}.sp-up .up-fill{height:100%;background:#c96c3e;border-radius:8px}
+	.sp-up .up-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sp-up .up-stage{padding:12px;background:#f7f8f9;border:1px solid var(--up-line);border-radius:10px}
+	.sp-up .up-stage b{display:block;font-size:21px;margin-block-start:5px}.sp-up .up-stage p{color:var(--up-muted);font-size:12px}
+	.sp-up .up-recipe-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+	.sp-up .up-recipe{padding:13px;border:1px solid var(--up-line);border-radius:11px;background:#fcfcfc;min-width:0}
+	.sp-up .up-recipe-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-block-end:7px}
+	.sp-up .up-recipe-title b{font-size:14px;overflow-wrap:anywhere}.sp-up .up-recipe-amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-block:9px}.sp-up .up-recipe-amounts div{background:#f1f3f5;border-radius:7px;padding:8px;min-width:0}.sp-up .up-recipe-amounts small{font-size:10px;color:#657281;display:block}.sp-up .up-recipe-amounts b{font-size:13px;overflow-wrap:anywhere}
+	.sp-up details{margin-block-start:8px}.sp-up details summary{color:var(--up-orange);font-weight:700;cursor:pointer;font-size:12px}
+	.sp-up .up-list{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}.sp-up .up-list li{padding:8px 10px;background:#f5f6f7;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:12px;overflow-wrap:anywhere}
+	.sp-up .up-table-panel{padding:0;overflow:hidden}.sp-up .up-table-head{padding:15px}
+	.sp-up .up-table-scroll{max-width:100%;overflow:auto;border-block-start:1px solid var(--up-line)}
+	.sp-up .up-table{width:100%;min-width:750px;border-collapse:collapse;font-size:12px;text-align:right}.sp-up .up-table th{background:#f4f7f9;color:#526174;white-space:nowrap;font-weight:750;padding:11px 12px;border-bottom:1px solid var(--up-line)}.sp-up .up-table td{padding:11px 12px;border-bottom:1px solid #edf0f2;vertical-align:middle;line-height:1.7;overflow-wrap:anywhere}.sp-up .up-table tr:nth-child(even) td{background:#fafbfc}
+	.sp-up .up-pager{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:12px 16px;flex-wrap:wrap;background:#f8fafb}
+	.sp-up .up-empty{padding:18px;background:#f7f8f9;border-radius:9px;text-align:center;color:var(--up-muted);font-size:12px}
+	.sp-up .up-note{padding:10px 12px;border-radius:8px;background:#fff7e9;color:#825827;font-size:12px;line-height:1.8;margin-block:10px}
+	@media(max-width:1100px){.sp-up .up-snapshot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+	@media(max-width:900px){.sp-up .up-grid,.sp-up .up-recipe-grid{grid-template-columns:1fr}}
+	@media(max-width:560px){.sp-up{padding:10px}.sp-up .up-head{padding:12px}.sp-up .up-panel{padding:12px}.sp-up .up-person h1{font-size:18px}.sp-up .up-stat{padding:10px}.sp-up .up-stat b{font-size:19px}.sp-up .up-stat--long b{font-size:14px}.sp-up .up-stages{grid-template-columns:1fr}.sp-up .up-recipe-amounts{grid-template-columns:1fr}.sp-up .up-table-panel{padding:0}.sp-up .up-field{width:100%}}
+	</style>
+	<div class="sp-kova"><div class="sp-up" dir="rtl">
+		<a class="up-back" href="<?php echo esc_url($base); ?>">← بازگشت به تحلیل کاربران</a>
+		<header class="up-head">
+			<div class="up-person"><span class="up-avatar"><span class="dashicons dashicons-admin-users" aria-hidden="true"></span></span><div><h1><?php echo esc_html($user->display_name); ?></h1><small dir="ltr"><?php echo esc_html($user->user_email); ?></small><small>پروفایل فعالیت · شناسه <?php echo esc_html(sp_fa($user_id)); ?></small></div></div>
+			<div class="up-tags"><span class="up-tag up-tag--green"><?php echo esc_html($options['plan'][$plan]??'نامشخص'); ?></span><span class="up-tag"><?php echo esc_html($options['segment'][$segment]??'نامشخص'); ?></span><span class="up-tag">فقط‌خواندنی · مدیر سایت</span></div>
+		</header>
+		<div class="up-snapshot">
+			<div class="up-stat up-stat--long"><span>تاریخ عضویت</span><b><?php echo esc_html(soodpaz_ua_date($registered)); ?></b></div>
+			<div class="up-stat up-stat--long"><span>آخرین فعالیت ثبت‌شده</span><b><?php echo esc_html(soodpaz_ua_date($summary['last_active'])); ?></b></div>
+			<div class="up-stat up-stat--long"><span>زمان فعال ثبت‌شده از ابتدا</span><b><?php echo esc_html(soodpaz_ua_duration($summary['total_seconds'])); ?></b></div>
+			<div class="up-stat"><span>بازدید صفحات از ابتدا</span><b><?php echo esc_html(sp_fa($summary['page_views'])); ?></b></div>
 		</div>
-
-		<section class="sp-ua__section">
-			<div class="sp-ua__head"><h2>میزان استفاده از امکانات</h2><span class="sp-ua__muted">رویدادهای ثبت‌شده از زمان فعال‌سازی</span></div>
-			<div class="sp-ua__stats">
-				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['recipe_saved'] ?? 0 ) ); ?></b><small>دستورهای ذخیره‌شده</small></div>
-				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['recipe_updated'] ?? 0 ) ); ?></b><small>ویرایش دستور</small></div>
-				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_added'] ?? 0 ) ); ?></b><small>افزودن ماده به دستور</small></div>
-				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_quantity_set'] ?? 0 ) ); ?></b><small>ثبت مقدار مواد</small></div>
-				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['custom_ingredient_created'] ?? 0 ) ); ?></b><small>ساخت ماده اختصاصی</small></div>
-				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['bookmark_added'] ?? 0 ) ); ?></b><small>ذخیره مطلب مجله</small></div>
-				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_suggested'] ?? 0 ) ); ?></b><small>پیشنهاد ماده به کتابخانه</small></div>
-				<div class="sp-ua__stat"><b><?php echo esc_html( sp_fa( $event_counts['ingredient_suggestion_approved'] ?? 0 ) ); ?></b><small>پیشنهادهای تأییدشده</small></div>
+		<section class="up-section">
+			<div class="up-section-head"><h2>تعامل در بازه انتخابی</h2><span class="up-muted">فعالیت ثبت‌شده، نه حضور واقعی تمام‌وقت</span></div>
+			<div class="up-panel"><form method="get" class="up-filter" action="<?php echo esc_url(admin_url('admin.php')); ?>"><input type="hidden" name="page" value="soodpaz-usage"><input type="hidden" name="sp_user" value="<?php echo (int)$user_id; ?>"><div class="up-field"><label for="up-period">بازه فعالیت</label><select id="up-period" name="period"><?php foreach($period_options as $k=>$label) : ?><option value="<?php echo esc_attr($k); ?>" <?php selected((string)$period,(string)$k); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select></div><button class="up-button up-button--primary" type="submit">اعمال بازه</button></form>
+				<p class="up-muted"><?php echo esc_html(soodpaz_ua_day_label($w['start']).' تا '.soodpaz_ua_day_label($w['today'])); ?>، شامل امروز. سوابق رویداد و زمان روزانه تا حدود ۱۸۰ روز نگه‌داری می‌شوند.</p></div>
+			<?php if ( ! $available ) : ?><p class="up-note" role="alert">دریافت تاریخچه کامل نشد. برای جلوگیری از نمایش آمار نادرست، شاخص‌های بازه پنهان شدند.</p><?php else : ?>
+			<div class="up-snapshot">
+				<div class="up-stat up-stat--purple up-stat--long"><span>زمان فعال در بازه</span><b><?php echo esc_html(soodpaz_ua_duration($n['seconds'])); ?></b></div>
+				<div class="up-stat up-stat--accent"><span>روزهای فعال در بازه</span><b><?php echo esc_html(sp_fa($n['days'])); ?></b></div>
+				<div class="up-stat up-stat--blue"><span>بازدید صفحه در بازه</span><b><?php echo esc_html(sp_fa($n['views'])); ?></b></div>
+				<div class="up-stat up-stat--orange"><span>رویداد ذخیره دستور در بازه</span><b><?php echo esc_html(sp_fa($n['saves'])); ?></b></div>
 			</div>
-			<div class="sp-ua__cards">
-				<div class="sp-ua__card"><h3>مواد پرتکرار اضافه‌شده به دستورها</h3>
-					<?php if ( $event_stats['top_ingredients'] ) : ?><ul class="sp-ua__list"><?php foreach ( $event_stats['top_ingredients'] as $ing ) : ?><li><?php echo esc_html( $ing->object_name ); ?> <b>· <?php echo esc_html( sp_fa( $ing->total ) ); ?> بار</b></li><?php endforeach; ?></ul><?php else : ?><p>هنوز ماده‌ای به‌صورت رویداد ثبت نشده است.</p><?php endif; ?>
-				</div>
+			<div class="up-grid">
+				<div class="up-panel"><h3>روند روزانه زمان فعال</h3><p class="up-muted">بیشترین زمان یک روز: <?php echo esc_html(soodpaz_ua_duration($max === 1 && !$n['seconds'] ? 0 : $max)); ?>. روز بدون زمان ثبت‌شده الزاماً به معنی عدم استفاده نیست.</p>
+				<?php if(!$n['seconds']) : ?><div class="up-empty">در این بازه زمان فعال ثبت نشده است.</div><?php else : ?><div class="up-chart-wrap"><div class="up-chart">
+					<?php $ix=0;$interval=max(1,(int)ceil($w['days']/7));foreach($trend as $d=>$seconds) : $label=soodpaz_ua_day_label($d); ?><div class="up-day" title="<?php echo esc_attr($label.'، '.soodpaz_ua_duration($seconds)); ?>"><div class="up-day-bars"><i class="up-bar" style="height:<?php echo (int)round(100*$seconds/$max); ?>%"></i></div><span class="up-day-label"><?php echo $ix%$interval===0||$d===$w['today']?esc_html(function_exists('sp_jdate')?explode(' ',$label)[0]:sp_fa((int)substr($d,-2))):''; ?></span></div><?php $ix++; endforeach; ?>
+				</div></div><?php endif; ?>
+				<h3>مواد پرتکرار در همین بازه</h3><?php if($top) : ?><ul class="up-list"><?php foreach($top as $ing) : ?><li><span><?php echo esc_html($ing->object_name); ?></span><b><?php echo esc_html(sp_fa($ing->total).' بار'); ?></b></li><?php endforeach; ?></ul><?php else : ?><p class="up-muted">رویداد افزودن ماده ثبت نشده است.</p><?php endif; ?></div>
+				<div class="up-panel"><h3>استفاده از امکانات</h3><p class="up-muted">تعداد دفعات ثبت‌شده در همین بازه؛ ذخیره دستور لزوماً به معنی تعداد دستور فعلی نیست.</p><?php foreach($feature_labels as $k=>$label) : $v=(int)($counts[$k]->total??0); ?><div class="up-feature"><span><?php echo esc_html($label); ?></span><div class="up-track"><div class="up-fill" style="width:<?php echo (int)round(100*$v/$feature_max); ?>%"></div></div><b><?php echo esc_html(sp_fa($v)); ?></b></div><?php endforeach; ?></div>
+			</div><?php endif; ?>
+		</section>
+		<section class="up-section"><div class="up-section-head"><h2>وضعیت فعلی قیمت‌گذاری</h2><span class="up-muted">بر اساس داده‌های ذخیره‌شده، نه محاسبه مجدد قیمت روز</span></div>
+			<div class="up-panel"><div class="up-stages"><div class="up-stage"><p>دستورهای ذخیره‌شده</p><b><?php echo esc_html(sp_fa(count($recipes))); ?></b></div><div class="up-stage"><p>دارای هزینه محاسبه‌شده ذخیره‌شده</p><b><?php echo esc_html(sp_fa($has_cost).' از '.sp_fa(count($recipes))); ?></b></div><div class="up-stage"><p>دارای قیمت فروش ثبت‌شده</p><b><?php echo esc_html(sp_fa($has_sale).' از '.sp_fa(count($recipes))); ?></b></div></div></div>
+		</section>
+		<section class="up-section">
+			<div class="up-section-head"><h2>دستورها و اطلاعات ذخیره‌شده کاربر</h2><span class="up-muted">خصوصی · فقط مدیر سایت</span></div>
+			<div class="up-panel"><h3>دستورهای ذخیره‌شده (<?php echo esc_html(sp_fa(count($recipes))); ?>)</h3>
+			<?php if($recipes) : ?><div class="up-recipe-grid"><?php foreach($recipes as $recipe_id=>$recipe) :
+				if(!is_array($recipe)) continue;
+				$items=isset($recipe['items'])&&is_array($recipe['items'])?$recipe['items']:array(); $names=array();
+				foreach($items as $item) {
+					if(!is_array($item)) continue;
+					$key=(string)($item['k']??'');
+					$ing=0===strpos($key,'c:')?($custom[substr($key,2)]??array()):($builtins[$key]??array());
+					$quantity=isset($item['q'])&&''!==(string)$item['q']?' ('.sp_fa((float)$item['q'],false).' '.($item['u']??'').')':'';
+					$names[]=($ing['name']??$key).$quantity;
+				}
+				$cost=$recipe['sum']['c']??0; $suggested=$recipe['sum']['p']??0; $sale=$recipe['current']??0; ?>
+				<article class="up-recipe"><div class="up-recipe-title"><b><?php echo esc_html($recipe['name']??'بدون نام'); ?></b><span class="up-tag"><?php echo ($recipe['kitchen']??'sweet')==='food'?'غذای خانگی':'کیک و شیرینی'; ?></span></div><p class="up-muted"><?php echo esc_html(sp_fa(count($items)).' ماده'); ?></p>
+					<div class="up-recipe-amounts"><div><small>تمام‌شده ذخیره‌شده</small><b><?php echo esc_html(is_numeric($cost)&&$cost>0?sp_fa($cost).' تومان':'—'); ?></b></div><div><small>قیمت پیشنهادی ذخیره‌شده</small><b><?php echo esc_html(is_numeric($suggested)&&$suggested>0?sp_fa($suggested).' تومان':'—'); ?></b></div><div><small>فروش ثبت‌شده</small><b><?php echo esc_html(is_numeric($sale)&&$sale>0?sp_fa($sale).' تومان':'ثبت نشده'); ?></b></div></div>
+					<details><summary>مشاهده مواد و مقدارها</summary><?php if($names) : ?><ul class="up-list"><?php foreach($names as $name) : ?><li><?php echo esc_html($name); ?></li><?php endforeach; ?></ul><?php else : ?><p class="up-muted">ماده‌ای ثبت نشده است.</p><?php endif; ?></details>
+				</article><?php endforeach; ?></div><?php else : ?><p class="up-empty">هنوز دستوری ذخیره نشده است.</p><?php endif; ?>
 			</div>
-		</section>
-
-		<section class="sp-ua__section">
-			<div class="sp-ua__head"><h2>پیش‌نمایش داشبورد و دستورهای کاربر</h2><span class="sp-ua__muted">اطلاعات خصوصی؛ فقط مدیر سایت</span></div>
-			<div class="sp-ua__cards">
-				<div class="sp-ua__card"><h3>دستورهای ذخیره‌شده</h3>
-					<?php if ( $recipes ) : ?><ul class="sp-ua__list">
-						<?php foreach ( $recipes as $recipe_id => $recipe ) :
-							$items = isset( $recipe['items'] ) && is_array( $recipe['items'] ) ? $recipe['items'] : array();
-							$names = array();
-							foreach ( $items as $item ) {
-								$key = (string) ( $item['k'] ?? '' );
-								if ( 0 === strpos( $key, 'c:' ) ) {
-									$ing = $custom[ substr( $key, 2 ) ] ?? array();
-								} else {
-									$ing = $builtins[ $key ] ?? array();
-								}
-								$quantity = isset( $item['q'] ) && '' !== (string) $item['q'] ? ' (' . sp_fa( (float) $item['q'], false ) . ' ' . ( $item['u'] ?? '' ) . ')' : '';
-								$names[] = ( $ing['name'] ?? $key ) . $quantity;
-							}
-							?>
-							<li><b><?php echo esc_html( $recipe['name'] ?? 'بدون نام' ); ?></b> <span class="sp-ua__pill"><?php echo esc_html( ( $recipe['kitchen'] ?? 'sweet' ) === 'food' ? 'غذای خانگی' : 'کیک و شیرینی' ); ?></span><br><span class="sp-ua__muted"><?php echo esc_html( implode( '، ', $names ) ); ?></span><?php if ( ! empty( $recipe['sum']['c'] ) ) : ?><br><span class="sp-ua__muted">تمام‌شده: <?php echo esc_html( sp_fa( $recipe['sum']['c'] ) ); ?> تومان · قیمت پیشنهادی: <?php echo esc_html( sp_fa( $recipe['sum']['p'] ?? 0 ) ); ?> تومان</span><?php endif; ?></li>
-						<?php endforeach; ?>
-					</ul><?php else : ?><p>هنوز دستوری ذخیره نشده است.</p><?php endif; ?>
-				</div>
-				<div class="sp-ua__card"><h3>مواد غذایی اختصاصی که کاربر ساخته</h3>
-					<?php if ( $custom ) : ?><ul class="sp-ua__list"><?php foreach ( $custom as $id => $ing ) : ?><li><b><?php echo esc_html( $ing['name'] ?? 'بدون نام' ); ?></b><span class="sp-ua__muted"> · <?php echo esc_html( $ing['unit'] ?? 'واحد نامشخص' ); ?></span></li><?php endforeach; ?></ul><?php else : ?><p>ماده اختصاصی ثبت نکرده است.</p><?php endif; ?>
-				</div>
-				<div class="sp-ua__card"><h3>قیمت‌های شخصی ثبت‌شده</h3>
-					<?php if ( $price_overrides ) : ?><ul class="sp-ua__list"><?php foreach ( $price_overrides as $key => $price ) : $ing = $builtins[ $key ] ?? array(); ?><li><b><?php echo esc_html( $ing['name'] ?? $key ); ?></b><span class="sp-ua__muted"> · <?php echo esc_html( sp_fa( (float) $price ) ); ?> تومان</span></li><?php endforeach; ?></ul><?php else : ?><p>قیمت شخصی جداگانه‌ای ثبت نکرده است.</p><?php endif; ?>
-				</div>
-				<div class="sp-ua__card"><h3>فعالیت‌های داشبورد</h3><ul class="sp-ua__list">
-					<li>مطالب ذخیره‌شده: <b><?php echo esc_html( sp_fa( count( $saved_posts ) ) ); ?></b></li>
-					<li>آخرین صفحه: <b><?php echo esc_html( $summary['last_page'] ?: '—' ); ?></b></li>
-					<li>وضعیت اشتراک: <b><?php echo esc_html( $plan['label'] ?? 'نامشخص' ); ?></b></li>
-				</ul></div>
+			<div class="up-grid">
+				<div class="up-panel"><h3>مواد اختصاصی (<?php echo esc_html(sp_fa(count($custom))); ?>)</h3><?php if($custom) : ?><ul class="up-list"><?php foreach($custom as $id=>$ing) : ?><li><b><?php echo esc_html($ing['name']??'بدون نام'); ?></b><span><?php echo esc_html($ing['unit']??'واحد نامشخص'); ?></span></li><?php endforeach; ?></ul><?php else : ?><p class="up-empty">ماده اختصاصی ثبت نکرده است.</p><?php endif; ?></div>
+				<div class="up-panel"><h3>قیمت‌های شخصی (<?php echo esc_html(sp_fa(count($price_overrides))); ?>)</h3><?php if($price_overrides) : ?><ul class="up-list"><?php foreach($price_overrides as $key=>$price) : $ing=$builtins[$key]??array(); ?><li><b><?php echo esc_html($ing['name']??$key); ?></b><span><?php echo esc_html(sp_fa((float)$price).' تومان'); ?></span></li><?php endforeach; ?></ul><?php else : ?><p class="up-empty">قیمت شخصی جداگانه‌ای ثبت نکرده است.</p><?php endif; ?></div>
 			</div>
+			<div class="up-panel" style="margin-block-start:12px"><h3>سایر اطلاعات داشبورد</h3><ul class="up-list"><li>مطالب ذخیره‌شده <b><?php echo esc_html(sp_fa(count($saved_posts))); ?></b></li><li>آخرین صفحه ثبت‌شده <b><?php echo esc_html($summary['last_page']?:'—'); ?></b></li><li>اشتراک فعلی <b><?php echo esc_html($options['plan'][$plan]??'نامشخص'); ?></b></li></ul></div>
 		</section>
-
-		<section class="sp-ua__section">
-			<div class="sp-ua__head"><h2>تاریخچه رویدادها</h2><span class="sp-ua__muted">آخرین ۱۰۰ رویداد · نگهداری رویدادها تا ۱۸۰ روز</span></div>
-			<div class="sp-ua__tablewrap"><table class="sp-ua__table"><thead><tr><th>رویداد</th><th>شرح</th><th>جزئیات</th><th>صفحه</th><th>زمان</th></tr></thead><tbody>
-			<?php if ( $events ) : foreach ( $events as $event ) :
-				$details = json_decode( (string) $event->details, true );
-				$details = is_array( $details ) ? $details : array();
-				$desc = $event->object_name ?: ( $event->page ?: '—' );
-				$extra = array();
-				if ( isset( $details['recipe_name'] ) && $details['recipe_name'] ) $extra[] = 'دستور: ' . $details['recipe_name'];
-				if ( isset( $details['quantity'] ) && $details['quantity'] > 0 ) $extra[] = 'مقدار: ' . sp_fa( $details['quantity'], false ) . ' ' . ( $details['unit'] ?? '' );
-				if ( ! empty( $details['custom'] ) ) $extra[] = 'ماده اختصاصی';
-				?>
-				<tr><td><span class="sp-ua__pill"><?php echo esc_html( $event_labels[ $event->event_type ] ?? $event->event_type ); ?></span></td><td><?php echo esc_html( $desc ); ?></td><td><?php echo esc_html( implode( ' · ', $extra ) ?: '—' ); ?></td><td><?php echo esc_html( $event->page ?: '—' ); ?></td><td><?php $event_date = substr( (string) $event->created_at, 0, 10 ); $event_time = substr( (string) $event->created_at, 11, 5 ); echo esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( $event_date ) . ' ' . $event_time : $event->created_at ); ?></td></tr>
-			<?php endforeach; else : ?><tr><td colspan="5">هنوز رویدادی ثبت نشده است.</td></tr><?php endif; ?>
-			</tbody></table></div>
-		</section>
-	</div>
+		<?php if($available) : ?><section class="up-section up-panel up-table-panel">
+			<div class="up-table-head"><div class="up-section-head"><div><h2>تاریخچه رویدادهای کاربر</h2><p class="up-muted">جزئیات ثبت‌شده در بازه انتخابی، مرتب از جدید به قدیم</p></div><span class="up-tag"><?php echo esc_html(sp_fa($total).' رویداد مطابق فیلتر'); ?></span></div>
+			<form class="up-filter" method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>"><input type="hidden" name="page" value="soodpaz-usage"><input type="hidden" name="sp_user" value="<?php echo $user_id; ?>"><input type="hidden" name="period" value="<?php echo esc_attr($period); ?>"><div class="up-field"><label for="up-event-type">نوع رویداد</label><select id="up-event-type" name="event_type"><option value="all">همه رویدادها</option><?php foreach($labels as $key=>$label) : ?><option value="<?php echo esc_attr($key); ?>" <?php selected($type,$key); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select></div><button class="up-button" type="submit">فیلتر تاریخچه</button></form></div>
+			<?php if($events) : ?><div class="up-table-scroll"><table class="up-table"><thead><tr><th scope="col">رویداد</th><th scope="col">شرح</th><th scope="col">جزئیات</th><th scope="col">صفحه</th><th scope="col">زمان</th></tr></thead><tbody>
+			<?php foreach($events as $event) :
+				$details=json_decode((string)$event->details,true);$details=is_array($details)?$details:array();
+				$desc=$event->object_name?:($event->page?:'—');$extra=array();
+				if(!empty($details['recipe_name']))$extra[]='دستور: '.$details['recipe_name'];
+				if(isset($details['quantity'])&&$details['quantity']>0)$extra[]='مقدار: '.sp_fa($details['quantity'],false).' '.($details['unit']??'');
+				if(!empty($details['custom']))$extra[]='ماده اختصاصی';
+				$event_date=substr((string)$event->created_at,0,10);$event_time=substr((string)$event->created_at,11,5); ?>
+				<tr><td><span class="up-tag"><?php echo esc_html($labels[$event->event_type]??$event->event_type); ?></span></td><td><?php echo esc_html($desc); ?></td><td><?php echo esc_html(implode(' · ',$extra)?:'—'); ?></td><td><?php echo esc_html($event->page?:'—'); ?></td><td><?php echo esc_html(soodpaz_ua_day_label($event_date).' '.$event_time); ?></td></tr>
+			<?php endforeach; ?></tbody></table></div><?php else : ?><div class="up-empty">رویدادی برای فیلتر و بازه انتخابی ثبت نشده است.</div><?php endif; ?>
+			<div class="up-pager"><span class="up-muted">صفحه <?php echo esc_html(sp_fa($page).' از '.sp_fa($pages)); ?></span><div class="up-tags"><?php if($page>1) : ?><a class="up-button" href="<?php echo esc_url(add_query_arg(array('event_type'=>$type,'event_page'=>$page-1),$profile)); ?>">قبلی</a><?php endif; ?><?php if($page<$pages) : ?><a class="up-button" href="<?php echo esc_url(add_query_arg(array('event_type'=>$type,'event_page'=>$page+1),$profile)); ?>">بعدی</a><?php endif; ?></div></div>
+		</section><?php endif; ?>
+	</div></div>
 	<?php
 	return ob_get_clean();
 }
-
 
 /** زیرمنوی مستقل برای فهرست و پروفایل جزئیات کاربران. */
 add_action( 'admin_menu', function () {
