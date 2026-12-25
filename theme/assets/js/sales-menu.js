@@ -67,11 +67,11 @@
 			(opened === i ? '<div class="sm-form">' +
 				field(p,'name','نام محصول',80,'required') + field(p,'category','دسته‌بندی',40,'list="sm-groups" placeholder="مثلاً کیک"') +
 				field(p,'description','توضیح کوتاه',180) + photo(p,'image','عکس محصول') +
-				field(p,'price','قیمت فروش (تومان)',15,'inputmode="numeric" ' + (p.unit === 'قیمت توافقی' ? 'disabled' : 'required')) +
+				field(p,'price','قیمت قابل نمایش به مشتری (تومان)',15,'inputmode="numeric" ' + (p.unit === 'قیمت توافقی' ? 'disabled' : 'required')) +
 				'<label>واحد فروش<select data-key="unit" ' + (p.recipe ? 'disabled' : '') + '>' + options + '</select></label>' +
 				check(p,'available','موجوده') + check(p,'hidden','در منو مخفی باشه') +
 				(p.recipe ? '<div class="sm-wide sm-advice">' +
-					(r ? 'متصل به «' + esc(r.name) + '» · پیشنهاد فعلی ' + fa(r.price) + ' تومان ' +
+					(r ? 'متصل به «' + esc(r.name) + '» · ' + (r.current > 0 ? 'قیمت فروش خودت: ' + fa(r.current) + ' تومان · ' : '') + 'پیشنهاد سودپز: ' + fa(r.price) + ' تومان ' +
 					(r.unit === p.unit ? button('suggest','استفاده از پیشنهاد') : 'واحد دستور عوض شده') : 'دستور حذف شده، ناقصه یا در پلن فعلی در دسترس نیست.') +
 					button('unlink','قطع اتصال','sm-link') + '</div>' : '') +
 				'<div class="sm-actions sm-wide">' + button('toggle','انجام شد','') + button('delete','حذف محصول','sm-link sm-error') + '</div></div>' : '') + '</div>';
@@ -83,7 +83,7 @@
 			'<datalist id="sm-groups">' + [...new Set(draft.products.map(p => p.category).filter(Boolean))].map(s => '<option value="' + esc(s) + '"></option>').join('') + '</datalist>' +
 			draft.products.map(product).join('') +
 			'<div class="sm-actions">' + (entries.length ? '<select id="sm-source" aria-label="دستور ذخیره‌شده"><option value="">انتخاب دستور قیمت‌گذاری‌شده</option>' +
-			entries.map(([id,r]) => '<option value="' + esc(id) + '">' + esc(r.name) + ' · ' + fa(r.price) + ' تومان</option>').join('') + '</select>' : '') +
+			entries.map(([id,r]) => '<option value="' + esc(id) + '">' + esc(r.name) + ' · ' + (r.current > 0 ? 'قیمت خودت: ' + fa(r.current) : 'پیشنهاد: ' + fa(r.price)) + ' تومان</option>').join('') + '</select>' : '') +
 			button('manual','+ افزودن دستی محصول') + '</div>' +
 			'<div class="sm-actions">' + button('preview','ذخیره پیش‌نویس و پیش‌نمایش','') + button('business','مرحله قبل') + '</div>';
 	}
@@ -102,7 +102,7 @@
 			'<div class="sm-actions">' + button('business','ویرایش منو') + (c.active ? button('disable','غیرفعال کردن','sm-link sm-error') : '') + '</div>' +
 			linked.map(([id,r]) => '<div class="sm-advice ' + (r.warn ? 'sm-warning' : '') + '"><strong>' + esc(r.name) + '</strong>' +
 				(r.warn ? '<p>هزینه درست کردن این محصول بیشتر شده و سودت کاهش پیدا کرده. بهتره قیمت فروشش رو دوباره بررسی کنی.</p>' : '') +
-				'<p>هزینه هر ' + esc(r.unit) + ' ' + fa(r.cost) + ' · فروش ' + fa(r.live) + ' تومان · حاشیه سود ' + fa(r.margin) + '٪</p>' +
+				'<p>هزینه هر ' + esc(r.unit) + ' ' + fa(r.cost) + ' · قیمت منوی آنلاین ' + fa(r.live) + ' تومان · حاشیه سود ' + fa(r.margin) + '٪</p>' +
 				button('review','بررسی پیشنهاد ' + fa(r.price) + ' تومانی','sm-light','data-id="' + esc(id) + '"') + '</div>').join('') +
 			'<details><summary>منوی فروش سودپز چقدر به کارت اومده؟</summary><div class="sm-actions">' +
 			[1,2,3,4,5].map(n => '<label><input type="radio" name="sm-rating" value="' + n + '" ' + (n === c.rating ? 'checked' : '') + '>' + fa(n) + '</label>').join('') +
@@ -124,13 +124,13 @@
 		if (!r) return say('دستور در دسترس نیست. وضعیت ذخیره و پلن رو بررسی کن.', true);
 		if (existing === -1) {
 			if (draft.products.length >= c.limit) return say('سقف تعداد محصول‌ها پر شده.', true);
-			draft.products.push({ recipe:id || '', name:r.name || '', unit:r.unit || c.units[0], price:r.price || '', available:true, hidden:false });
+			draft.products.push({ recipe:id || '', name:r.name || '', unit:r.unit || c.units[0], price:r.current > 0 ? r.current : (r.price || ''), available:true, hidden:false });
 		}
 		opened = existing === -1 ? draft.products.length - 1 : existing;
 		if (!c.revision && !step) log('sales_menu_creation_started');
 		step = c.revision || step === 2 ? 2 : 1;
 		render(true);
-		if (step === 1) say(id ? 'دستور متصل برای مرحله دوم آماده است.' : 'نام و قیمت برای مرحله دوم آماده است. برای هشدار تغییر هزینه، دستور ذخیره‌شده رو انتخاب کن.');
+		if (step === 1) say(id ? 'دستور و قیمت برای مرحله دوم آماده است؛ قبل از انتشار قیمت قابل نمایش به مشتری رو بررسی کن.' : 'نام و قیمت برای مرحله دوم آماده است. برای هشدار تغییر هزینه، دستور ذخیره‌شده رو انتخاب کن.');
 		else root.querySelector('[data-index="' + opened + '"]').scrollIntoView({ block:'nearest' });
 	}
 	function item(el) {

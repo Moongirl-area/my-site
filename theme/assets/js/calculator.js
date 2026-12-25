@@ -487,6 +487,12 @@
 	bindNum('sp-pack', 'pack', function () { return 'pack_' + R.kitchen; }, 1);
 	bindNum('sp-margin', 'margin', 'margin');
 	$('sp-current').addEventListener('input', function () { groupMoney(this); R.current = num(this.value); touch(); calc(); });
+	$('sp-use-suggested').addEventListener('click', function () {
+		if (!canEdit() || !R.sum || R.sum.miss || !(R.sum.p > 0) || num(R.current) > 0) return;
+		$('sp-current').value = faNum(R.sum.p);
+		$('sp-current').dispatchEvent(new Event('input', { bubbles: true }));
+		$('sp-current').focus();
+	});
 	$('sp-packper').addEventListener('change', function () { R.packPer = this.value; touch(); calc(); });
 	$('sp-margin-box').addEventListener('click', function (e) {
 		var c = e.target.closest('[data-margin]'); if (!c) return;
@@ -790,7 +796,9 @@
 		$('r-price-label').textContent = 'قیمت پیشنهادی ' + (one && uu === 'کیلو' ? '(کیلویی)' : 'هر ' + uu);
 		$('r-price').textContent = price ? toman(price) : '—';
 		$('r-perkg').textContent = price && !one ? 'کل ' + faNum(n, 2) + ' ' + uu + ': ' + toman(price * n) : '';
-		$('r-current-label').textContent = 'الان هر ' + uu + ' رو چند می‌فروشی؟ (اختیاری)';
+		$('r-current-label').textContent = 'قیمت فروش خودت برای هر ' + uu + ' (تومان)';
+		$('r-current-help').textContent = 'مبلغی که از مشتری برای هر ' + uu + ' می‌گیری یا قصد داری بگیری؛ نه تعداد فروش. اختیاریه.';
+		$('sp-use-suggested').hidden = !(canEdit() && price > 0 && !missing && R.items.some(function (it) { return num(it.q) > 0; }) && !(num(R.current) > 0));
 		var mini = $('r-mini'), miniLabel = $('r-mini-label');
 		if (mini) {
 			if (miniLabel) miniLabel.textContent = R.from && !R.id && !dirty ? 'قیمت نمونه' : 'قیمت پیشنهادی';
@@ -871,7 +879,7 @@
 				if (saveFail) { note.textContent = 'اول ذخیره دستور رو دوباره امتحان کن.'; return; }
 			}
 			sessionStorage.setItem('sp_menu_transfer', JSON.stringify({
-				at: Date.now(), product: R.id ? { recipe: R.id } : { name: R.name, price: R.sum.p, unit: R.yu === 'کیلو' ? 'کیلوگرم' : R.yu }
+				at: Date.now(), product: R.id ? { recipe: R.id } : { name: R.name, price: num(R.current) || R.sum.p, unit: R.yu === 'کیلو' ? 'کیلوگرم' : R.yu }
 			}));
 			location.assign(transfer.dataset.url);
 		} catch (e) {
@@ -911,6 +919,9 @@
 	} else if (want && D.recipes[want]) { root.setAttribute('data-k', D.recipes[want].kitchen); open('lib:' + want, D.recipes[want].kitchen); }
 	else if (qs.get('new')) open('new');
 	else open(store.last[kitchen()] || 'lib:');
+	if (location.hash === '#sp-sale-price') {
+		requestAnimationFrame(function () { $('sp-sale-price').scrollIntoView({ block: 'start' }); });
+	}
 	if (migrated) persist();
 	if (ME.in && qs.get('welcome')) status('خوش اومدی! حالا دستورهات ذخیره می‌شه ✓');
 })();

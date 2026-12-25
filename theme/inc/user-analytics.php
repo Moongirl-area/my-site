@@ -819,7 +819,7 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 			</div><?php endif; ?>
 		</section>
 		<section class="up-section"><div class="up-section-head"><h2>وضعیت فعلی قیمت‌گذاری</h2><span class="up-muted">بر اساس داده‌های ذخیره‌شده، نه محاسبه مجدد قیمت روز</span></div>
-			<div class="up-panel"><div class="up-stages"><div class="up-stage"><p>دستورهای ذخیره‌شده</p><b><?php echo esc_html(sp_fa(count($recipes))); ?></b></div><div class="up-stage"><p>دارای هزینه محاسبه‌شده ذخیره‌شده</p><b><?php echo esc_html(sp_fa($has_cost).' از '.sp_fa(count($recipes))); ?></b></div><div class="up-stage"><p>دارای قیمت فروش ثبت‌شده</p><b><?php echo esc_html(sp_fa($has_sale).' از '.sp_fa(count($recipes))); ?></b></div></div></div>
+			<div class="up-panel"><div class="up-stages"><div class="up-stage"><p>دستورهای ذخیره‌شده</p><b><?php echo esc_html(sp_fa(count($recipes))); ?></b></div><div class="up-stage"><p>دارای هزینه محاسبه‌شده ذخیره‌شده</p><b><?php echo esc_html(sp_fa($has_cost).' از '.sp_fa(count($recipes))); ?></b></div><div class="up-stage"><p>دارای قیمت فروش تعیین‌شده توسط کاربر</p><b><?php echo esc_html(sp_fa($has_sale).' از '.sp_fa(count($recipes))); ?></b></div></div></div>
 		</section>
 		<section class="up-section">
 			<div class="up-section-head"><h2>دستورها و اطلاعات ذخیره‌شده کاربر</h2><span class="up-muted">خصوصی · فقط مدیر سایت</span></div>
@@ -836,7 +836,7 @@ function soodpaz_ua_render_user_detail( $user_id ) {
 				}
 				$cost=$recipe['sum']['c']??0; $suggested=$recipe['sum']['p']??0; $sale=$recipe['current']??0; ?>
 				<article class="up-recipe"><div class="up-recipe-title"><b><?php echo esc_html($recipe['name']??'بدون نام'); ?></b><span class="up-tag"><?php echo ($recipe['kitchen']??'sweet')==='food'?'غذای خانگی':'کیک و شیرینی'; ?></span></div><p class="up-muted"><?php echo esc_html(sp_fa(count($items)).' ماده'); ?></p>
-					<div class="up-recipe-amounts"><div><small>تمام‌شده ذخیره‌شده</small><b><?php echo esc_html(is_numeric($cost)&&$cost>0?sp_fa($cost).' تومان':'—'); ?></b></div><div><small>قیمت پیشنهادی ذخیره‌شده</small><b><?php echo esc_html(is_numeric($suggested)&&$suggested>0?sp_fa($suggested).' تومان':'—'); ?></b></div><div><small>فروش ثبت‌شده</small><b><?php echo esc_html(is_numeric($sale)&&$sale>0?sp_fa($sale).' تومان':'ثبت نشده'); ?></b></div></div>
+					<div class="up-recipe-amounts"><div><small>هزینه هر <?php echo esc_html($recipe['yu']??'واحد'); ?></small><b><?php echo esc_html(is_numeric($cost)&&$cost>0?sp_fa($cost).' تومان':'—'); ?></b></div><div><small>قیمت پیشنهادی سودپز / هر <?php echo esc_html($recipe['yu']??'واحد'); ?></small><b><?php echo esc_html(is_numeric($suggested)&&$suggested>0?sp_fa($suggested).' تومان':'—'); ?></b></div><div><small>قیمت فروش کاربر / هر <?php echo esc_html($recipe['yu']??'واحد'); ?></small><b><?php echo esc_html(is_numeric($sale)&&$sale>0?sp_fa($sale).' تومان':'وارد نشده'); ?></b></div></div>
 					<details><summary>مشاهده مواد و مقدارها</summary><?php if($names) : ?><ul class="up-list"><?php foreach($names as $name) : ?><li><?php echo esc_html($name); ?></li><?php endforeach; ?></ul><?php else : ?><p class="up-muted">ماده‌ای ثبت نشده است.</p><?php endif; ?></details>
 				</article><?php endforeach; ?></div><?php else : ?><p class="up-empty">هنوز دستوری ذخیره نشده است.</p><?php endif; ?>
 			</div>

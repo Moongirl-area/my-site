@@ -28,6 +28,13 @@
 .sp-recipecard__values div{min-width:0;border:1px solid var(--recipe-line);border-radius:10px;padding:7px 2px;background:#fff}
 .sp-recipecard__values dt{font-size:.67rem;min-height:2.8em;color:var(--recipe-soft)}
 .sp-recipecard__values dd{font-size:.84rem;font-weight:800;margin:0;overflow-wrap:anywhere}
+.sp-recipecard__values .sp-recipecard__own-price{background:#fff5e8;border-color:#e8c19c}
+.sp-recipecard__own-price a{display:block;color:#9a4324;font-weight:700;font-size:.68rem;line-height:1.6;margin-top:5px}
+.sp-recipe-library__explain{background:#fff8ec;border:1px solid #edd3ab;padding:10px 12px;border-radius:12px}
+.sp-recipe-library__menu{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;background:#edf5e9;border:1px solid #c9dfc1;border-radius:14px;padding:12px;color:#24563c}
+.sp-recipe-library__menu div{min-width:0}.sp-recipe-library__menu p{font-size:.78rem;margin:4px 0 0;line-height:1.65}
+.sp-recipe-library__menu button{flex:none}
+@media(max-width:420px){.sp-recipe-library__menu{align-items:stretch;flex-direction:column}.sp-recipe-library__menu button{width:100%}}
 .sp-recipecard__change{border-radius:10px;background:#f5f0e9;padding:7px 9px;font-size:.77rem}
 .sp-recipecard__change.is-up{background:#fff0df;color:#803c15}
 .sp-recipecard__change.is-down{background:#eaf4e9;color:var(--recipe-green)}

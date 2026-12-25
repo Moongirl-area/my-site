@@ -40,13 +40,13 @@ try {
 		! get_user_meta( $b,'sp_growth_source',true ), 'first-touch signup and approval event, no visitor reuse' );
 	unset( $_COOKIE['sp_growth_id'] );
 	wp_set_current_user( $a );
-	$recipe = array( 'name'=>'PrivateMarker', 'yu'=>'عدد','items'=>array( array( 'k'=>'egg','q'=>1,'u'=>'عدد' ) ),'margin'=>25 );
+	$recipe = array( 'name'=>'PrivateMarker', 'yu'=>'عدد','items'=>array( array( 'k'=>'egg','q'=>1,'u'=>'عدد' ) ),'margin'=>25, 'current'=>87000 );
 	$store = array( 'prices'=>array( 'egg'=>75000 ), 'recipes'=>array( 'private-id'=>$recipe, 'locked'=>$recipe ) );
 	update_user_meta( $a, 'sp_calc_store', $store );
 	update_user_meta( $a, 'sp_admin_force_free', 1 );
 	update_user_meta( $a, 'sp_free_recipe', 'private-id' );
 	$recipes = sp_sm_recipes( $a );
-	menu_check( count( $recipes ) === 1 && $recipes['private-id']['price'] == 100000, 'free plan limits and existing price recommendation' );
+	menu_check( count( $recipes ) === 1 && $recipes['private-id']['price'] == 100000 && $recipes['private-id']['current'] == 87000, 'free plan limits, recommendation and private user sale price' );
 	$product = array( 'name'=>'Cake', 'price'=>100000,'unit'=>'عدد','recipe'=>'private-id','available'=>true,'cost'=>75000 );
 	$hidden = array( 'name'=>'HiddenMarker','unit'=>'قیمت توافقی','hidden'=>true );
 	$d = array( 'slug'=>$tag, 'name'=>'<b>Shop</b>', 'bio'=>'<script>alert(1)</script>', 'phone'=>'09121234567',
@@ -69,7 +69,7 @@ try {
 	menu_check( menu_request( 'publish', array( 'revision'=>0 ) )->get_status() === 409, 'stale revision rejected' );
 	menu_check( menu_request( 'publish', array( 'revision'=>1 ) )->get_status() === 200, 'publish confirmed revision' );
 	$live = sp_sm_live( $tag );
-	menu_check( $live && ! $live['indexable'] && ! preg_match( '/private-id|HiddenMarker|PrivateMarker|09121234567|cost|75000|recipe|<script>/i', wp_json_encode( $live ) ), 'public allowlist and default noindex' );
+	menu_check( $live && ! $live['indexable'] && ! preg_match( '/private-id|HiddenMarker|PrivateMarker|09121234567|cost|75000|87000|current|recipe|<script>/i', wp_json_encode( $live ) ), 'public allowlist and default noindex' );
 	wp_set_current_user( $b );
 	menu_check( $preview( $d )->get_status() === 403, 'cannot link a different owner’s recipe' );
 	$manual = $d;

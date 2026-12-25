@@ -24,3 +24,5 @@ jobs:
         run: php tests/phase-one-test.php
       - name: بررسی گزارش رفتار کاربران
         run: php tests/user-analytics-report-test.php
+      - name: بررسی انتخاب قیمت فروش در منوی آنلاین
+        run: node tests/sale-copy-test.js

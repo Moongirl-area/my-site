@@ -189,20 +189,26 @@ $sp_date = sp_prices_latest_date();
 							<b id="r-price">—</b>
 							<small id="r-perkg"></small>
 						</div>
-						<div class="sp-field">
-							<label for="sp-current" id="r-current-label">الان چند می‌فروشی؟ (اختیاری)</label>
-							<input id="sp-current" type="text" inputmode="numeric" placeholder="مثلاً ۷۵۰٬۰۰۰">
+						<div class="sp-field sp-sale-price" id="sp-sale-price">
+							<label for="sp-current" id="r-current-label">قیمت فروش خودت (تومان)</label>
+							<small id="r-current-help">مبلغی که از مشتری برای هر واحد می‌گیری یا قصد داری بگیری؛ نه تعداد فروش. وارد کردن این مبلغ اختیاریه.</small>
+							<input id="sp-current" type="text" inputmode="numeric" placeholder="مثلاً ۷۵۰٬۰۰۰ تومان" aria-describedby="r-current-help">
+							<button type="button" class="sp-sale-price__pick" id="sp-use-suggested" hidden>انتخاب قیمت پیشنهادی سودپز</button>
 						</div>
 						<div id="r-verdict" class="sp-verdict" hidden></div>
 						<div class="sp-quote" id="r-quote-box" hidden>
-							<div class="sp-quote__head"><b>متن قیمت برای مشتری</b><small>بدون هزینه‌ها و سودت</small></div>
+							<div class="sp-quote__head"><b>متن قیمت پیشنهادی برای مشتری</b><small>بدون هزینه‌ها و سودت</small></div>
 							<textarea id="r-quote" rows="4" aria-label="متن قیمت برای فرستادن به مشتری"></textarea>
 							<button class="sp-btn sp-btn--paper sp-btn--sm" type="button" id="r-copy"><?php echo sp_icon( 'story', 18 ); ?><span>کپی برای دایرکت</span></button>
 						</div>
 						<?php if ( sp_sm_enabled( get_current_user_id() ) ) :
 							$dest = sp_dash_url().'#sales';
 							if ( ! is_user_logged_in() ) $dest = add_query_arg( 'redirect_to', rawurlencode( $dest ), sp_url( 'register' ) ); ?>
-						<button type="button" class="sp-btn sp-btn--paper sp-btn--block" id="sm-transfer" data-url="<?php echo esc_url( $dest ); ?>">افزودن به منوی فروش</button>
+						<div class="sp-sale-menu-cta">
+							<b>از قیمت‌گذاری تا فروش آنلاین</b>
+							<p>محصولت رو با قیمت دلخواهت به منوی آنلاین اضافه کن و لینک منوت رو برای مشتری‌ها بفرست. تا خودت تأیید نکنی، چیزی منتشر نمی‌شه.</p>
+							<button type="button" class="sp-btn sp-btn--paper sp-btn--block" id="sm-transfer" data-url="<?php echo esc_url( $dest ); ?>">ساخت یا تکمیل منوی آنلاین <?php echo sp_icon( 'arrow', 16 ); ?></button>
+						</div>
 						<small id="sm-transfer-status" role="status"></small>
 						<?php endif; ?>
 						<div id="r-cta">
