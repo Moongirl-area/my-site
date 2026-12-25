@@ -57,7 +57,7 @@ $sp_features = array(
 .sp-prx-card--founder .sp-prx-card__for{color:#e6d7c8}
 .sp-prx-card__price{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 7px;padding-top:8px;border-top:1px solid var(--px-line)}
 .sp-prx-card--founder .sp-prx-card__price{border-color:#ffffff26}
-.sp-prx-card__price b{font:800 clamp(25px,3.1vw,37px)/1.4 var(--display);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sp-prx-card__price b{font:800 clamp(25px,3.1vw,34px)/1.4 "Vazirmatn",Tahoma,sans-serif;white-space:nowrap;font-variant-numeric:proportional-nums;font-feature-settings:normal;letter-spacing:0;word-spacing:0;font-kerning:normal;min-width:0}.sp-prx-card__price bdi{font:inherit;letter-spacing:0;word-spacing:0;direction:ltr;unicode-bidi:isolate;display:inline-block}
 .sp-prx-card__price small{font-size:.78rem;font-weight:600}
 .sp-prx-card__billing{font-size:.75rem;line-height:1.7;color:var(--px-muted)}
 .sp-prx-card--founder .sp-prx-card__billing{color:#e6d7c8}
@@ -136,7 +136,7 @@ $sp_features = array(
 					<div class="sp-prx-card__top"><span class="sp-prx-card__ico"><?php echo sp_icon( 'spark', 23 ); ?></span><span class="sp-prx-card__chip"><?php echo $sp_discount > 0 ? esc_html( sp_fa( $sp_discount ) . '٪ کمتر از سالانه' ) : 'قیمت ثابت تمدید'; ?></span></div>
 					<h3><?php echo $sp_is_f ? 'تمدید بنیان‌گذار' : 'پرو بنیان‌گذار'; ?></h3>
 					<p class="sp-prx-card__for"><?php echo $sp_is_f ? 'قیمت اختصاصی و قفل‌شدهٔ تو' : 'فرصت ویژه برای اولین اعضای سودپز'; ?></p>
-					<div class="sp-prx-card__price"><b><?php echo esc_html( sp_fa( $sp_founder ) ); ?></b><small>تومان</small></div>
+					<div class="sp-prx-card__price"><b><bdi dir="ltr"><?php echo esc_html( sp_fa( $sp_founder ) ); ?></bdi></b><small>تومان</small></div>
 					<p class="sp-prx-card__billing">برای یک سال کامل · پرداخت یکجا</p>
 					<div class="sp-prx-card__saving"><b>معادل ماهانه حدود <?php echo esc_html( sp_fa( $sp_founder_equiv ) ); ?> تومان</b><?php if ( $sp_founder < $sp_year ) : ?>قیمت عادی سالانه: <s><?php echo esc_html( sp_fa( $sp_year ) ); ?> تومان</s><?php else : ?>قیمت ثابت برای تمدید اشتراک<?php endif; ?></div>
 					<ul class="sp-prx-card__lines"><li><?php echo sp_icon( 'check', 15 ); ?> همهٔ امکانات پرو به مدت ۳۶۵ روز</li><li><?php echo sp_icon( 'lock', 15 ); ?> قیمت تمدیدت ثابت می‌مونه</li><li><?php echo sp_icon( 'users', 15 ); ?> <?php if ( $sp_is_f ) : ?>ویژه اعضای بنیان‌گذار<?php elseif ( '' !== $sp_s['founders_left'] ) : ?><?php echo esc_html( sp_fa( $sp_s['founders_left'] ) ); ?> جای باقی‌مانده از ۵۰ نفر<?php else : ?>ویژه اولین ۵۰ عضو بنیان‌گذار<?php endif; ?></li></ul>
@@ -146,7 +146,7 @@ $sp_features = array(
 				<article class="sp-prx-card sp-prx-card--year">
 					<div class="sp-prx-card__top"><span class="sp-prx-card__ico"><?php echo sp_icon( 'book', 23 ); ?></span><?php if ( $sp_save > 0 ) : ?><span class="sp-prx-card__chip">به‌صرفه‌تر از ماهانه</span><?php endif; ?></div>
 					<h3>پرو سالانه</h3><p class="sp-prx-card__for">برای کسب‌وکاری که مرتب سفارش داره</p>
-					<div class="sp-prx-card__price"><b><?php echo esc_html( sp_fa( $sp_year ) ); ?></b><small>تومان</small></div>
+					<div class="sp-prx-card__price"><b><bdi dir="ltr"><?php echo esc_html( sp_fa( $sp_year ) ); ?></bdi></b><small>تومان</small></div>
 					<p class="sp-prx-card__billing">برای یک سال کامل · پرداخت یکجا</p>
 					<div class="sp-prx-card__saving"><b><?php if ( $sp_save > 0 ) : ?><?php echo esc_html( sp_fa( $sp_save ) ); ?> تومان صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه<?php else : ?>اشتراک یک‌ساله<?php endif; ?></b>معادل ماهانه حدود <?php echo esc_html( sp_fa( $sp_year_equiv ) ); ?> تومان</div>
 					<ul class="sp-prx-card__lines"><li><?php echo sp_icon( 'check', 15 ); ?> همهٔ امکانات پرو به مدت ۳۶۵ روز</li><li><?php echo sp_icon( 'check', 15 ); ?> یک بار پرداخت برای یک سال</li><li><?php echo sp_icon( 'check', 15 ); ?> دسترسی به امکانات پرو در طول اشتراک</li></ul>
@@ -156,7 +156,7 @@ $sp_features = array(
 				<article class="sp-prx-card sp-prx-card--month">
 					<div class="sp-prx-card__top"><span class="sp-prx-card__ico"><?php echo sp_icon( 'clock', 23 ); ?></span><span class="sp-prx-card__chip">شروع منعطف</span></div>
 					<h3>پرو ماهانه</h3><p class="sp-prx-card__for">برای شروع کوتاه‌مدت و امتحان کردن پرو</p>
-					<div class="sp-prx-card__price"><b><?php echo esc_html( sp_fa( $sp_month ) ); ?></b><small>تومان</small></div>
+					<div class="sp-prx-card__price"><b><bdi dir="ltr"><?php echo esc_html( sp_fa( $sp_month ) ); ?></bdi></b><small>تومان</small></div>
 					<p class="sp-prx-card__billing">برای یک ماه · پرداخت یکجا</p>
 					<div class="sp-prx-card__saving"><b>یک ماه دسترسی به پرو</b>هر ماه که خواستی تمدید کن.</div>
 					<ul class="sp-prx-card__lines"><li><?php echo sp_icon( 'check', 15 ); ?> همهٔ امکانات پرو به مدت ۳۰ روز</li><li><?php echo sp_icon( 'check', 15 ); ?> هزینهٔ اولیه کمتر</li><li><?php echo sp_icon( 'check', 15 ); ?> تمدید فقط با انتخاب خودت</li></ul>
