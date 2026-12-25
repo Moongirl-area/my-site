@@ -2,6 +2,7 @@
 // Pure admin-report fixture. No WordPress instance, network or real user data.
 define('ABSPATH', __DIR__.'/');
 define('ARRAY_A', 'ARRAY_A');
+define('OBJECT_K', 'OBJECT_K');
 define('DAY_IN_SECONDS', 86400);
 define('HOUR_IN_SECONDS', 3600);
 define('MINUTE_IN_SECONDS', 60);
@@ -37,7 +38,11 @@ function sp_fa($n,$t=true){return (string)$n;}
 class FixtureDb {
     public $prefix='wp_'; public $last_error='';
     public function prepare($sql,...$a){return $sql;}
-    public function get_results($sql,$mode){
+    public function get_var($sql){return 1;}
+    public function get_results($sql,$mode=null){
+        if(strpos($sql,'SELECT event_type, COUNT(*) total')!==false)return array('recipe_saved'=>(object)array('total'=>1));
+        if(strpos($sql,'SELECT object_name, COUNT(*) total')!==false)return array((object)array('object_name'=>'Fixture ingredient','total'=>1));
+        if(strpos($sql,'SELECT * FROM')!==false)return array((object)array('event_type'=>'recipe_saved','details'=>'{}','object_name'=>'Fixture recipe','page'=>'calculator','created_at'=>'2026-12-22 12:00:00'));
         return array(
             array('user_id'=>1,'day'=>'2026-12-22','hits'=>2,'views'=>1,'saves'=>1,'calculator'=>1),
             array('user_id'=>1,'day'=>'2026-12-24','hits'=>1,'views'=>1,'edits'=>1,'dashboard'=>1),
@@ -76,7 +81,8 @@ function esc_url($s){return esc_html($s);}
 function admin_url($s){return 'https://example.invalid/wp-admin/'.$s;}
 function selected($a,$b,$echo=true){$s=(string)$a===(string)$b?' selected="selected"':'';if($echo)echo $s;return $s;}
 function wp_nonce_field(...$a){echo '<input name="_wpnonce" value="fixture">';}
-function add_query_arg($key,$value,$url){return $url.'&'.urlencode($key).'='.urlencode($value);}
+function add_query_arg($key,$value,$url=null){if(is_array($key))return $value.'&'.http_build_query($key);return $url.'&'.urlencode($key).'='.urlencode($value);}
+function get_userdata($id){return get_users(array('offset'=>$id-1,'number'=>1))[0]??false;}
 $_GET=array('period'=>'7');
 $html=soodpaz_ua_render_admin_section();
 ua_check(substr_count($html,'class="ua-kpi ua-kpi--')===8&&substr_count($html,'class="ua-day"')===7,'render eight KPI cards and all daily bars');
@@ -85,3 +91,13 @@ ua_check(strpos($html,'name="action" value="sp_ua_export"')!==false&&strpos($htm
 $wpdb->last_error='fixture failure';
 $html=soodpaz_ua_render_admin_section();
 ua_check(strpos($html,'گزارش را پنهان کردیم')!==false&&strpos($html,'class="ua-kpi ua-kpi--')===false,'database-error rendering suppresses partial metrics');
+
+$wpdb->last_error='';
+$_GET=array('period'=>'7','event_type'=>'recipe_saved');
+$html=soodpaz_ua_render_user_detail(1);
+ua_check(strpos($html,'Fixture 1')!==false&&strpos($html,'fixture201@example.invalid')===false,'individual profile renders only selected account');
+ua_check(substr_count($html,'class="up-day"')===7&&strpos($html,'Fixture ingredient')!==false,'profile daily chart and top ingredients');
+ua_check(strpos($html,'Fixture recipe')!==false&&strpos($html,'مشاهده مواد و مقدارها')!==false,'profile event history and recipe details retained');
+$_GET=array('period'=>array('bad'),'event_type'=>array('bad'));
+$html=soodpaz_ua_render_user_detail(1);
+ua_check(substr_count($html,'class="up-day"')===30,'invalid profile inputs fall back to default period');
