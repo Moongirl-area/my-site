@@ -1,5 +1,5 @@
 {
- "version": "8b99290d2c4e1fbd794c510f4b7e9bc0",
+ "version": "0ed7b38538b433f69b79a20e12ec0be4",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -37,6 +37,8 @@
   "home-business/deposit-and-order-rules",
   "home-food/pasta-macaroni-cost",
   "cost-breakdown/yazdi-cupcake-cost",
-  "home-food/home-food-hourly-wage"
+  "home-food/home-food-hourly-wage",
+  "cost-breakdown/olivier-salad-cost",
+  "home-business/first-home-food-customers"
  ]
 }
