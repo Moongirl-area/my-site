@@ -540,7 +540,7 @@ html[data-k="food"] [data-only="sweet"] { display: none !important; }
 
 /* بشقاب دوم (غذا) در سرصفحه */
 .sp-plate--hero2 { position: absolute; width: 250px; right: 0; bottom: 0; box-shadow: 0 30px 60px rgba(0, 0, 0, .25), 0 0 0 8px #1c1c1e, 0 0 0 10px rgba(63, 138, 78, .6); }
-.sp-hero .sp-display { font-size: clamp(38px, 5.4vw, 66px); }
+.sp-hero__text > h1.sp-display { font-size: clamp(28px, 4.1vw, 48px); line-height: 1.35; text-wrap: balance; }
 
 /* دردها با سوئیچ */
 .sp-pains { margin-top: -50px; }
@@ -576,7 +576,7 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-pains { margin-top: 0; }
 	.sp-kswitch__label { width: 100%; text-align: center; padding: 2px 0 0; }
 	.sp-kswitch { border-radius: 24px; }
-	.sp-hero .sp-display { font-size: 36px; }
+	.sp-hero__text > h1.sp-display { font-size: clamp(24px, 6.2vw, 32px); }
 }
 @media (max-width: 380px) {
 	.sp-plate--hero2 { width: 130px; }
