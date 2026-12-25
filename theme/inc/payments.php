@@ -15,24 +15,103 @@ function sp_is_founder( $uid = 0 ) {
 	return $uid && get_user_meta( $uid, 'sp_founder', true );
 }
 
-function sp_pay_plans() {
-	$s   = sp_settings();
-	$fdr = sp_is_founder();
+/**
+ * One-time approved pricing change. Keep the existing settings record and
+ * historical price snapshot; never overwrite later admin edits.
+ */
+function sp_apply_subscription_price_revision() {
+	$key = 'sp_subscription_prices_20261225';
+	$state = get_option( $key, array() );
+	if ( ! empty( $state['done'] ) ) { return; }
+	if ( empty( $state['before'] ) ) {
+		$raw = (array) get_option( 'sp_settings', array() );
+		$state = array( 'at' => time(), 'before' => array(
+			'price_year' => (int) ( $raw['price_year'] ?? 690000 ),
+			'price_month' => (int) ( $raw['price_month'] ?? 99000 ),
+			'price_founder' => (int) ( $raw['price_founder'] ?? 390000 ),
+		), 'done' => false );
+		if ( ! add_option( $key, $state, '', false ) ) {
+			$state = get_option( $key, array() );
+			if ( empty( $state['before'] ) || ! empty( $state['done'] ) ) { return; }
+		}
+	}
+	$next = array( 'price_year' => 1990000, 'price_month' => 199000, 'price_founder' => 999000 );
+	update_option( 'sp_settings', array_replace( (array) get_option( 'sp_settings', array() ), $next ) );
+	$saved = (array) get_option( 'sp_settings', array() );
+	foreach ( $next as $k => $v ) { if ( (int) ( $saved[ $k ] ?? 0 ) !== $v ) { return; } }
+	$state['done'] = true;
+	update_option( $key, $state, false );
+}
+add_action( 'init', 'sp_apply_subscription_price_revision', 1 );
+
+/** Each founder retains the price locked at enrollment, including legacy members. */
+function sp_founder_price( $uid = null ) {
+	$uid = null === $uid ? get_current_user_id() : (int) $uid;
+	$s = sp_settings();
+	if ( ! $uid || ! sp_is_founder( $uid ) ) { return (int) $s['price_founder']; }
+	$locked = (int) get_user_meta( $uid, 'sp_founder_locked_price', true );
+	if ( $locked > 0 ) { return $locked; }
+	$revision = get_option( 'sp_subscription_prices_20261225', array() );
+	return (int) ( $revision['before']['price_founder'] ?? $s['price_founder'] );
+}
+function sp_mark_founder( $uid, $price = null ) {
+	if ( ! get_user_meta( $uid, 'sp_founder_locked_price', true ) ) {
+		$locked = sp_is_founder( $uid ) ? sp_founder_price( $uid ) : ( $price ?? sp_founder_price( 0 ) );
+		if ( $locked > 0 ) { add_user_meta( $uid, 'sp_founder_locked_price', (int) $locked, true ); }
+	}
+	if ( ! sp_is_founder( $uid ) ) { update_user_meta( $uid, 'sp_founder', current_time( 'Y-m-d' ) ); }
+}
+function sp_pay_year_savings( $s = null ) {
+	$s = $s ?? sp_settings();
+	return max( 0, (int) $s['price_month'] * 12 - (int) $s['price_year'] );
+}
+function sp_pay_year_note( $s = null ) {
+	$s = $s ?? sp_settings();
+	$save = sp_pay_year_savings( $s );
+	return 'معادل ماهانه حدود ' . sp_fa( round( (int) $s['price_year'] / 12 / 1000 ) * 1000 ) . ' تومان' .
+		( $save > 0 ? '؛ ' . sp_fa( $save ) . ' تومان کمتر از ۱۲ پرداخت ماهانه.' : '؛ پرداخت یکجا برای یک سال.' );
+}
+function sp_pay_founder_savings( $uid = null ) {
+	$year = (int) sp_settings()['price_year'];
+	return $year > 0 ? max( 0, (int) round( 100 * ( $year - sp_founder_price( $uid ) ) / $year ) ) : 0;
+}
+function sp_pay_plans( $uid = null ) {
+	$uid = null === $uid ? get_current_user_id() : (int) $uid;
+	$s = sp_settings();
+	$fdr = $uid && sp_is_founder( $uid );
+	$discount = sp_pay_founder_savings( $uid );
 	return array(
 		'founder' => array(
 			'name'  => $fdr ? 'تمدید بنیان‌گذار (یک سال پرو)' : 'بنیان‌گذار (یک سال پرو)',
 			'days'  => 365,
-			'price' => (int) $s['price_founder'],
-			'note'  => $fdr ? 'قیمت بنیان‌گذاریت قفله؛ تا هر وقت تمدید کنی همین می‌مونه.' : 'قیمت قفل‌شده برای ۵۰ نفر اول؛ تا هر وقت تمدید کنی همین قیمت می‌مونه.',
+			'price' => sp_founder_price( $uid ),
+			'note'  => ( $discount > 0 ? sp_fa( $discount ) . '٪ کمتر از قیمت سالانه. ' : '' ) .
+				( $fdr ? 'قیمت تمدید قبلی تو قفل شده.' : 'قیمت قفل‌شده برای ۵۰ نفر اول؛ تا هر وقت تمدید کنی همین قیمت می‌مونه.' ),
 		),
-		'year'    => array( 'name' => 'پرو، یک‌ساله', 'days' => 365, 'price' => (int) $s['price_year'], 'note' => 'معادل ماهی کمتر از ۶۰ هزار تومان.' ),
-		'month'   => array( 'name' => 'پرو، یک‌ماهه', 'days' => 30, 'price' => (int) $s['price_month'], 'note' => 'برای امتحان کردن؛ هر وقت خواستی قطعش کن.' ),
+		'year' => array( 'name' => 'پرو، یک‌ساله', 'days' => 365, 'price' => (int) $s['price_year'], 'note' => sp_pay_year_note( $s ) ),
+		'month' => array( 'name' => 'پرو، یک‌ماهه', 'days' => 30, 'price' => (int) $s['price_month'], 'note' => 'برای امتحان کردن؛ هر وقت خواستی قطعش کن.' ),
 	);
 }
-
-function sp_pay_plan( $key ) {
-	$p = sp_pay_plans();
+function sp_pay_plan( $key, $uid = null ) {
+	$p = sp_pay_plans( $uid );
 	return $p[ $key ] ?? $p['year'];
+}
+
+/** Historical receipts retain their quote; do not compare old receipts to today's price. */
+function sp_payment_expected_amount( $id ) {
+	$quoted = (int) get_post_meta( $id, 'sp_expected_amount', true );
+	if ( $quoted > 0 ) { return $quoted; }
+	$key = (string) get_post_meta( $id, 'sp_plan', true );
+	$actual = (int) get_post_meta( $id, 'sp_amount', true );
+	if ( 'ok' === sp_pay_status( $id ) && $actual > 0 ) { return $actual; }
+	$p = get_post( $id );
+	$revision = get_option( 'sp_subscription_prices_20261225', array() );
+	$date = $p ? (int) get_post_time( 'U', true, $p ) : 0;
+	if ( $date > 0 && $date < (int) ( $revision['at'] ?? 0 ) ) {
+		$old = (int) ( $revision['before']['price_' . $key] ?? 0 );
+		if ( $old > 0 ) { return $old; }
+	}
+	return (int) sp_pay_plan( $key, $p ? (int) $p->post_author : 0 )['price'];
 }
 
 /* ---------- نوع محتوای «پرداخت» ---------- */
@@ -87,7 +166,7 @@ function sp_pay_submit() {
 	$uid  = get_current_user_id();
 	$back = sp_dash_url();
 	$key  = sanitize_key( wp_unslash( $_POST['plan'] ?? 'year' ) );
-	$plan = sp_pay_plan( $key );
+	$plan = sp_pay_plan( $key, $uid );
 	$ref  = sanitize_text_field( sp_en_digits( wp_unslash( $_POST['ref'] ?? '' ) ) );
 	$amt  = (int) preg_replace( '/[^0-9]/', '', sp_en_digits( wp_unslash( $_POST['amount'] ?? '' ) ) );
 
@@ -137,6 +216,7 @@ function sp_pay_submit() {
 	}
 	update_post_meta( $id, 'sp_plan', $key );
 	update_post_meta( $id, 'sp_amount', $amt );
+	update_post_meta( $id, 'sp_expected_amount', (int) $plan['price'] );
 	update_post_meta( $id, 'sp_ref', $ref );
 	update_post_meta( $id, 'sp_file', esc_url_raw( $up['url'] ) );
 	update_post_meta( $id, 'sp_path', $up['file'] );
@@ -170,7 +250,9 @@ add_action( 'admin_post_sp_pay_act', function () {
 	}
 	if ( 'ok' === $act ) {
 		if ( 'ok' === sp_pay_status( $id ) ) { wp_safe_redirect( admin_url( 'admin.php?page=soodpaz-pays' ) ); exit; }
-		$plan = sp_pay_plan( (string) get_post_meta( $id, 'sp_plan', true ) );
+		$plan = sp_pay_plan( (string) get_post_meta( $id, 'sp_plan', true ), (int) $p->post_author );
+		$quoted = sp_payment_expected_amount( $id );
+		if ( ! get_post_meta( $id, 'sp_expected_amount', true ) ) { update_post_meta( $id, 'sp_expected_amount', $quoted ); }
 		$days = isset( $_POST['days'] ) && (int) $_POST['days'] > 0 ? (int) $_POST['days'] : (int) $plan['days'];
 		$uid  = (int) $p->post_author;
 		$from = max( time(), (int) get_user_meta( $uid, 'sp_pro_until', true ) );
@@ -179,8 +261,8 @@ add_action( 'admin_post_sp_pay_act', function () {
 		update_post_meta( $id, 'sp_growth_period_end', $from + $days * DAY_IN_SECONDS );
 		delete_user_meta( $uid, 'sp_admin_force_free' );
 		delete_user_meta( $uid, 'sp_price_snap' );
-		if ( 'founder' === (string) get_post_meta( $id, 'sp_plan', true ) && ! get_user_meta( $uid, 'sp_founder', true ) ) {
-			update_user_meta( $uid, 'sp_founder', current_time( 'Y-m-d' ) ); // قیمت قفل‌شده‌ی بنیان‌گذار
+		if ( 'founder' === (string) get_post_meta( $id, 'sp_plan', true ) ) {
+			sp_mark_founder( $uid, $quoted );
 		}
 		update_post_meta( $id, 'sp_status', 'ok' );
 		do_action( 'sp_payment_approved', $uid );
@@ -227,7 +309,7 @@ function sp_pays_page() {
 			foreach ( $pays as $p ) :
 				$st   = sp_pay_status( $p->ID );
 				$u    = get_userdata( $p->post_author );
-				$plan = sp_pay_plan( (string) get_post_meta( $p->ID, 'sp_plan', true ) );
+				$plan = sp_pay_plan( (string) get_post_meta( $p->ID, 'sp_plan', true ), (int) $p->post_author );
 				?>
 				<tr<?php echo 'pending' === $st ? ' style="background:#FFF8E5"' : ''; ?>>
 					<td>
@@ -240,7 +322,7 @@ function sp_pays_page() {
 					</td>
 					<td><?php echo esc_html( $plan['name'] ); ?></td>
 					<td><?php echo esc_html( number_format( (int) get_post_meta( $p->ID, 'sp_amount', true ) ) ); ?> تومان<br>
-						<small>انتظار: <?php echo esc_html( number_format( (int) $plan['price'] ) ); ?></small></td>
+						<small>انتظار: <?php echo esc_html( number_format( sp_payment_expected_amount( $p->ID ) ) ); ?></small></td>
 					<td style="direction:ltr"><?php echo esc_html( (string) get_post_meta( $p->ID, 'sp_ref', true ) ); ?></td>
 					<td><a href="<?php echo esc_url( (string) get_post_meta( $p->ID, 'sp_file', true ) ); ?>" target="_blank" rel="noopener">دیدن رسید</a></td>
 					<td><?php echo esc_html( sp_jdate( get_the_date( 'Y-m-d', $p ) ) . ' ' . get_the_date( 'H:i', $p ) ); ?></td>

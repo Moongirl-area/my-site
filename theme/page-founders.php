@@ -2,6 +2,8 @@
 /* صفحه‌ی عضو بنیان‌گذار (نامک: founders) */
 get_header();
 $sp_s     = sp_settings();
+$sp_founder = sp_founder_price();
+$sp_discount = sp_pay_founder_savings();
 $sp_state = isset( $_GET['sp'] ) ? sanitize_key( wp_unslash( $_GET['sp'] ) ) : '';
 ?>
 
@@ -10,7 +12,7 @@ $sp_state = isset( $_GET['sp'] ) ? sanitize_key( wp_unslash( $_GET['sp'] ) ) : '
 		<div class="sp-founders__text">
 			<p class="sp-script">فقط ۵۰ نفر</p>
 			<h1 class="sp-h1">عضو بنیان‌گذار سودپز شو</h1>
-			<p class="sp-lead">پنجاه نفر اول، سودپز پرو رو سالی <b>۳۹۰ هزار تومان</b> می‌گیرن، به‌جای ۶۹۰ هزار. و تا وقتی تمدید کنی، این قیمت برای تو هیچ‌وقت بالا نمی‌ره. برای قنادهای خونگی و آشپزهای غذای خانگی.</p>
+			<p class="sp-lead">پنجاه نفر اول، سودپز پرو رو سالی <b><?php echo esc_html( sp_fa( $sp_founder ) ); ?> تومان</b> می‌گیرن<?php if ( $sp_discount > 0 ) : ?>، <?php echo esc_html( sp_fa( $sp_discount ) ); ?>٪ کمتر از قیمت سالانهٔ <?php echo esc_html( sp_fa( $sp_s['price_year'] ) ); ?> تومان<?php endif; ?>. تا وقتی اشتراکت رو تمدید کنی، قیمت بنیان‌گذاریت ثابت می‌مونه. برای قنادهای خونگی و آشپزهای غذای خانگی.</p>
 			<?php if ( '' !== $sp_s['founders_left'] ) : ?>
 				<p class="sp-note"><?php echo esc_html( sp_fa( $sp_s['founders_left'] ) ); ?> جا از ۵۰ تا مونده.</p>
 			<?php endif; ?>
@@ -19,7 +21,7 @@ $sp_state = isset( $_GET['sp'] ) ? sanitize_key( wp_unslash( $_GET['sp'] ) ) : '
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#E8673C"><?php echo sp_icon( 'spark', 22 ); ?></span><b>پرو کامل، قبل از همه</b><small>هر امکان تازه، اول دست شما می‌رسه.</small></div>
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#149C98"><?php echo sp_icon( 'book', 22 ); ?></span><b>دستورهات رو ما وارد می‌کنیم</b><small>کیک یا غذا؛ برای ۳۰ نفر اول، رایگان.</small></div>
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#8A4FBF"><?php echo sp_icon( 'users', 22 ); ?></span><b>گروه بنیان‌گذارها</b><small>بگو چی کم داری. اول برای شما ساخته می‌شه.</small></div>
-				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#E9A23B"><?php echo sp_icon( 'lock', 22 ); ?></span><b>قیمت قفل، برای همیشه</b><small>سالی ۳۹۰ هزار، تا هر وقت که تمدید کنی.</small></div>
+				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#E9A23B"><?php echo sp_icon( 'lock', 22 ); ?></span><b>قیمت قفل، برای همیشه</b><small>سالی <?php echo esc_html( sp_fa( $sp_founder ) ); ?> تومان، تا هر وقت که تمدید کنی.</small></div>
 			</div>
 
 			<h2 class="sp-h3">چطوری عضو بشم؟</h2>

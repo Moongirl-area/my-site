@@ -2,7 +2,9 @@
 /* صفحه‌ی قیمت‌ها (نامک: pricing) */
 get_header();
 $sp_s = sp_settings();
-$sp_founder_price = sp_fa( (int) $sp_s['price_founder'] );
+$sp_plans = sp_pay_plans();
+$sp_founder_price = sp_fa( $sp_plans['founder']['price'] );
+$sp_discount = sp_pay_founder_savings();
 ?>
 
 <style>
@@ -196,6 +198,13 @@ $sp_founder_price = sp_fa( (int) $sp_s['price_founder'] );
 	margin-top: 16px;
 	text-align: center;
 }
+.sp-pricing-card__compare{margin:8px 0 0;color:#e8cba9;font-size:14px}
+.sp-pricing-alternatives{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:900px;margin:20px auto 36px}
+.sp-pricing-alternatives article{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:20px;padding:20px;background:#fff;min-width:0}
+.sp-pricing-alternatives article.is-year{background:#fff7ec;border-color:#deb795}
+.sp-pricing-alternatives h3,.sp-pricing-alternatives p{margin:0}.sp-pricing-alternatives b{font-size:clamp(20px,4vw,27px);line-height:1.6}.sp-pricing-alternatives b small{font-size:.75rem;font-weight:600}.sp-pricing-alternatives p{font-size:.85rem;color:var(--muted);margin-bottom:10px}.sp-pricing-alternatives a{margin-top:auto}
+.sp-pricing-save{font-size:.78rem;color:#24563c;background:#e6f4e8;padding:5px 9px;border-radius:8px;align-self:start;font-weight:700}
+@media(max-width:600px){.sp-pricing-alternatives{grid-template-columns:1fr}}
 </style>
 
 <div class="sp-banner">
@@ -211,7 +220,7 @@ $sp_founder_price = sp_fa( (int) $sp_s['price_founder'] );
 <section class="sp-section">
 	<div class="sp-wrap">
 		<p class="sp-script sp-center">قیمت‌ها</p>
-		<h1 class="sp-h1 sp-center">ضرر یه کیک ارزون‌فروخته، از اشتراک سودپز بیشتره.</h1>
+		<h1 class="sp-h1 sp-center">با خیال راحت قیمت بده، سودت رو بشناس.</h1>
 		<p class="sp-sub sp-center">یه قیمت ساده، چه کیک بپزی چه غذای خانگی.</p>
 
 		<div class="sp-pricing-cards">
@@ -231,12 +240,13 @@ $sp_founder_price = sp_fa( (int) $sp_s['price_founder'] );
 			</div>
 
 			<div class="sp-pricing-card sp-pricing-card--pro">
-				<span class="sp-badge">پیشنهاد ما</span>
+				<span class="sp-badge"><?php echo $sp_discount > 0 ? esc_html( sp_fa( $sp_discount ) . '٪ کمتر از سالانه' ) : 'پیشنهاد ما'; ?></span>
 				<div class="sp-pricing-card__head">
 					<span class="sp-pricing-card__ico"><?php echo sp_icon( 'cake', 32 ); ?></span>
 					<h2>پرو بنیان‌گذار</h2>
 					<p class="sp-pricing-card__for">برای وقتی هر هفته سفارش داری</p>
-					<p class="sp-pricing-card__price"><?php echo esc_html( $sp_founder_price ); ?> <small>تومان برای یک سال</small></p>
+					<p class="sp-pricing-card__price"><?php echo esc_html( $sp_founder_price ); ?> <small>تومان برای یک سال · پرداخت یکجا</small></p>
+					<?php if ( $sp_plans['founder']['price'] < $sp_plans['year']['price'] ) : ?><p class="sp-pricing-card__compare">قیمت عادی سالانه: <s><?php echo esc_html( sp_fa( $sp_plans['year']['price'] ) ); ?> تومان</s></p><?php endif; ?>
 				</div>
 				<ul>
 					<li>هر چند تا کیک و غذا که بخوای</li>
@@ -252,6 +262,11 @@ $sp_founder_price = sp_fa( (int) $sp_s['price_founder'] );
 			</div>
 		</div>
 
+		<h2 class="sp-h3 sp-center">پلن‌های عادی پرو</h2>
+		<div class="sp-pricing-alternatives">
+			<article><h3>پرو ماهانه</h3><b><?php echo esc_html( sp_fa( $sp_plans['month']['price'] ) ); ?> <small>تومان / ماه</small></b><p>برای شروع و استفاده منعطف.</p><a class="sp-btn sp-btn--line sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'month' ) ); ?>">انتخاب ماهانه</a></article>
+			<article class="is-year"><h3>پرو سالانه</h3><?php if ( sp_pay_year_savings() > 0 ) : ?><span class="sp-pricing-save"><?php echo esc_html( sp_fa( sp_pay_year_savings() ) ); ?> تومان صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه</span><?php endif; ?><b><?php echo esc_html( sp_fa( $sp_plans['year']['price'] ) ); ?> <small>تومان / سال</small></b><p>معادل ماهانه حدود <?php echo esc_html( sp_fa( round( $sp_plans['year']['price'] / 12 / 1000 ) * 1000 ) ); ?> تومان؛ پرداخت یکجا.</p><a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'year' ) ); ?>">انتخاب سالانه</a></article>
+		</div>
 		<div class="sp-worth">
 			<div class="sp-worth__card"><span class="sp-feature__ico" style="--c:#E8673C"><?php echo sp_icon( 'cake', 22 ); ?></span><p><b>اگه کیک می‌پزی:</b> هر کیک ۶۰ هزار تومان زیر قیمت تمام‌شده؟ با ۱۲ سفارش، ۷۲۰ هزار تومان ضرر می‌کنی.</p></div>
 			<div class="sp-worth__card"><span class="sp-feature__ico" style="--c:#3F8A4E"><?php echo sp_icon( 'pot', 22 ); ?></span><p><b>اگه غذا می‌پزی:</b> هر پرس فقط ۲۰ هزار تومان کم؟ با ۵۰ پرس در هفته، هر هفته ۱ میلیون تومان از جیبت می‌ره.</p></div>

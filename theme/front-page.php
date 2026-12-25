@@ -459,7 +459,7 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 </section>
 
 <!-- ۸. پایان: کارت بنیان‌گذار -->
-<?php $sp_set = sp_settings(); ?>
+<?php $sp_set = sp_settings(); $sp_home_plans = sp_pay_plans(); ?>
 <section class="sp-final">
 	<div class="sp-wrap">
 		<div class="sp-final__card">
@@ -467,11 +467,11 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 			<span class="sp-final__ring sp-final__ring--b" aria-hidden="true"></span>
 			<div class="sp-final__text">
 				<span class="sp-final__badge"><?php echo sp_icon( 'spark', 16 ); ?><?php echo '' !== $sp_set['founders_left'] ? esc_html( sp_fa( $sp_set['founders_left'] ) ) . ' جا از ۵۰ تا مونده' : 'فقط برای ۵۰ نفر'; ?></span>
-				<h2 class="sp-final__h">یه بار ضرر نکنی، پول اشتراکت دراومده.</h2>
+				<h2 class="sp-final__h">قبل از هر سفارش، بدون چقدر برات می‌مونه.</h2>
 				<div class="sp-final__prices">
-					<div class="sp-final__price"><small>پرو ماهانه</small><b>۹۹ هزار</b></div>
-					<div class="sp-final__price"><small>پرو سالانه</small><b>۶۹۰ هزار</b></div>
-					<div class="sp-final__price sp-final__price--hot"><small>بنیان‌گذار، سالانه برای همیشه</small><b><s>۶۹۰</s> ۳۹۰ هزار</b></div>
+					<div class="sp-final__price"><small>پرو ماهانه</small><b><?php echo esc_html( sp_fa( $sp_home_plans['month']['price'] ) ); ?> تومان</b></div>
+					<div class="sp-final__price"><small>پرو سالانه</small><b><?php echo esc_html( sp_fa( $sp_home_plans['year']['price'] ) ); ?> تومان</b><?php if ( sp_pay_year_savings() > 0 ) : ?><small><?php echo esc_html( sp_fa( sp_pay_year_savings() ) ); ?> تومان صرفه‌جویی</small><?php endif; ?></div>
+					<div class="sp-final__price sp-final__price--hot"><small>بنیان‌گذار، یک سال پرو با قیمت ثابت تمدید</small><b><?php if ( $sp_home_plans['founder']['price'] < $sp_home_plans['year']['price'] ) : ?><s><?php echo esc_html( sp_fa( $sp_home_plans['year']['price'] ) ); ?></s> <?php endif; ?><?php echo esc_html( sp_fa( $sp_home_plans['founder']['price'] ) ); ?> تومان</b></div>
 				</div>
 				<div class="sp-final__cta">
 					<a class="sp-btn sp-final__btn" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?>جام رو نگه دار</a>

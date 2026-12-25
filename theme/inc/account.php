@@ -657,7 +657,7 @@ function sp_user_plan_fields( $user ) {
 		<tr><th>موبایل</th><td><?php echo esc_html( (string) get_user_meta( $user->ID, 'sp_mobile', true ) ); ?></td></tr>
 		<tr><th>بنیان‌گذار</th><td>
 			<?php $sp_f = (string) get_user_meta( $user->ID, 'sp_founder', true ); ?>
-			<label><input type="checkbox" name="sp_founder" value="1" <?php checked( (bool) $sp_f ); ?>> بنیان‌گذاره؛ قیمت تمدیدش همیشه قیمت بنیان‌گذاره<?php echo $sp_f ? ' (از ' . esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( $sp_f ) : $sp_f ) . ')' : ''; ?></label>
+			<label><input type="checkbox" name="sp_founder" value="1" <?php checked( (bool) $sp_f ); ?>> بنیان‌گذاره؛ قیمت تمدیدش ثابت می‌مونه<?php echo $sp_f ? ' (از ' . esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( $sp_f ) : $sp_f ) . ')' : ''; ?></label>
 		</td></tr>
 		<tr><th><label for="sp_pro_add">اضافه کردن پرو (روز)</label></th><td>
 			<input type="number" min="0" name="sp_pro_add" id="sp_pro_add" style="width:100px"> روز
@@ -674,9 +674,7 @@ function sp_user_plan_save( $uid ) {
 		return;
 	}
 	if ( ! empty( $_POST['sp_founder'] ) ) {
-		if ( ! get_user_meta( $uid, 'sp_founder', true ) ) {
-			update_user_meta( $uid, 'sp_founder', current_time( 'Y-m-d' ) );
-		}
+		sp_mark_founder( $uid );
 	} else {
 		delete_user_meta( $uid, 'sp_founder' );
 	}

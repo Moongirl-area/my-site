@@ -130,7 +130,7 @@ function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 	// ۲. آماده‌سازی لیست پلن‌های فروش از sp_pay_plans()
 	$plans_breakdown = array();
 	if ( function_exists( 'sp_pay_plans' ) ) {
-		foreach ( sp_pay_plans() as $pk => $pinfo ) {
+		foreach ( sp_pay_plans( 0 ) as $pk => $pinfo ) {
 			$plans_breakdown[ $pk ] = array(
 				'key'     => $pk,
 				'label'   => $pinfo['name'] ?? $pk,
@@ -179,7 +179,7 @@ function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 		$st_label = function_exists( 'sp_pay_status_label' ) ? sp_pay_status_label( $st ) : $st;
 		$amount   = (int) get_post_meta( $pid, 'sp_amount', true );
 		$plan_key = (string) get_post_meta( $pid, 'sp_plan', true );
-		$plan_inf = function_exists( 'sp_pay_plan' ) ? sp_pay_plan( $plan_key ) : array( 'name' => $plan_key );
+		$plan_inf = function_exists( 'sp_pay_plan' ) ? sp_pay_plan( $plan_key, (int) $post_obj->post_author ) : array( 'name' => $plan_key );
 		$plan_lbl = ! empty( $plan_inf['name'] ) ? $plan_inf['name'] : ( $plan_key ?: 'اشتراک پرو' );
 		$ref_code = (string) ( get_post_meta( $pid, 'sp_ref', true ) ?: '#' . $pid );
 
