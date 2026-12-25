@@ -43,3 +43,25 @@ sp_apply_subscription_price_revision();
 check(sp_settings()['price_year']===2400000,'migration never overwrites later admin adjustments');
 check(sp_founder_price(7)===390000&&sp_founder_price(8)===999000&&sp_founder_price(0)===1299000,'per-user lock survives future price increases');
 check(sp_payment_expected_amount(2)===1990000,'new receipt retains quoted price after admin changes');
+
+// Exercise the actual public pricing template with synthetic settings.
+function get_header(){}
+function get_footer(){}
+function sp_trial_days(){return 14;}
+function sp_sm_enabled($uid){return true;}
+function sp_url($slug){return 'https://example.test/'.$slug.'/';}
+function sp_dash_url(){return sp_url('dashboard');}
+function add_query_arg($k,$v,$url){return $url.(strpos($url,'?')===false?'?':'&').rawurlencode($k).'='.rawurlencode($v);}
+function is_user_logged_in(){return false;}
+function esc_html($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+function esc_attr($v){return esc_html($v);}
+function esc_url($v){return esc_html($v);}
+function sp_icon($name,$size=24){return '<svg aria-hidden="true"></svg>';}
+function sp_img_url($name){check_file_for_pricing($name);return 'https://example.test/img/'.$name.'.webp';}
+function check_file_for_pricing($name){if(!is_file(__DIR__.'/../theme/assets/img/'.$name.'.webp'))throw new RuntimeException('Missing image '.$name);}
+$options['sp_settings']['price_founder']=999000;
+$options['sp_settings']['price_year']=1990000;
+ob_start();require __DIR__.'/../theme/page-pricing.php';$render=ob_get_clean();
+foreach(array('199,000','1,990,000','999,000','398,000','166,000','83,000') as $amount)check(strpos($render,$amount)!==false,'pricing template renders '.$amount);
+foreach(array('founder','year','month') as $key)check(strpos($render,esc_url(sp_buy_url($key)))!==false,'pricing template preserves '.$key.' purchase route');
+check(strpos($render,'نه پرداخت ماهانه')!==false&&strpos($render,'پرداخت یکجا')!==false,'billing period transparent');
