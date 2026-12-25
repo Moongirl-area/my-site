@@ -22,3 +22,5 @@ jobs:
         run: find theme/assets/js -name "*.js" -print0 | xargs -0 -n1 node --check
       - name: بررسی محاسبات رادار و قیف رشد
         run: php tests/phase-one-test.php
+      - name: بررسی گزارش رفتار کاربران
+        run: php tests/user-analytics-report-test.php
