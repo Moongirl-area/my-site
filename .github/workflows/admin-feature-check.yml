@@ -26,3 +26,5 @@ jobs:
         run: php tests/user-analytics-report-test.php
       - name: بررسی انتخاب قیمت فروش در منوی آنلاین
         run: node tests/sale-copy-test.js
+      - name: بررسی قیمت اشتراک و حفظ قیمت بنیان‌گذاران
+        run: php tests/subscription-pricing-test.php

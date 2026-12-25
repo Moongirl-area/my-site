@@ -2004,3 +2004,5 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-irow__qty .sp-qty select { max-inline-size: 70%; padding-inline: 5px; }
 	.sp-irow__qty .sp-qty input { padding-inline: 7px; }
 }
+
+.sp-planpick__deal{display:inline-flex!important;align-self:flex-start;border-radius:8px;background:#e6f3e7;color:#235a3d!important;padding:4px 8px;font-size:.73rem!important;font-weight:800;line-height:1.5;margin:5px 0 2px}

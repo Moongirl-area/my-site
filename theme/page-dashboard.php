@@ -120,7 +120,7 @@ if ( $sp_sales ) {
 $sp_pays    = sp_user_pays( $sp_uid );
 $sp_pending = sp_has_pending_pay( $sp_uid );
 $sp_card    = sp_settings();
-$sp_options = sp_pay_plans();
+$sp_options = sp_pay_plans( $sp_uid );
 $sp_pick    = is_string( $_GET['plan'] ?? null ) ? sanitize_key( wp_unslash( $_GET['plan'] ) ) : ( 'free' === $sp_plan['plan'] ? 'year' : 'founder' );
 $sp_pick    = isset( $sp_options[ $sp_pick ] ) ? $sp_pick : 'year';
 $sp_selected_plan = $sp_options[ $sp_pick ];
@@ -365,7 +365,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 						<div class="sp-dplan__txt">
 							<p class="sp-dplan__name"><?php echo esc_html( $sp_plan['label'] ); ?><?php if ( sp_is_founder( $sp_uid ) ) : ?><span class="sp-fbadge">★ بنیان‌گذار</span><?php endif; ?></p>
 							<?php if ( sp_is_founder( $sp_uid ) ) : ?>
-								<p class="sp-dplan__note">تو جزو ۵۰ نفر اولی؛ قیمت تمدیدت همیشه <?php echo esc_html( sp_fa( sp_pay_plan( 'founder' )['price'] ) ); ?> تومان می‌مونه، حتی وقتی قیمت پرو بالا بره.</p>
+								<p class="sp-dplan__note">تو جزو ۵۰ نفر اولی؛ قیمت تمدیدت همیشه <?php echo esc_html( sp_fa( sp_founder_price( $sp_uid ) ) ); ?> تومان می‌مونه، حتی وقتی قیمت پرو بالا بره.</p>
 							<?php endif; ?>
 							<p class="sp-dplan__note">
 								<?php
@@ -438,6 +438,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 										<input type="radio" name="plan" value="<?php echo esc_attr( $sp_k ); ?>" data-price="<?php echo (int) $sp_pl['price']; ?>" data-plan-name="<?php echo esc_attr( $sp_pl['name'] ); ?>" <?php checked( $sp_k, $sp_pick ); ?>>
 										<span class="sp-planpick__box">
 											<b><?php echo esc_html( $sp_pl['name'] ); ?></b>
+											<?php if ( 'founder' === $sp_k && sp_pay_founder_savings( $sp_uid ) > 0 ) : ?><span class="sp-planpick__deal"><?php echo esc_html( sp_fa( sp_pay_founder_savings( $sp_uid ) ) ); ?>٪ کمتر از سالانه</span><?php elseif ( 'year' === $sp_k && sp_pay_year_savings() > 0 ) : ?><span class="sp-planpick__deal"><?php echo esc_html( sp_fa( sp_pay_year_savings() ) ); ?> تومان صرفه‌جویی</span><?php endif; ?>
 											<span class="sp-planpick__p"><?php echo esc_html( sp_fa( $sp_pl['price'] ) ); ?><small>تومان</small></span>
 											<small><?php echo esc_html( $sp_pl['note'] ); ?></small>
 										</span>
