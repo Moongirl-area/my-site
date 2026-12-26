@@ -1,5 +1,5 @@
 {
- "version": "0ed7b38538b433f69b79a20e12ec0be4",
+ "version": "8600e0fb9806f64caebea0730901a413",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -39,6 +39,8 @@
   "cost-breakdown/yazdi-cupcake-cost",
   "home-food/home-food-hourly-wage",
   "cost-breakdown/olivier-salad-cost",
-  "home-business/first-home-food-customers"
+  "home-business/first-home-food-customers",
+  "home-food/diet-healthy-meal-pricing",
+  "cost-breakdown/vanilla-sponge-cake-cost"
  ]
 }
