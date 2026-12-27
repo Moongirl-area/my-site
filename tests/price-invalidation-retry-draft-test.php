@@ -1,0 +1,37 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/price-invalidation-storage-draft-test.php';
+require __DIR__.'/../theme/inc/price-invalidation-retry-draft.php';
+function retry_assert($v,$msg){if(!$v){fwrite(STDERR,"FAIL $msg\n");exit(1);} echo "PASS $msg\n";}
+$original=$prepared['row'];
+$db=$original;$db['run_id']='1';$db['id']='83';$db['created_at_utc']='2026-12-17 06:35:00';
+retry_assert(sp_compare_invalidation_retry_rows($db,$original)['status']==='matching_retry','DB numeric string and creation time do not break a valid retry');
+$changed=$original;$a=json_decode($changed['audit_json'],true,16,JSON_THROW_ON_ERROR);$a=array_reverse($a,true);$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='matching_retry','JSON key ordering does not create false conflict');
+$changed=$original;$a=json_decode($changed['audit_json'],true);$a['observed_at']='2026-12-17T06:30:00Z';$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='matching_retry','equivalent offsets identify same observation');
+$changed=$original;$changed['reason_code']='invalid_selling_price';$a=json_decode($changed['audit_json'],true);$a['rejection_reason']='invalid_selling_price';$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='conflict','same identity different reason is a conflict');
+$changed=$original;$a=json_decode($changed['audit_json'],true);$a['category']='[DF,لبنیات]';$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='conflict','same identity different category is a conflict');
+$changed=$original;$changed['product_url'].='different-path/';retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='conflict','same identity different URL is a conflict');
+$changed=$original;$changed['run_id']=2;retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='different_identity','different run distinguished');
+$changed=$original;$changed['product_id']='54321';$changed['product_url']='https://www.digikala.com/product/dkp-54321/';$a=json_decode($changed['audit_json'],true);$a['product_id']='54321';$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='different_identity','different product distinguished');
+$changed=$original;$changed['audit_json']='{';retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','corrupt audit rejected');
+$changed=$original;$a=json_decode($changed['audit_json'],true);$a['product_id']='999';$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','audit identity mismatch rejected');
+$changed=$original;$a=json_decode($changed['audit_json'],true);$a['available']=false;$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','cannot reclassify invalid price as unavailable');
+$changed=$original;$a=json_decode($changed['audit_json'],true);$a['observed_at']='2026-12-17T06:30:01Z';$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','audit time mismatch rejected');
+$changed=$original;$a=json_decode($changed['audit_json'],true);$a['unexpected']='x';$changed['audit_json']=json_encode($a,JSON_THROW_ON_ERROR);
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','unknown audit fields not silently ignored');
+$changed=$original;$changed['product_url']='https://digikala.com.example.org/product/dkp-12345/';retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','spoofed URL rejected');
+$changed=$original;unset($changed['reason_code']);retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','missing fields rejected');
+$changed=$original;$changed['audit_json']=substr($changed['audit_json'],0,-1).',"source":"digikala_fresh"}';
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','duplicate JSON keys rejected');
+$changed=$original;$changed['audit_json'].=' ';
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','noncanonical audit encoding rejected');
+$changed=$original;$changed['observed_at_utc']='2026-02-30 06:30:00';
+retry_assert(sp_compare_invalidation_retry_rows($original,$changed)['status']==='invalid_input','invalid stored calendar date rejected');

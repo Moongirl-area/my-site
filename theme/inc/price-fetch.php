@@ -163,6 +163,43 @@ function sp_retail_quantity( $title, $ing ) {
 	return $qty / $b['f'];
 }
 
+/** Reject conflicting explicit package counts for items purchased by number. */
+function sp_retail_count_evidence_is_consistent( $product, $ing, $qty ) {
+    $units = sp_units();
+    $unit = $units[ $ing['unit'] ?? '' ] ?? null;
+    if ( ! is_array( $unit ) || 'n' !== ( $unit['d'] ?? null ) ) {
+        return true;
+    }
+    $expected = $qty * $unit['f'];
+    $sources = array( $product );
+    if ( isset( $product['properties'] ) && is_array( $product['properties'] ) ) {
+        $sources[] = $product['properties'];
+    }
+    foreach ( $sources as $fields ) {
+        if ( ! array_key_exists( 'package_count', $fields ) ) {
+            continue;
+        }
+        $raw = $fields['package_count'];
+        if ( is_string( $raw ) ) {
+            $raw = trim( sp_en_digits( $raw ) );
+            if ( 1 !== preg_match( '/\A[0-9]{1,3}\z/D', $raw ) ) {
+                return false;
+            }
+            $count = (int) $raw;
+        } elseif ( is_int( $raw ) ) {
+            $count = $raw;
+        } elseif ( is_float( $raw ) && is_finite( $raw ) && floor( $raw ) === $raw && $raw <= 100 ) {
+            $count = (int) $raw;
+        } else {
+            return false;
+        }
+        if ( $count < 1 || $count > 100 || (float) $count !== (float) $expected ) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /** مبلغ‌ها در پاسخ فروشگاه ریال‌اند. قیمت فروش فقط برای تشخیص تخفیف به کار می‌رود. */
 function sp_retail_offer( $p, $rule, $ing ) {
 	$v = $p['default_variant'] ?? array();
@@ -179,7 +216,7 @@ function sp_retail_offer( $p, $rule, $ing ) {
 		return null;
 	}
 	$category = $p['data_layer']['category'] ?? '';
-	if ( ! is_string( $category ) || ( $category && ! preg_match( '/^\[(FF|DF),/', $category ) ) ) {
+	if ( ! is_string( $category ) || ! preg_match( '/^\[(FF|DF),/', $category ) ) {
 		return null;
 	}
 	if ( '@vegetables' === $rule[0] && '[FF,صیفی و سبزیجات]' !== $category ) {
@@ -191,7 +228,7 @@ function sp_retail_offer( $p, $rule, $ing ) {
 		return null;
 	}
 	$qty = sp_retail_quantity( $t, $ing );
-	if ( ! $qty || ! is_finite( $qty ) ) {
+	if ( ! $qty || ! is_finite( $qty ) || ! sp_retail_count_evidence_is_consistent( $p, $ing, $qty ) ) {
 		return null;
 	}
 	$total = $r['rrp_price'] / 10;

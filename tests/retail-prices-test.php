@@ -23,6 +23,7 @@ function check_price( $actual, $expected, $label ) {
 function product( $id, $name, $rrp, $selling = null ) {
 	return array(
 		'id' => $id, 'title_fa' => $name, 'status' => 'marketable',
+		'data_layer' => array( 'category' => '[FF,لبنیات]' ),
 		'default_variant' => array(
 			'status' => 'marketable',
 			'price' => array( 'rrp_price' => $rrp, 'selling_price' => $selling ?? $rrp ),
