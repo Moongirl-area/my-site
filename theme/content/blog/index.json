@@ -1,5 +1,5 @@
 {
- "version": "8600e0fb9806f64caebea0730901a413",
+ "version": "125e12c1f175491a0b67346fefecdd57",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -41,6 +41,8 @@
   "cost-breakdown/olivier-salad-cost",
   "home-business/first-home-food-customers",
   "home-food/diet-healthy-meal-pricing",
-  "cost-breakdown/vanilla-sponge-cake-cost"
+  "cost-breakdown/vanilla-sponge-cake-cost",
+  "ingredients/sugar-flour-price",
+  "cost-breakdown/brownie-cost"
  ]
 }
