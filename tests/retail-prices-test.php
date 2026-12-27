@@ -99,11 +99,15 @@ check_price( sp_retail_quote( 'egg', array( $egg, product( 5, 'تخم مرغ د 
 update_option( 'sp_prices', array( 'egg' => array( 'p' => 13000, 'src' => 'mayadin' ) ) );
 update_option( 'sp_price_proposals', array( 'egg' => array( 'src' => 'mayadin', 'p' => 11000 ) ) );
 check_price( sp_price_proposals(), array(), 'no legacy approvals' );
+// The legacy quote calculator still works, but legacy rows and unversioned
+// runs can no longer become reviewable retail proposals in B1.
+check_price( sp_retail_engine_enabled(), false, 'A2 gate disabled by default' );
+sp_fetch_prices(); // no WP/network calls permitted with gate disabled
+check_price( get_option( 'sp_retail_job' ), false, 'disabled gate creates no queue' );
 $pair['date'] = '2026-12-17';
-sp_retail_finish( array( 'found' => array( 'egg' => $pair ), 'errors' => array() ) );
-check_price( sp_price_proposals()['egg']['p'], 33650, 'staged only' );
+update_option( 'sp_price_proposals', array( 'egg' => $pair ) );
+check_price( sp_price_proposals(), array(), 'legacy suggestions held until verified engine run' );
+check_price( sp_retail_finish( array( 'found' => array( 'egg' => $pair ), 'errors' => array() ) ), false, 'unowned run not staged' );
+check_price( get_option( 'sp_price_proposals' )['egg']['p'], 33650, 'legacy evidence retained' );
 check_price( sp_current_prices()['egg'], 13000, 'approved price unchanged' );
-sp_retail_finish( array( 'found' => array(), 'errors' => array( 'timeout' ) ) );
-check_price( sp_price_proposals(), array(), 'no stale offer or fallback' );
-check_price( sp_current_prices()['egg'], 13000, 'failure preserves approved price' );
 echo "Retail price checks passed\n";
