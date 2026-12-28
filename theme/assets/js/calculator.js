@@ -65,22 +65,30 @@
 	var priceEdits = Object.create(null);
 	function rememberRate(id, k, line, quiet) {
 		if (!personalRates[id]) personalRates[id] = Object.create(null);
-		personalRates[id][k] = line;
+		// Copy/migration preserves the numeric snapshot quietly, not a new,
+		// possibly expired offer. An explicit selection carries its version.
+		var saved = { p: line.p, u: line.u };
+		if (!quiet && line.retail_choice) saved.retail_choice = line.retail_choice;
+		personalRates[id][k] = saved;
 		if (!priceEdits[id]) priceEdits[id] = Object.create(null);
-		priceEdits[id][k] = { p: line.p, u: line.u, quiet: !!quiet };
+		var edit = { p: saved.p, u: saved.u, quiet: !!quiet };
+		if (saved.retail_choice) edit.retail_choice = { id: saved.retail_choice.id, version: saved.retail_choice.version };
+		priceEdits[id][k] = edit;
 	}
 	function carryDraft(r) {
 		Object.keys(r.manualDraft || {}).forEach(function (k) { rememberRate(r.id, k, r.manualDraft[k]); });
 		delete r.manualDraft;
 	}
-	function setPersonal(k, p) {
+	function setPersonal(k, p, choice) {
 		var line = { p: p, u: ingOf(k).unit };
+		if (choice) line.retail_choice = choice;
 		if (ME.in && R.id && canEdit()) rememberRate(R.id, k, line);
 		else {
 			if (!R.manualDraft) R.manualDraft = Object.create(null);
 			R.manualDraft[k] = line;
 		}
 	}
+
 	var saving = Promise.resolve(), saveTimer = 0, savePending = false, saveFail = false;
 	function persist() {
 		if (!ME.in) return; // مهمان: چیزی نگه داشته نمی‌شود
@@ -512,11 +520,51 @@
 		input.disabled = !(factor > 0 && isFinite(factor));
 		if (!keepValue || input.disabled) input.value = input.disabled ? '' : rowPriceText(priceOf(it.k) * factor);
 	}
+	/* ---------- Explicit approved retail choice ---------- */
+	function retailOffers(ing, now) {
+		var r = ing && ing.retail;
+		if (!r || r.status !== 'current' || typeof r.version !== 'string' || !r.version ||
+			!Number.isFinite(r.valid_until) || now > r.valid_until || !Array.isArray(r.options)) return [];
+		return r.options.filter(function (o) {
+			return o && typeof o.id === 'string' && typeof o.name === 'string' && Number.isFinite(o.p) && o.p > 0;
+		});
+	}
+	function resolveRetailChoice(ing, id, now) {
+		var offer = retailOffers(ing, now).find(function (o) { return o.id === id; });
+		if (!offer) return null;
+		var r = ing.retail;
+		return { p: offer.p, u: ing.unit, retail_choice: { id: offer.id, name: offer.name, version: r.version, date: r.date, scope: r.scope, variant: r.variant } };
+	}
+	function retailDate(date) {
+		if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
+		try { return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z')); }
+		catch (e) { return date; }
+	}
+	function retailChoiceMarkup(it) {
+		var ing = ingOf(it.k), factor = rowPriceFactor(it);
+		if (!canEdit() || !ing || ing.custom || !(factor > 0) || !isFinite(factor)) return '';
+		var options = retailOffers(ing, Date.now() / 1000);
+		if (!options.length) return '';
+		var r = ing.retail, meta = [r.variant, r.scope ? 'محدوده: ' + r.scope : '', ing.date].filter(Boolean).join(' · ');
+		return '<div class="sp-retail-choice"><label class="sp-sr">انتخاب قیمت پیشنهادی سودپز برای ' + esc(ing.name) + '</label>' +
+			'<select class="sp-retail-choice__select" aria-label="انتخاب قیمت پیشنهادی سودپز برای ' + esc(ing.name) + '"><option value="">قیمت عمومی یا برند…</option>' +
+			options.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name + ' · ' + rowPriceText(o.p * factor) + ' تومان / ' + it.u) + '</option>'; }).join('') +
+			'</select><button type="button" class="sp-linkbtn sp-retail-choice__apply" disabled>استفاده در این دستور</button>' +
+			(meta ? '<small class="sp-retail-choice__scope">' + esc(meta) + '</small>' : '') + '</div>';
+	}
+	/* ---------- End explicit approved retail choice ---------- */
 	function srcNote(it) {
 		var ing = ingOf(it.k), ref = refPrice(it.k), mine = priceOf(it.k);
 		var pinned = savedReference(it.k), market = marketPrice(it.k);
 		var local = personalLine(it.k);
 		var manual = local ? local.p != null : Object.prototype.hasOwnProperty.call(store.prices, it.k);
+		if (local && local.p != null && local.retail_choice) {
+			var chosen = local.retail_choice;
+			var date = retailDate(chosen.date);
+			return '<span class="sp-src">' + icon('tag') + ' قیمت انتخاب‌شده: ' + esc(chosen.name) +
+				(date ? ' · ' + esc(date) : '') + (chosen.scope ? ' · محدوده: ' + esc(chosen.scope) : '') +
+				' <button type="button" class="sp-src__reset" data-reset="' + esc(it.k) + '">برگرد به قیمت مرجع این دستور</button></span>';
+		}
 		if (local && local.p != null) {
 			return '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت برای همین دستور' +
 				(ME.in && R.id ? ' · <a href="' + esc(ME.priceReview) + '">تغییر قیمت مواد</a>' : '') +
@@ -528,8 +576,9 @@
 			return '<span class="sp-src">' + icon('tag') + ' ' + kept + (market > 0 ? ' · <a href="' + esc(ME.priceReview) + '">بررسی تغییر قیمت مواد</a>' : '') + '</span>';
 		}
 		if (!ref) return mine ? '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت</span>' : '<span class="sp-src is-warn">' + icon('info') + ' قیمت مرجع نداریم؛ قیمت خریدت رو بنویس</span>';
-		var refTxt = 'پیشنهاد سودپز: ' + rowPriceText(ref * rowPriceFactor(it)) + ' تومان هر ' + esc(it.u);
-		var srcTxt = (ing.src ? ' · ' + esc(ing.src) : '') + (ing.date ? '، ' + esc(ing.date) : '');
+		var cur = ing.retail && ing.retail.status === 'current' && retailOffers(ing, Date.now() / 1000).length > 0;
+		var refTxt = (cur ? 'پیشنهاد سودپز: ' : 'قیمت مرجع قبلی سودپز: ') + rowPriceText(ref * rowPriceFactor(it)) + ' تومان هر ' + esc(it.u);
+		var srcTxt = (ing.date ? ' · ' + esc(ing.date) : '') + (ing.retail && ing.retail.scope ? ' · محدوده: ' + esc(ing.retail.scope) : '') + (!cur ? ' · نیاز به بررسی روز' : '');
 		if (Math.abs(mine - ref) > 0.5) return '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت · ' + refTxt + ' <button type="button" class="sp-src__reset" data-reset="' + esc(it.k) + '">برگرد به قیمت مرجع این دستور</button></span>';
 		return '<span class="sp-src">' + icon('tag') + ' ' + refTxt + srcTxt + '</span>';
 	}
@@ -553,7 +602,7 @@
 				'<div class="sp-irow__price"><label class="sp-irow__pl"></label><div class="sp-qty sp-qty--solo"><input class="sp-irow__p" type="text" inputmode="decimal" placeholder="تومان"></div>' + (ing.custom ? '<label class="sp-irow__buy">واحد خرید<select class="sp-irow__bu" aria-label="واحد خرید"></select></label>' : '') + '</div>' +
 				'<div class="sp-irow__cost"><label>هزینه</label><b>—</b></div>' +
 				'<button type="button" class="sp-iconbtn sp-irow__del" aria-label="حذف ' + esc(ing.name) + '">' + icon('x') + '</button>' +
-				'<div class="sp-irow__src">' + srcNote(it) + '</div>';
+				'<div class="sp-irow__src">' + srcNote(it) + retailChoiceMarkup(it) + '</div>';
 			fillSelect(row.querySelector('.sp-irow__u'), units.map(function (u) { return [u, u]; }), it.u);
 			if (ing.custom) fillSelect(row.querySelector('.sp-irow__bu'), ['کیلو', 'گرم', 'لیتر', 'میلی‌لیتر', 'عدد'].map(function (u) { return [u, u]; }), ing.unit);
 			list.appendChild(row);
@@ -565,12 +614,13 @@
 		var c = rowCost(it), cell = row.querySelector('.sp-irow__cost b');
 		cell.textContent = c.ok ? shortToman(c.v) : '—';
 		row.classList.toggle('is-missing', !c.ok);
-		row.querySelector('.sp-irow__src').innerHTML = !c.conv ? '<span class="sp-src is-warn">' + icon('info') + ' این واحد برای این ماده قابل تبدیل نیست</span>' : srcNote(it);
+		row.querySelector('.sp-irow__src').innerHTML = !c.conv ? '<span class="sp-src is-warn">' + icon('info') + ' این واحد برای این ماده قابل تبدیل نیست</span>' : srcNote(it) + retailChoiceMarkup(it);
 	}
 	function rowCtx(e) { var row = e.target.closest('.sp-irow'); return row ? { row: row, it: R.items[+row.dataset.i] } : null; }
 	var ilist = $('sp-ilist');
 	ilist.addEventListener('input', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target, it = c.it;
+		if (t.classList.contains('sp-retail-choice__select')) return; // selecting is preview only
 		if (t.classList.contains('sp-irow__q')) it.q = t.value.trim() === '' ? '' : num(t.value);
 		else if (t.classList.contains('sp-irow__p')) {
 			var factor = rowPriceFactor(it), v = num(t.value) / factor;
@@ -587,6 +637,10 @@
 	});
 	ilist.addEventListener('change', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target;
+		if (t.classList.contains('sp-retail-choice__select')) {
+			c.row.querySelector('.sp-retail-choice__apply').disabled = !t.value;
+			return; // no change to the rate, recipe or persistence
+		}
 		if (t.classList.contains('sp-irow__q')) { if (c.it.q !== '' && num(c.it.q) > 0 && window.SP_UA_EVENT) { var qtyIng = ingOf(c.it.k); window.SP_UA_EVENT('ingredient_quantity_set', { object_key: c.it.k, object_name: qtyIng.name, details: { quantity: num(c.it.q), unit: c.it.u, custom: !!qtyIng.custom, kitchen: R.kitchen, recipe_name: R.name } }); } }
 		else if (t.classList.contains('sp-irow__u')) { c.it.u = t.value; updateRow(c.row, c.it); }
 		else if (t.classList.contains('sp-irow__bu')) {
@@ -603,8 +657,18 @@
 		touch(); calc();
 	});
 	ilist.addEventListener('click', function (e) {
+		var apply = e.target.closest('.sp-retail-choice__apply');
+		if (apply) {
+			var ctx = rowCtx(e);
+			if (!ctx || !canEdit()) return;
+			var selected = ctx.row.querySelector('.sp-retail-choice__select');
+			var line = selected && resolveRetailChoice(ingOf(ctx.it.k), selected.value, Date.now() / 1000);
+			if (!line) { status('این پیشنهاد معتبر نیست؛ صفحه را تازه کن.'); renderItems(); return; }
+			setPersonal(ctx.it.k, line.p, line.retail_choice);
+			touch(); renderItems(); calc(); return;
+		}
 		var rs = e.target.closest('.sp-src__reset');
-		if (rs) { setPersonal(rs.dataset.reset, null); touch(); renderItems(); calc(); return; }
+		if (rs) { if (!canEdit()) return; setPersonal(rs.dataset.reset, null); touch(); renderItems(); calc(); return; }
 		var d = e.target.closest('.sp-irow__del'); if (!d) return;
 		var c = rowCtx(e); R.items.splice(+c.row.dataset.i, 1); renderItems(); touch(); calc(); renderHead();
 	});
