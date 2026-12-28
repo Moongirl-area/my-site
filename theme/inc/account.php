@@ -308,6 +308,7 @@ add_action( 'rest_api_init', function () {
 				return new WP_Error( 'too_big', 'حجم تغییر قیمت‌ها زیاده.', array( 'status' => 413 ) );
 			}
 			$keep = sp_review_store_personal( $uid, $keep, $old_store, $edits, sp_current_prices(), $ingredients );
+			if ( is_wp_error( $keep ) ) { return $keep; }
 			if ( function_exists( 'sp_dash_price_baselines' ) ) {
 				$keep['price_baselines'] = sp_dash_price_baselines( $uid, $keep, $old_store );
 			}
