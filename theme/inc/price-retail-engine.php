@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/price-retail-approval.php';
+
 function sp_retail_engine_load() {
 	foreach ( array( 'price-brands', 'price-aggregation', 'price-adapters', 'price-variants', 'price-variant-aggregation' ) as $module ) {
 		require_once __DIR__ . '/' . $module . '.php';
@@ -331,8 +333,9 @@ function sp_retail_reviewable_proposals() {
 	}
 	$now = current_datetime()->getTimestamp();
 	$catalog = sp_ingredients();
-	return array_filter( $rows, static function ( $row, $key ) use ( $log, $city, $now, $catalog ) {
-		if ( ! isset( $catalog[ $key ] ) || ! is_array( $row ) || 'digikala_fresh' !== ( $row['src'] ?? '' )
+	$approved = get_option( 'sp_prices', array() );
+	return array_filter( $rows, static function ( $row, $key ) use ( $log, $city, $now, $catalog, $approved ) {
+		if ( ! isset( $catalog[ $key ] ) || ! is_array( $row ) || sp_retail_decided( $row, $approved[ $key ] ?? null ) || 'digikala_fresh' !== ( $row['src'] ?? '' )
 			|| ( $row['run_id'] ?? null ) !== $log['run_id'] || $city !== ( $row['city'] ?? null )
 			|| 'candidate' !== ( $log['diagnostics'][ $key ]['status'] ?? null )
 			|| ! is_numeric( $row['p'] ?? null ) || ! is_finite( (float) $row['p'] ) || $row['p'] <= 0
