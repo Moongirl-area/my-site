@@ -7,7 +7,7 @@ define( 'DAY_IN_SECONDS', 86400 );
 $GLOBALS['clock'] = new DateTimeImmutable( '2026-12-27T14:00:00+03:30' );
 $GLOBALS['options'] = array();
 $GLOBALS['calls'] = 0;
-function add_action( ...$args ) {}
+function add_action( ...$args ) { $GLOBALS['test_actions'][ $args[0] ][] = $args[1]; }
 function get_option( $key, $default = false ) { return $GLOBALS['options'][ $key ] ?? $default; }
 function add_option( $key, $value, ...$args ) { if ( array_key_exists( $key, $GLOBALS['options'] ) ) { return false; } $GLOBALS['options'][ $key ] = $value; return true; }
 function update_option( $key, $value, ...$args ) { if ( ( $GLOBALS['fail_write'] ?? '' ) === $key ) { return false; } $GLOBALS['options'][ $key ] = $value; return true; }
@@ -24,8 +24,9 @@ function wp_nonce_url( $url, $action ) { return $url; }
 function submit_button( $text ) {}
 function sp_jdate( $stamp ) { return gmdate( 'Y-m-d', $stamp ); }
 class WP_Error {
-	private $code; private $message;
-	function __construct( $code, $message ) { $this->code = $code; $this->message = $message; }
+	private $code; private $message; private $data;
+	function __construct( $code, $message, $data = null ) { $this->code = $code; $this->message = $message; $this->data = $data; }
+	function get_error_data() { return $this->data; }
 	function get_error_code() { return $this->code; }
 	function get_error_message() { return $this->message; }
 }
