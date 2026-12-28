@@ -2,6 +2,93 @@
 /** Explicit adoption of market reference prices by saved recipe. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+/** Leases bind full-snapshot saves to this account's actual persisted store. */
+function sp_review_store_version( array $store ) {
+	return hash( 'sha256', serialize( $store ) );
+}
+
+function sp_review_check_store_version( $body, array $old ) {
+	if ( ! is_array( $body ) || 'per_recipe' !== ( $body['price_mode'] ?? '' ) || ! is_string( $body['store_version'] ?? null ) ) {
+		return new WP_Error( 'price_editor_refresh', 'نسخهٔ ماشین‌حساب قدیمی است؛ صفحه را تازه کن.', array( 'status' => 409 ) );
+	}
+	if ( ! hash_equals( sp_review_store_version( $old ), $body['store_version'] ) ) {
+		return new WP_Error( 'recipe_store_conflict', 'دستورها در جای دیگری تغییر کرده‌اند؛ این تب را نبند و نسخهٔ حساب را بررسی کن.', array( 'status' => 409 ) );
+	}
+	foreach ( array( 'recipes', 'prices', 'ings', 'prefs', 'last', 'price_edits', 'recipe_copies' ) as $key ) {
+		if ( ! isset( $body[ $key ] ) || ! is_array( $body[ $key ] ) ) {
+			return new WP_Error( 'recipe_store_invalid', 'درخواست ذخیره کامل نیست.', array( 'status' => 409 ) );
+		}
+	}
+	return true;
+}
+
+/** Empty-store initialization needs an explicit lock: WP's empty previous
+ * value is not a CAS condition. Re-read under the unique option lock.
+ */
+function sp_review_write_store( $uid, array $old, array $next ) {
+	if ( $next === $old ) { return true; }
+	if ( $old ) {
+		if ( update_user_meta( $uid, 'sp_calc_store', wp_slash( $next ), $old ) ) { return true; }
+		wp_cache_delete( $uid, 'user_meta' );
+		return $next === sp_user_store( $uid );
+	}
+	$lock = 'sp_calc_init_lock_' . (int) $uid;
+	if ( ! add_option( $lock, time(), '', false ) ) { return false; }
+	try {
+		wp_cache_delete( $uid, 'user_meta' );
+		$current = sp_user_store( $uid );
+		if ( $current !== $old ) { return $current === $next; }
+		if ( metadata_exists( 'user', $uid, 'sp_calc_store' ) ) {
+			if ( array() !== get_user_meta( $uid, 'sp_calc_store', true ) ) { return false; }
+			$ok = update_user_meta( $uid, 'sp_calc_store', wp_slash( $next ) );
+		} else {
+			$ok = add_user_meta( $uid, 'sp_calc_store', wp_slash( $next ), true );
+		}
+		return $ok || $next === sp_user_store( $uid );
+	} finally {
+		delete_option( $lock );
+	}
+}
+
+/** Copy only server-owned reference snapshots from an existing recipe in this account.
+ * Arbitrary rates or a source ID in a different account are never accepted.
+ */
+function sp_review_copy_references( array $map, array $recipes, array $old_context, $copies ) {
+	if ( ! is_array( $copies ) || count( $copies ) > 100 ) {
+		return new WP_Error( 'recipe_copy_invalid', 'درخواست کپی معتبر نیست.', array( 'status' => 409 ) );
+	}
+	foreach ( $copies as $id => $source ) {
+		if ( ! is_string( $source ) || ! isset( $old_context['recipes'][ $source ], $recipes[ $id ] )
+			|| isset( $old_context['recipes'][ $id ] ) || (string) $id === $source ) {
+			return new WP_Error( 'recipe_copy_invalid', 'دستور مبدأ کپی معتبر نیست؛ دوباره امتحان کن.', array( 'status' => 409 ) );
+		}
+		foreach ( $map[ $id ] ?? array() as $key => $line ) {
+			$original = $old_context['recipe_reference'][ $source ][ $key ] ?? null;
+			if ( is_array( $original ) && ( $original['u'] ?? null ) === $line['u'] ) {
+				// Copy the pinned amount, not the source recipe's dismissed-offer flag.
+				$map[ $id ][ $key ] = array( 'p' => $original['p'], 'u' => $original['u'] );
+			}
+		}
+	}
+	return $map;
+}
+
+/** Copy confirmed personal lines, including a historical approved-brand receipt.
+ * The copy is not a new offer acceptance and must not emit a manual offer.
+ */
+function sp_review_copy_personal( array $old, array $copies ) {
+	foreach ( $copies as $id => $source ) {
+		if ( isset( $old['recipe_personal'][ $source ] ) && is_array( $old['recipe_personal'][ $source ] ) ) {
+			$old['recipe_personal'][ $id ] = $old['recipe_personal'][ $source ];
+		}
+	}
+	return $old;
+}
+
+function sp_review_retail_error( $id, $k, $message ) {
+	return new WP_Error( 'retail_offer_changed', $message, array( 'status' => 409, 'recipe_id' => (string) $id, 'ingredient_key' => $k ) );
+}
+
 /** Capture a rollout reference for legacy recipes without a trustworthy saved rate. */
 function sp_review_cutover() {
 	$snapshot = get_option( 'sp_review_cutover_v1', false );
@@ -72,7 +159,11 @@ function sp_review_effective_price( $store, $id, $k, $ing, $reference ) {
 	if ( 0 === strpos( $k, 'c:' ) ) { return sp_v1_num( $ing['p'] ?? 0 ); }
 	$prices = (array) ( $store['prices'] ?? array() );
 	if ( ! $local && array_key_exists( $k, $prices ) ) { return sp_v1_num( $prices[ $k ] ); }
-	return sp_v1_num( $store['recipe_reference'][ $id ][ $k ]['p'] ?? $reference[ $k ] ?? 0 );
+	$saved = $store['recipe_reference'][ $id ][ $k ] ?? null;
+	if ( is_array( $saved ) ) {
+		return ( $saved['u'] ?? null ) === ( $ing['unit'] ?? null ) ? sp_v1_num( $saved['p'] ?? 0 ) : 0.0;
+	}
+	return sp_v1_num( $reference[ $k ] ?? 0 );
 }
 
 /** Merge explicit editor changes only. A stale tab's normal save cannot overwrite an accepted offer. */
@@ -80,6 +171,11 @@ function sp_review_store_personal( $uid, $keep, $old, $edits, $reference, $ingre
 	$rates = array();
 	$offers = (array) ( $old['manual_offers'] ?? array() );
 	$editable = 'free' === sp_user_plan( $uid ) ? sp_free_setup( $uid ) : null;
+	if ( null !== $editable && ( ! $editable || ! isset( $keep['recipes'][ $editable ] ) ) ) {
+		foreach ( $keep['recipes'] as $candidate => $unused ) {
+			if ( ! isset( $old['recipes'][ $candidate ] ) ) { $editable = (string) $candidate; break; }
+		}
+	}
 	foreach ( $keep['recipes'] as $id => $r ) {
 		if ( ! is_array( $r ) ) { continue; }
 		foreach ( (array) ( $r['items'] ?? array() ) as $it ) {
@@ -94,12 +190,12 @@ function sp_review_store_personal( $uid, $keep, $old, $edits, $reference, $ingre
 			if ( null !== $editable && (string) $id !== (string) $editable ) { continue; }
 			if ( ! is_array( $edit ) ) { continue; }
 			if ( ! array_key_exists( 'p', $edit ) || $ing['unit'] !== ( $edit['u'] ?? null ) ) {
-				if ( array_key_exists( 'retail_choice', $edit ) ) { return new WP_Error( 'retail_offer_changed', 'واحد قیمت پیشنهادی معتبر نیست.', array( 'status' => 409 ) ); }
+				if ( array_key_exists( 'retail_choice', $edit ) ) { return sp_review_retail_error( $id, $k, 'واحد قیمت پیشنهادی معتبر نیست.' ); }
 				continue;
 			}
 			$p = $edit['p'];
 			if ( null !== $p && ( ! is_numeric( $p ) || ! is_finite( (float) $p ) || $p <= 0 || $p > 1e12 ) ) {
-				if ( array_key_exists( 'retail_choice', $edit ) ) { return new WP_Error( 'retail_offer_changed', 'مبلغ قیمت پیشنهادی معتبر نیست.', array( 'status' => 409 ) ); }
+				if ( array_key_exists( 'retail_choice', $edit ) ) { return sp_review_retail_error( $id, $k, 'مبلغ قیمت پیشنهادی معتبر نیست.' ); }
 				continue;
 			}
 			$p = null === $p ? null : (float) $p;
@@ -107,11 +203,11 @@ function sp_review_store_personal( $uid, $keep, $old, $edits, $reference, $ingre
 			if ( array_key_exists( 'retail_choice', $edit ) ) {
 				$line = function_exists( 'sp_retail_resolve_user_choice' ) ? sp_retail_resolve_user_choice( $k, $edit, $ing['unit'] ) : null;
 				if ( ! $line ) {
-					return new WP_Error( 'retail_offer_changed', 'قیمت پیشنهادی تغییر کرده؛ صفحه را تازه کن و دوباره انتخاب کن.', array( 'status' => 409 ) );
+					return sp_review_retail_error( $id, $k, 'قیمت پیشنهادی تغییر کرده؛ مبلغ قبلی را خودت تأیید کن یا به قیمت ذخیره‌شده برگرد.' );
 				}
 			}
 			$rates[ $id ][ $k ] = $line;
-			if ( null === $p || isset( $line['retail_choice'] ) ) {
+			if ( null === $p || isset( $line['retail_choice'] ) || ! empty( $edit['quiet'] ) ) {
 				if ( (string) ( $offers[ $k ]['recipe'] ?? '' ) === (string) $id ) { unset( $offers[ $k ] ); }
 			} elseif ( $line !== $old_line && empty( $edit['quiet'] ) ) {
 				$offers[ $k ] = $line + array( 'recipe' => (string) $id, 'version' => wp_generate_uuid4() );
