@@ -92,13 +92,26 @@ function sp_review_store_personal( $uid, $keep, $old, $edits, $reference, $ingre
 			if ( is_array( $old_line ) ) { $rates[ $id ][ $k ] = $old_line; }
 			$edit = $edits[ $id ][ $k ] ?? null;
 			if ( null !== $editable && (string) $id !== (string) $editable ) { continue; }
-			if ( ! is_array( $edit ) || ! array_key_exists( 'p', $edit ) || $ing['unit'] !== ( $edit['u'] ?? null ) ) { continue; }
+			if ( ! is_array( $edit ) ) { continue; }
+			if ( ! array_key_exists( 'p', $edit ) || $ing['unit'] !== ( $edit['u'] ?? null ) ) {
+				if ( array_key_exists( 'retail_choice', $edit ) ) { return new WP_Error( 'retail_offer_changed', 'واحد قیمت پیشنهادی معتبر نیست.', array( 'status' => 409 ) ); }
+				continue;
+			}
 			$p = $edit['p'];
-			if ( null !== $p && ( ! is_numeric( $p ) || ! is_finite( (float) $p ) || $p <= 0 || $p > 1e12 ) ) { continue; }
+			if ( null !== $p && ( ! is_numeric( $p ) || ! is_finite( (float) $p ) || $p <= 0 || $p > 1e12 ) ) {
+				if ( array_key_exists( 'retail_choice', $edit ) ) { return new WP_Error( 'retail_offer_changed', 'مبلغ قیمت پیشنهادی معتبر نیست.', array( 'status' => 409 ) ); }
+				continue;
+			}
 			$p = null === $p ? null : (float) $p;
 			$line = array( 'p' => $p, 'u' => $ing['unit'] );
+			if ( array_key_exists( 'retail_choice', $edit ) ) {
+				$line = function_exists( 'sp_retail_resolve_user_choice' ) ? sp_retail_resolve_user_choice( $k, $edit, $ing['unit'] ) : null;
+				if ( ! $line ) {
+					return new WP_Error( 'retail_offer_changed', 'قیمت پیشنهادی تغییر کرده؛ صفحه را تازه کن و دوباره انتخاب کن.', array( 'status' => 409 ) );
+				}
+			}
 			$rates[ $id ][ $k ] = $line;
-			if ( null === $p ) {
+			if ( null === $p || isset( $line['retail_choice'] ) ) {
 				if ( (string) ( $offers[ $k ]['recipe'] ?? '' ) === (string) $id ) { unset( $offers[ $k ] ); }
 			} elseif ( $line !== $old_line && empty( $edit['quiet'] ) ) {
 				$offers[ $k ] = $line + array( 'recipe' => (string) $id, 'version' => wp_generate_uuid4() );
