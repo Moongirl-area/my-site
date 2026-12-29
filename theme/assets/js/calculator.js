@@ -456,6 +456,11 @@
 			}
 			R = fromLibrary(key);
 		}
+		// Legacy saved recipes may omit optional row collections or encode them as objects.
+		// Normalize only the active copy; do not rewrite saved recipes until an edit.
+		['items', 'extras'].forEach(function (key) {
+			if (!Array.isArray(R[key])) { R[key] = R[key] && typeof R[key] === 'object' ? Object.values(R[key]).filter(function (row) { return row && typeof row === 'object'; }) : []; }
+		});
 		dirty = false; todayView = false;
 		store.last[k] = currentRef(); persist();
 		renderAll();

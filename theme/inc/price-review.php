@@ -323,7 +323,7 @@ function sp_review_apply( $uid, $old, $group, $ids, $ignore ) {
 		$count++;
 	}
 	if ( ! $count ) { return 0; }
-	return update_user_meta( $uid, 'sp_calc_store', $next, $old ) ? $count : -1;
+	return sp_review_write_store( $uid, $old, $next ) ? $count : -1;
 }
 
 function sp_review_nonce_action( $group ) {
