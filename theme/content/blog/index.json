@@ -1,5 +1,5 @@
 {
- "version": "75ae280a78b7cc06390ba09199038a9e",
+ "version": "f091422ca84991de3fd0bd165e0cefe6",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -44,6 +44,7 @@
   "cost-breakdown/vanilla-sponge-cake-cost",
   "ingredients/sugar-flour-price",
   "cost-breakdown/brownie-cost",
-  "cost-breakdown/bread-pudding-dessert-cost"
+  "cost-breakdown/bread-pudding-dessert-cost",
+  "cake-pricing/margin-common-mistakes"
  ]
 }
