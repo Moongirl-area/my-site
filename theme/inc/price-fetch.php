@@ -353,7 +353,7 @@ function sp_retail_finish( $job ) {
 	$run_id = $job['run_id'] ?? '';
 	$city = $job['city'] ?? null;
 	$complete = sp_retail_engine_enabled() && 1 === ( $job['version'] ?? null ) && is_string( $run_id ) && '' !== $run_id
-		&& $city === sp_retail_engine_city() && ! $errors && empty( $job['queue'] )
+		&& sp_retail_scope_matches( $job, sp_retail_engine_city() ) && ! $errors && empty( $job['queue'] )
 		&& ( $job['processed'] ?? -1 ) === ( $job['total'] ?? null )
 		&& ( $job['total'] ?? null ) === count( array_unique( array_column( sp_retail_map(), 0 ) ) )
 		&& ! array_diff_key( sp_retail_map(), $diagnostics ) && ! array_diff_key( $diagnostics, sp_retail_map() );
@@ -362,7 +362,7 @@ function sp_retail_finish( $job ) {
 	$next = $previous;
 	if ( $complete ) {
 		foreach ( $found as $key => $row ) {
-			if ( ! isset( $info[ $key ] ) || $run_id !== ( $row['run_id'] ?? null ) || 'candidate' !== ( $diagnostics[ $key ]['status'] ?? null ) ) {
+			if ( ! isset( $info[ $key ] ) || ! sp_retail_scope_matches( $row, $city ) || $run_id !== ( $row['run_id'] ?? null ) || 'candidate' !== ( $diagnostics[ $key ]['status'] ?? null ) ) {
 				$complete = false;
 				$errors[] = 'invalid_candidate';
 				break;
@@ -375,7 +375,7 @@ function sp_retail_finish( $job ) {
 	}
 	$log = array(
 		'source' => 'digikala_fresh', 'status' => $complete ? 'complete' : 'incomplete',
-		'run_id' => $run_id, 'city' => $city, 'started' => $job['started'] ?? null,
+		'run_id' => $run_id, 'city' => $city, 'scope' => $job['scope'] ?? ( is_string( $city ) ? 'city' : null ), 'started' => $job['started'] ?? null,
 		'time' => current_time( 'Y-m-d H:i' ),
 		'processed' => $job['processed'] ?? 0, 'total' => $job['total'] ?? 0,
 		'summary' => ( $complete ? 'دریافت کامل' : 'دریافت ناقص؛ پیشنهادهای قبلی متوقف شدند' ) . ' · ' . count( $found ) . ' ماده از ' . count( $info ),
@@ -419,7 +419,7 @@ function sp_retail_batch() {
 			return;
 		}
 		$start = time();
-		if ( 1 !== ( $job['version'] ?? null ) || $job['city'] !== sp_retail_engine_city()
+		if ( 1 !== ( $job['version'] ?? null ) || ! sp_retail_scope_matches( $job, sp_retail_engine_city() )
 			|| ( $job['started'] ?? 0 ) < current_datetime()->getTimestamp() - DAY_IN_SECONDS ) {
 			$job['errors'][] = 'اجرای قبلی منقضی یا ناسازگار است.';
 		}
