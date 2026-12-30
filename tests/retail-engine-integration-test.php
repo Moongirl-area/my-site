@@ -49,7 +49,7 @@ function product( $id, $title, $rrp, $selling = null, $brand = 'کاله', $city
 	$row = array(
 		'id' => $id, 'title_fa' => $title, 'status' => 'marketable',
 		'data_layer' => array( 'category' => '[FF,لبنیات]' ),
-		'default_variant' => array( 'id' => $id + 100, 'status' => 'marketable', 'price' => array( 'rrp_price' => $rrp, 'selling_price' => $selling ?? $rrp ) ),
+		'default_variant' => array( 'id' => $id + 100, 'status' => 'marketable', 'price' => array( 'rrp_price' => $rrp, 'selling_price' => $selling ?? $rrp, 'currency' => 'IRR' ) ),
 	);
 	if ( $brand ) { $row['brand'] = array( 'title_fa' => $brand ); }
 	if ( $city ) { $row['location'] = array( 'city' => $city, 'verified' => true ); }
