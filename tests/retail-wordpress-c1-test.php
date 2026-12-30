@@ -20,7 +20,7 @@ function c1check( $ok, $message ) {
 function c1product( $id, $title, $rrp, $sale, $brand, $city = 'tehran' ) {
 	return array( 'id'=>$id, 'title_fa'=>$title, 'status'=>'marketable', 'data_layer'=>array('category'=>'[FF,لبنیات]'),
 		'brand'=>array('title_fa'=>$brand), 'location'=>array('city'=>$city,'verified'=>true),
-		'default_variant'=>array( 'id'=>$id+100, 'status'=>'marketable', 'price'=>array('rrp_price'=>$rrp,'selling_price'=>$sale) ) );
+		'default_variant'=>array( 'id'=>$id+100, 'status'=>'marketable', 'price'=>array('rrp_price'=>$rrp,'selling_price'=>$sale,'currency'=>'IRR') ) );
 }
 function c1rec( $id, $q, $name = '' ) {
 	return array( 'id'=>$id, 'name'=>$name ?: 'C1 '.$id, 'kitchen'=>'sweet', 'items'=>array(array('k'=>'egg','u'=>'عدد','q'=>$q)), 'yq'=>2,'yu'=>'عدد','margin'=>25,'current'=>100000,'updated'=>time()*1000 );
