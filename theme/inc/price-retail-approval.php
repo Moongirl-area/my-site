@@ -24,7 +24,7 @@ function sp_retail_validate_candidate( $key, $row ) {
 	sp_retail_engine_load();
 	$unit = sp_ingredients()[ $key ]['unit'] ?? null;
 	if ( ! $unit || ! is_array( $row ) || 'digikala_fresh' !== ( $row['src'] ?? '' )
-		|| ! is_string( $row['city'] ?? null ) || ! is_string( $row['run_id'] ?? null ) || '' === $row['run_id']
+		|| ! sp_retail_scope_matches( $row, $row['city'] ?? null ) || ! is_string( $row['run_id'] ?? null ) || '' === $row['run_id']
 		|| ! is_string( $row['compatibility_key'] ?? null ) || '' === $row['compatibility_key']
 		|| ! is_string( $row['variant_name'] ?? null ) || '' === $row['variant_name']
 		|| ! is_array( $row['samples'] ?? null ) || ! $row['samples'] || count( $row['samples'] ) > 30
@@ -42,8 +42,8 @@ function sp_retail_validate_candidate( $key, $row ) {
 			|| ! is_string( $s['title'] ?? null ) || '' === $s['title']
 			|| $unit !== ( $s['unit'] ?? null ) || $row['observed_at'] !== ( $s['observed_at'] ?? null )
 			|| true !== ( $s['available'] ?? null ) || true !== ( $s['regular_price_verified'] ?? null )
-			|| true !== ( $s['location']['verified'] ?? null ) || $row['city'] !== ( $s['location']['city'] ?? null )
-			|| 'IRR' !== ( $s['currency_raw'] ?? null )
+			|| ! sp_retail_location_matches( $s['location'] ?? null, $row['city'] )
+			|| ! sp_retail_sample_currency_valid( $s, $row['city'] )
 			|| ! is_int( $s['rrp_price_rial'] ?? null ) || ! is_int( $s['selling_price_rial'] ?? null )
 			|| $s['selling_price_rial'] <= 0 || $s['rrp_price_rial'] < $s['selling_price_rial']
 			|| ! is_string( $s['brand_id'] ?? null ) || ! is_string( $s['brand_name'] ?? null ) ) {
@@ -111,7 +111,7 @@ function sp_retail_approved_row( $key, $row, array $selected, $at, $by ) {
 		'retail_decision' => $mark,
 		'retail_approval' => array(
 			'proposal_hash' => $mark['proposal_hash'], 'run_id' => $row['run_id'],
-			'source' => $row['src'], 'city' => $row['city'], 'unit' => $checked['unit'],
+			'source' => $row['src'], 'city' => $row['city'], 'scope' => $row['scope'] ?? 'city', 'unit' => $checked['unit'],
 			'price' => (float) $row['p'], 'compatibility_key' => $row['compatibility_key'],
 			'variant_name' => $row['variant_name'], 'observed_at' => $row['observed_at'],
 			'approved_at' => $at, 'approved_by' => $by,
@@ -215,6 +215,9 @@ function sp_retail_save_admin_prices( array $post, $by ) {
 }
 
 function sp_retail_city_label( $city ) {
+	if ( null === $city ) {
+		return 'مرجع عمومی (بدون محدودهٔ شهری تأییدشده)';
+	}
 	$names = array( 'tehran' => 'تهران', 'karaj' => 'کرج', 'isfahan' => 'اصفهان', 'mashhad' => 'مشهد', 'shiraz' => 'شیراز', 'tabriz' => 'تبریز', 'qom' => 'قم', 'rasht' => 'رشت', 'ahvaz' => 'اهواز', 'yazd' => 'یزد', 'kerman' => 'کرمان', 'sari' => 'ساری' );
 	return $names[ $city ] ?? $city;
 }
@@ -229,7 +232,7 @@ function sp_retail_public_snapshot( $key, $info ) {
 	$unit = sp_ingredients()[ $key ]['unit'] ?? null;
 	if ( ! is_array( $a ) || ! $unit || $unit !== ( $a['unit'] ?? null ) || 'digikala_fresh' !== ( $a['source'] ?? null )
 		|| (float) ( $a['price'] ?? 0 ) !== (float) ( $info['p'] ?? 0 ) || $info['p'] <= 0
-		|| ! is_string( $a['city'] ?? null ) || ! is_string( $a['observed_at'] ?? null )
+		|| ! sp_retail_scope_matches( $a, $a['city'] ?? null ) || ! is_string( $a['observed_at'] ?? null )
 		|| ! is_string( $a['proposal_hash'] ?? null ) || ! is_array( $a['brands'] ?? null ) ) { return $blank; }
 	$blank['status'] = 'previous';
 	$blank['scope'] = sp_retail_city_label( $a['city'] );
@@ -239,8 +242,16 @@ function sp_retail_public_snapshot( $key, $info ) {
 	$log = get_option( 'sp_price_fetch_log', array() );
 	if ( ! sp_retail_engine_enabled() || get_option( 'sp_retail_job' ) || ! $ts || $ts > $now || $now - $ts > 7 * 86400
 		|| 'complete' !== ( $log['status'] ?? null ) || ( $a['run_id'] ?? null ) !== ( $log['run_id'] ?? null )
-		|| $a['city'] !== sp_retail_engine_city() || $a['city'] !== ( $log['city'] ?? null )
+		|| ! sp_retail_scope_matches( $a, sp_retail_engine_city() ) || ! sp_retail_scope_matches( $log, $a['city'] )
 		|| count( $a['brands'] ) > 3 ) { return $blank; }
+	if ( ! is_array( $a['evidence'] ?? null ) || ! $a['evidence'] ) {
+		return $blank;
+	}
+	foreach ( $a['evidence'] as $sample ) {
+		if ( ! sp_retail_sample_currency_valid( $sample, $a['city'] ) ) {
+			return $blank;
+		}
+	}
 	$blank['status'] = 'current';
 	$blank['version'] = sp_retail_fingerprint( array( $a['proposal_hash'], $a['approved_at'], $a['brands'], $a['price'], $a['unit'] ) );
 	$blank['valid_until'] = $ts + 7 * 86400;
