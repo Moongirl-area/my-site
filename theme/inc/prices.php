@@ -171,7 +171,7 @@ function sp_retail_evidence( $row, $unit ) {
 				<li><a target="_blank" rel="noopener" href="<?php echo esc_url( 'https://www.digikala.com/product/dkp-' . (int) $sample['id'] . '/' ); ?>"><?php echo esc_html( $sample['title'] ); ?></a>
 					<br><?php echo esc_html( number_format( $sample['total'] ) . ' تومان تقسیم بر ' . $qty . ' ' . $unit . ' ≈ ' . number_format( $sample['unit_price'] ) . ' تومان برای هر ' . $unit ); ?>
 				<?php if ( ! empty( $sample['observed_at'] ) ) : ?>
-						<br><small><?php echo esc_html( ( $sample['brand_name'] ?: 'برند تأییدنشده' ) . ' · ' . ( $sample['location']['city'] ?? '' ) . ' · ' . $sample['observed_at'] . ' · قیمت عادی خام: ' . $sample['rrp_price_rial'] . ' ' . $sample['currency_raw'] . ' · قیمت فروش خام: ' . $sample['selling_price_rial'] ); ?></small>
+						<br><small><?php echo esc_html( ( $sample['brand_name'] ?: 'برند تأییدنشده' ) . ' · ' . ( $sample['location']['city'] ?? 'شهر نامشخص' ) . ' · ' . $sample['observed_at'] . ' · قیمت عادی خام: ' . $sample['rrp_price_rial'] . ' ' . $sample['currency_raw'] . ' · قیمت فروش خام: ' . $sample['selling_price_rial'] . ( 'source_convention_irr' === ( $sample['currency_basis'] ?? null ) ? ' · واحد ریال بر اساس قرارداد منبع (نه فیلد پاسخ)' : '' ) ); ?></small>
 					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>
@@ -249,11 +249,14 @@ function sp_admin_page() {
 			<div class="notice notice-success"><p>ذخیره شد.</p></div>
 		<?php endif; ?>
 		<?php if ( ! $enabled ) : ?>
-			<div class="notice notice-warning"><p>دریافت و تأیید خودکار قیمت فروشگاهی تا اعتبارسنجی منبع و محدودهٔ جغرافیایی غیرفعال است. قیمت دستی همچنان قابل تغییر است.</p></div>
+			<div class="notice notice-warning"><p>دریافت قیمت فروشگاهی تا اعتبارسنجی و فعال‌سازی منبع غیرفعال است. قیمت دستی همچنان قابل تغییر است.</p></div>
 		<?php elseif ( $job ) : ?>
 			<div class="notice notice-info"><p>دریافت قیمت از سوپرمارکت دیجی‌کالا در حال انجام است. <?php echo (int) ( $job['processed'] ?? 0 ); ?> از <?php echo (int) ( $job['total'] ?? 0 ); ?> جست‌وجو انجام شده. با بازدیدهای سایت ادامه پیدا می‌کند. <a href="<?php echo esc_url( admin_url( 'admin.php?page=soodpaz' ) ); ?>">بررسی پیشرفت</a></p></div>
 		<?php elseif ( isset( $_GET['fetched'] ) && empty( $last['errors'] ) ) : ?>
 			<div class="notice notice-info"><p>بررسی فروشگاه تمام شد.</p></div>
+		<?php endif; ?>
+		<?php if ( $enabled && ! ( defined( 'SP_RETAIL_FRESH_IRR_CONFIRMED' ) && true === SP_RETAIL_FRESH_IRR_CONFIRMED ) ) : ?>
+			<div class="notice notice-info"><p>قیمت‌های بدون واحد پول صریح، تا تأیید مستقل قرارداد ریالی منبع برای تصویب مدیر نگه داشته می‌شوند. قیمت‌های قبلی تغییر نمی‌کنند.</p></div>
 		<?php endif; ?>
 		<?php if ( $worker_lock && ( is_array( $worker_lock ) ? ( $worker_lock['started'] ?? time() ) : (int) $worker_lock ) < time() - 90 ) : ?>
 			<div class="notice notice-warning"><p>قفل بررسی قیمت طولانی شده است؛ برای جلوگیری از اجرای هم‌زمان، نیاز به بررسی مدیر فنی دارد.</p></div>
@@ -269,7 +272,7 @@ function sp_admin_page() {
 
 			<h2>پیشنهادهای قیمت این هفته (<?php echo (int) count( $props ); ?>)</h2>
 			<p>
-				پس از فعال‌سازی، قیمت عادی بسته‌های موجود در محدودهٔ تأییدشدهٔ سوپرمارکت دیجی‌کالا به تومان برای هر واحد خرید تبدیل می‌شود. کالاهای ناهم‌نوع با هم ترکیب نمی‌شوند و هر پیشنهاد باید جداگانه تأیید شود.
+				پس از فعال‌سازی، قیمت عادی بسته‌های موجود در سوپرمارکت دیجی‌کالا به تومان برای هر واحد خرید تبدیل می‌شود. قیمت عمومی، قیمت قطعی شهر خاص نیست. کالاهای ناهم‌نوع با هم ترکیب نمی‌شوند و هر پیشنهاد باید جداگانه تأیید شود.
 				<?php if ( ! empty( $last['time'] ) && 'digikala_fresh' === ( $last['source'] ?? '' ) ) : ?>
 					<br><small>آخرین گرفتن قیمت: <?php echo esc_html( $jd( substr( $last['time'], 0, 10 ) ) . ' ' . substr( $last['time'], 11, 5 ) ); ?> · <?php echo esc_html( $last['summary'] ?? '' ); ?></small>
 					<?php
@@ -352,7 +355,7 @@ function sp_admin_page() {
 						<td><small><?php echo $pi['p'] ? esc_html( ( $srcs[ $pi['src'] ] ?? $pi['src'] ) . ( $pi['date'] ? ' · ' . $jd( $pi['date'] ) : '' ) ) : '<span style="color:#b32d2e">قیمت ندارد</span>'; ?></small>
 							<?php if ( ! empty( $pi['retail_approval'] ) ) : $a = $pi['retail_approval']; ?>
 								<details><summary>شواهد قیمت تأییدشده</summary>
-									<small><?php echo esc_html( ( $a['variant_name'] ?? '' ) . ' · ' . ( $a['city'] ?? '' ) . ' · ' . ( $a['observed_at'] ?? '' ) ); ?></small>
+									<small><?php echo esc_html( ( $a['variant_name'] ?? '' ) . ' · ' . sp_retail_city_label( $a['city'] ?? null ) . ' · ' . ( $a['observed_at'] ?? '' ) ); ?></small>
 									<?php foreach ( $a['brands'] ?? array() as $brand ) : ?><br><small><?php echo esc_html( $brand['brand_name'] . ' · ' . number_format( $brand['price'] ) . ' تومان' ); ?></small><?php endforeach; ?>
 									<?php if ( ! empty( $a['evidence'] ) ) : sp_retail_evidence( array( 'samples' => $a['evidence'] ), $ing['unit'] ); endif; ?>
 								</details>
