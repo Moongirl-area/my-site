@@ -23,9 +23,93 @@ function sp_retail_engine_city() {
 	return sp_vagg_canonicalize_city( SP_RETAIL_REFERENCE_CITY );
 }
 
+/** General scope is the default. A configured, invalid city must fail closed. */
+function sp_retail_scope_config_valid() {
+	if ( ! defined( 'SP_RETAIL_REFERENCE_CITY' ) || null === SP_RETAIL_REFERENCE_CITY || '' === SP_RETAIL_REFERENCE_CITY ) {
+		return true;
+	}
+	return is_string( SP_RETAIL_REFERENCE_CITY ) && null !== sp_retail_engine_city();
+}
+
 /** Explicit deployment gate, off by default until the A2 source is verified. */
 function sp_retail_engine_enabled() {
-	return defined( 'SP_RETAIL_ENGINE_ENABLED' ) && true === SP_RETAIL_ENGINE_ENABLED && null !== sp_retail_engine_city();
+	if ( ! defined( 'SP_RETAIL_ENGINE_ENABLED' ) || true !== SP_RETAIL_ENGINE_ENABLED || ! sp_retail_scope_config_valid() ) {
+		return false;
+	}
+	sp_retail_engine_load();
+	return true;
+}
+
+/** A null city is not a verified city. Only an explicit general-scope record may use it.
+ * Existing named-city records without the new scope field remain readable.
+ */
+function sp_retail_scope_matches( $record, $city ) {
+	if ( ! is_array( $record ) || ! array_key_exists( 'city', $record ) || $record['city'] !== $city ) {
+		return false;
+	}
+	if ( null === $city ) {
+		return 'general' === ( $record['scope'] ?? null );
+	}
+	sp_retail_engine_load();
+	return is_string( $city ) && '' !== $city && sp_vagg_canonicalize_city( $city ) === $city
+		&& ( ! array_key_exists( 'scope', $record ) || 'city' === $record['scope'] );
+}
+
+/** Preserve actual geography in internal evidence; general references make no location claim. */
+function sp_retail_location_matches( $location, $city ) {
+	if ( ! is_array( $location ) || ! array_key_exists( 'city', $location ) || ! is_bool( $location['verified'] ?? null )
+		|| ( null !== $location['city'] && ! is_string( $location['city'] ) ) ) {
+		return false;
+	}
+	return null === $city || ( true === $location['verified'] && $city === sp_vagg_canonicalize_city( $location['city'] ) );
+}
+
+/** The current Fresh adapter calculates from IRR. Reject explicit conflicting/unknown
+ * denominations instead of silently dividing them by ten. Missing currency is
+ * a source-convention assumption, not direct evidence from the product payload.
+ */
+function sp_retail_fresh_currency_basis( $raw ) {
+	if ( ! is_array( $raw ) ) {
+		return null;
+	}
+	$variant = $raw['default_variant'] ?? null;
+	$price = is_array( $variant ) ? ( $variant['price'] ?? null ) : null;
+	$explicit = false;
+	foreach ( array( $raw, $variant, $price ) as $part ) {
+		if ( ! is_array( $part ) ) {
+			continue;
+		}
+		foreach ( array( 'currency', 'currency_code', 'currency_unit' ) as $field ) {
+			if ( ! array_key_exists( $field, $part ) ) {
+				continue;
+			}
+			$value = $part[ $field ];
+			if ( ! is_string( $value ) || ! in_array( strtoupper( trim( $value ) ), array( 'IRR', 'RIAL', 'ریال', '﷼' ), true ) ) {
+				return null;
+			}
+			$explicit = true;
+		}
+	}
+	return $explicit ? 'explicit_irr' : 'source_convention_irr';
+}
+
+/** General-scope approval must not accept assumed currency until the operator
+ * independently verifies the source's IRR convention. Explicit IRR needs no
+ * separate convention flag. Legacy named-city rows with no basis still require
+ * source convention confirmation for fresh adoption.
+ */
+function sp_retail_sample_currency_valid( $sample, $city ) {
+	if ( ! is_array( $sample ) || 'IRR' !== ( $sample['currency_raw'] ?? null ) ) {
+		return false;
+	}
+	$basis = $sample['currency_basis'] ?? null;
+	if ( 'explicit_irr' === $basis ) {
+		return true;
+	}
+	if ( 'source_convention_irr' !== $basis && ! ( null !== $city && null === $basis ) ) {
+		return false;
+	}
+	return defined( 'SP_RETAIL_FRESH_IRR_CONFIRMED' ) && true === SP_RETAIL_FRESH_IRR_CONFIRMED;
 }
 
 /** One shared mutex for start, collection, and the admin's price decision.
@@ -56,6 +140,7 @@ function sp_retail_new_job() {
 		'version' => 1,
 		'run_id' => bin2hex( random_bytes( 16 ) ),
 		'city' => sp_retail_engine_city(),
+		'scope' => null === sp_retail_engine_city() ? 'general' : 'city',
 		'started' => current_datetime()->getTimestamp(),
 		'queue' => $queue,
 		'total' => count( $queue ),
@@ -98,6 +183,7 @@ function sp_retail_bridge_sample( $obs, $audit ) {
 		'rrp_price_rial' => $audit['price_evidence']['rrp_price_rial'],
 		'selling_price_rial' => $audit['price_evidence']['selling_price_rial'],
 		'currency_raw' => $audit['price_evidence']['currency_raw'],
+		'currency_basis' => $audit['price_evidence']['currency_basis'],
 		'available' => true,
 		'regular_price_verified' => true,
 	);
@@ -106,7 +192,7 @@ function sp_retail_bridge_sample( $obs, $audit ) {
 /**
  * Process a single freshly received response. No prior run is an input.
  * A conflicting duplicate (including available vs invalid/unavailable) never votes.
- * Compatible variants and verified reference city are isolated before aggregation.
+ * Compatible variants are isolated; an explicitly requested city is still enforced.
  */
 function sp_retail_build_candidate( $key, array $products, DateTimeInterface $observed, $city ) {
 	sp_retail_engine_load();
@@ -116,7 +202,7 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 		'status' => 'no_candidate',
 	);
 	$result = array( 'proposal' => null, 'diagnostic' => &$diagnostic );
-	if ( ! isset( sp_ingredients()[ $key ] ) || null === $city || count( $products ) > 250 ) {
+	if ( ! isset( sp_ingredients()[ $key ] ) || ( null !== $city && ( ! is_string( $city ) || sp_vagg_canonicalize_city( $city ) !== $city ) ) || count( $products ) > 250 ) {
 		sp_retail_record_reason( $diagnostic, 'invalid_collection_scope' );
 		return $result;
 	}
@@ -146,6 +232,16 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 		sp_retail_record_reason( $diagnostic, 'conflicting_product_id', $id );
 	}
 	ksort( $by_id, SORT_NUMERIC );
+	$currency_by_id = array();
+	foreach ( $by_id as $id => $raw ) {
+		$basis = sp_retail_fresh_currency_basis( $raw );
+		if ( null === $basis ) {
+			unset( $by_id[ $id ] );
+			sp_retail_record_reason( $diagnostic, 'conflicting_or_unknown_currency', $id );
+		} else {
+			$currency_by_id[ $id ] = $basis;
+		}
+	}
 	$adapter = new SP_Digikala_Fresh_Adapter();
 	$adapted = $adapter->adapt_products( $key, array_merge( array_values( $by_id ), $unidentified ), array( 'observed_at' => $observed ) );
 	$diagnostic['counts'] = $adapted['counts'];
@@ -166,8 +262,13 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 			continue;
 		}
 		$loc = $audit['location'];
-		if ( true !== ( $loc['verified'] ?? false ) || $city !== sp_vagg_canonicalize_city( $loc['city'] ?? null ) ) {
+		if ( ! sp_retail_location_matches( $loc, $city ) ) {
 			sp_retail_record_reason( $diagnostic, 'unverified_or_different_city', $id );
+			continue;
+		}
+		$audit['price_evidence']['currency_basis'] = $currency_by_id[ $id ] ?? null;
+		if ( null === $audit['price_evidence']['currency_basis'] ) {
+			sp_retail_record_reason( $diagnostic, 'unknown_currency_basis', $id );
 			continue;
 		}
 		$checked = sp_agg_validate_observation( $obs, $i, $key, $unit, $config );
@@ -261,6 +362,9 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 		foreach ( $rows as $record ) {
 			if ( isset( $used[ $record['obs']['product_id'] ] ) ) {
 				$samples[] = sp_retail_bridge_sample( $record['obs'], $record['audit'] );
+				if ( 'source_convention_irr' === $record['audit']['price_evidence']['currency_basis'] ) {
+					$reasons[] = 'currency_from_source_convention_not_payload';
+				}
 				if ( $record['review'] ) {
 					$reasons[] = 'variant_attributes_need_review';
 				}
@@ -279,6 +383,7 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 		$candidates[ $compat ] = array(
 			'p' => $p, 'src' => 'digikala_fresh', 'date' => $observed->format( 'Y-m-d' ),
 			'observed_at' => $observed->format( DATE_ATOM ), 'city' => $city,
+			'scope' => null === $city ? 'general' : 'city',
 			'compatibility_key' => $compat, 'variant_name' => $group['desc']['variant_name_fa'],
 			'samples' => $samples, 'brands' => $brands,
 			'recommended_brand_ids' => $agg['recommended_brand_ids'],
@@ -301,7 +406,7 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 
 /** One successfully parsed query contributes exactly once to this run. */
 function sp_retail_record_query( &$job, $query, array $items, DateTimeInterface $observed ) {
-	if ( ! isset( $job['queue'][ $query ] ) || ! array_is_list( $items ) || count( $items ) > 250 ) {
+	if ( ! sp_retail_scope_matches( $job, sp_retail_engine_city() ) || ! isset( $job['queue'][ $query ] ) || ! array_is_list( $items ) || count( $items ) > 250 ) {
 		return false;
 	}
 	foreach ( $job['queue'][ $query ] as $key ) {
@@ -328,7 +433,7 @@ function sp_retail_reviewable_proposals() {
 	$rows = get_option( 'sp_price_proposals', array() );
 	$city = sp_retail_engine_city();
 	if ( ! is_array( $log ) || ! is_array( $rows ) || 'complete' !== ( $log['status'] ?? '' )
-		|| empty( $log['run_id'] ) || $city !== ( $log['city'] ?? null ) ) {
+		|| empty( $log['run_id'] ) || ! sp_retail_scope_matches( $log, $city ) ) {
 		return array();
 	}
 	$now = current_datetime()->getTimestamp();
@@ -336,7 +441,7 @@ function sp_retail_reviewable_proposals() {
 	$approved = get_option( 'sp_prices', array() );
 	return array_filter( $rows, static function ( $row, $key ) use ( $log, $city, $now, $catalog, $approved ) {
 		if ( ! isset( $catalog[ $key ] ) || ! is_array( $row ) || sp_retail_decided( $row, $approved[ $key ] ?? null ) || 'digikala_fresh' !== ( $row['src'] ?? '' )
-			|| ( $row['run_id'] ?? null ) !== $log['run_id'] || $city !== ( $row['city'] ?? null )
+			|| ( $row['run_id'] ?? null ) !== $log['run_id'] || ! sp_retail_scope_matches( $row, $city )
 			|| 'candidate' !== ( $log['diagnostics'][ $key ]['status'] ?? null )
 			|| ! is_numeric( $row['p'] ?? null ) || ! is_finite( (float) $row['p'] ) || $row['p'] <= 0
 			|| empty( $row['samples'] ) || ! is_array( $row['samples'] ) ) {
@@ -346,8 +451,8 @@ function sp_retail_reviewable_proposals() {
 			$ts = sp_agg_parse_timestamp( $sample['observed_at'] ?? null );
 			if ( ! $ts || $ts['ts'] > $now || $now - $ts['ts'] > 7 * 86400
 				|| true !== ( $sample['available'] ?? false ) || true !== ( $sample['regular_price_verified'] ?? false )
-				|| true !== ( $sample['location']['verified'] ?? false )
-				|| $city !== sp_vagg_canonicalize_city( $sample['location']['city'] ?? null ) ) {
+				|| ! sp_retail_location_matches( $sample['location'] ?? null, $city )
+				|| ! sp_retail_sample_currency_valid( $sample, $city ) ) {
 				return false;
 			}
 		}
