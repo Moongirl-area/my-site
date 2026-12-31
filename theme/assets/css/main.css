@@ -2006,3 +2006,57 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 }
 
 .sp-planpick__deal{display:inline-flex!important;align-self:flex-start;border-radius:8px;background:#e6f3e7;color:#235a3d!important;padding:4px 8px;font-size:.73rem!important;font-weight:800;line-height:1.5;margin:5px 0 2px}
+
+/* بنیان‌گذار: مسیر واحد خرید، ظرفیت واقعی و قیمت یک‌ساله */
+.sp-founders-page { padding: clamp(36px, 6.5vw, 84px) 0 80px; }
+.sp-founders--purchase { grid-template-columns: 1.1fr 1fr; grid-template-areas: "intro purchase" "details purchase"; gap: 28px 46px; align-items: start; }
+.sp-founders--purchase .sp-founders__text { grid-area: intro; min-width: 0; }
+.sp-founders--purchase .sp-founders__details { grid-area: details; min-width: 0; }
+.sp-founder-kicker { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; background: #FCE9DA; color: #A34024; padding: 7px 14px; font-weight: 800; font-size: 14px; margin: 0 0 18px; }
+.sp-founders--purchase .sp-h1 { font-size: clamp(29px, 3.9vw, 46px); max-width: 15em; margin-bottom: 18px; }
+.sp-founders--purchase .sp-lead { max-width: 32em; margin-bottom: 20px; }
+.sp-founder-value { display: flex; align-items: center; gap: 13px; background: #F0F6ED; border: 1px solid #D7E6D8; border-radius: 18px; padding: 15px 16px; color: #285A3D; }
+.sp-founder-value__ico { display: grid; place-items: center; inline-size: 46px; block-size: 46px; background: #DFECDD; border-radius: 14px; flex: none; }
+.sp-founder-value b { display: block; font-size: 18px; }
+.sp-founder-value small { display: block; font-size: 13px; color: #3F614B; }
+.sp-founder-purchase { grid-area: purchase; min-width: 0; border-radius: 28px; padding: 28px; background: linear-gradient(155deg, #3A241C, #2C1C18); color: #FFF8EC; box-shadow: 0 20px 46px rgba(48,27,19,.15); position: sticky; top: 110px; border: 1px solid rgba(255,224,190,.15); }
+.sp-founder-purchase__head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sp-founder-purchase__icon { width: 49px; height: 49px; display: grid; place-items: center; border-radius: 16px; background: #FFE3C0; color: #7F3924; flex: none; }
+.sp-founder-purchase__eyebrow { font-size: 13px; color: #EED5C1; margin: 0; line-height: 1.5; }
+.sp-founder-purchase h2 { font-family: var(--display); font-size: clamp(20px, 2.3vw, 27px); color: #FFF8EC; margin: 3px 0 0; }
+.sp-founder-purchase__discount { background: #FFD9A0; color: #48291D; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-inline-start: auto; white-space: nowrap; }
+.sp-founder-price { padding: 23px 0 18px; margin: 14px 0 18px; border-top: 1px solid #FFFFFF25; border-bottom: 1px solid #FFFFFF25; }
+.sp-founder-price__old { display: block; color: #E2C5B5; font-size: 14px; }
+.sp-founder-price__total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 9px; line-height: 1.4; }
+.sp-founder-price__total bdi { font-family: var(--display); font-weight: 800; font-size: clamp(32px, 4.1vw, 53px); color: #FFF8EC; letter-spacing: -.035em; }
+.sp-founder-price__total span { font-size: 15px; color: #F0D9C4; }
+.sp-founder-price p { color: #E2C5B5; margin: 4px 0 0; font-size: 14px; }
+.sp-founder-capacity { background: #FFFFFF0C; border: 1px solid #FFFFFF20; border-radius: 17px; padding: 13px 16px; margin-bottom: 22px; }
+.sp-founder-capacity__row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sp-founder-capacity__row strong { color: #FFD9A0; font-size: 15px; }
+.sp-founder-capacity__row span { color: #E9D0BE; font-size: 12px; }
+.sp-founder-capacity__bar { display: block; width: 100%; height: 9px; border: 0; border-radius: 9px; overflow: hidden; background: #FFFFFF26; appearance: none; margin: 12px 0 8px; color: #F4AE70; }
+.sp-founder-capacity__bar::-webkit-progress-bar { background: #FFFFFF26; border-radius: 9px; }
+.sp-founder-capacity__bar::-webkit-progress-value { background: #F4AE70; border-radius: 9px; }
+.sp-founder-capacity__bar::-moz-progress-bar { background: #F4AE70; border-radius: 9px; }
+.sp-founder-capacity p { color: #E4C9BC; font-size: 12px; margin: 6px 0 0; }
+.sp-founder-purchase > .sp-btn { min-height: 58px; font-weight: 800; font-size: clamp(15px, 2vw, 18px); text-align: center; background: #C24723; box-shadow: 0 8px 18px #170A0840, inset 0 -3px 0 #00000022; }
+.sp-founder-purchase > .sp-btn:hover { background: #AB371B; }
+.sp-founder-purchase__hint { text-align: center; color: #E4C9BC; font-size: 13px; margin: 9px 0 0; }
+.sp-founder-guarantee { display: flex; align-items: center; gap: 10px; border-top: 1px solid #FFFFFF25; margin-top: 20px; padding-top: 15px; color: #FFE3C0; }
+.sp-founder-guarantee b { display: block; font-size: 14px; color: #FFF8EC; }
+.sp-founder-guarantee small { display: block; color: #E4C9BC; font-size: 12px; }
+.sp-founders--purchase .sp-founders__details > .sp-h3 { margin-top: 18px; }
+.sp-founders--purchase .sp-perks { margin-top: 13px; }
+@media (max-width: 1000px) {
+	.sp-founders--purchase { grid-template-columns: 1fr; grid-template-areas: "intro" "purchase" "details"; gap: 22px; }
+	.sp-founder-purchase { position: static; max-width: 600px; width: 100%; }
+	.sp-founders-page { padding-top: 30px; }
+}
+@media (max-width: 480px) {
+	.sp-founder-purchase { padding: 19px; border-radius: 22px; }
+	.sp-founder-purchase__discount { margin-inline-start: 0; }
+	.sp-founders--purchase .sp-perks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+	.sp-founders--purchase .sp-perk { padding: 11px; }
+	.sp-founder-price__total bdi { font-size: clamp(30px, 10vw, 42px); }
+}

@@ -1,104 +1,77 @@
 <?php
 /* صفحه‌ی عضو بنیان‌گذار (نامک: founders) */
 get_header();
-$sp_s     = sp_settings();
+$sp_s       = sp_settings();
 $sp_founder = sp_founder_price();
+$sp_year    = (int) $sp_s['price_year'];
+$sp_saving  = max( 0, $sp_year - $sp_founder );
 $sp_discount = sp_pay_founder_savings();
-$sp_state = isset( $_GET['sp'] ) ? sanitize_key( wp_unslash( $_GET['sp'] ) ) : '';
+$sp_renew   = (bool) sp_is_founder();
+$sp_left    = '' === $sp_s['founders_left'] ? null : max( 0, min( 50, (int) $sp_s['founders_left'] ) );
+$sp_sold_out = ! $sp_renew && null !== $sp_left && 0 === $sp_left;
 ?>
 
-<section class="sp-section">
-	<div class="sp-wrap sp-founders">
+<section class="sp-section sp-founders-page">
+	<div class="sp-wrap sp-founders sp-founders--purchase">
 		<div class="sp-founders__text">
-			<p class="sp-script">فقط ۵۰ نفر</p>
-			<h1 class="sp-h1">عضو بنیان‌گذار سودپز شو</h1>
-			<p class="sp-lead">پنجاه نفر اول، سودپز پرو رو سالی <b><?php echo esc_html( sp_fa( $sp_founder ) ); ?> تومان</b> می‌گیرن<?php if ( $sp_discount > 0 ) : ?>، <?php echo esc_html( sp_fa( $sp_discount ) ); ?>٪ کمتر از قیمت سالانهٔ <?php echo esc_html( sp_fa( $sp_s['price_year'] ) ); ?> تومان<?php endif; ?>. تا وقتی اشتراکت رو تمدید کنی، قیمت بنیان‌گذاریت ثابت می‌مونه. برای قنادهای خونگی و آشپزهای غذای خانگی.</p>
-			<?php if ( '' !== $sp_s['founders_left'] ) : ?>
-				<p class="sp-note"><?php echo esc_html( sp_fa( $sp_s['founders_left'] ) ); ?> جا از ۵۰ تا مونده.</p>
+			<p class="sp-founder-kicker"><?php echo sp_icon( 'spark', 18 ); ?><?php echo $sp_renew ? 'ویژه‌ی اعضای بنیان‌گذار' : 'فرصت ویژه‌ی ۵۰ عضو اول'; ?></p>
+			<h1 class="sp-h1"><?php echo $sp_renew ? 'یک سال دیگه با سودپز، با همون قیمت ثابت' : 'عضو بنیان‌گذار سودپز شو'; ?></h1>
+			<p class="sp-lead"><?php if ( $sp_renew ) : ?>قیمت اختصاصی تمدیدت محفوظ می‌مونه. یک سال دیگه از همه‌ی امکانات پرو استفاده کن.<?php else : ?>برای کسب‌وکار خونگیت، یه سال کامل سودپز پرو داشته باش و تا وقتی اشتراکت رو تمدید می‌کنی، قیمت بنیان‌گذاریت ثابت بمونه.<?php endif; ?></p>
+			<?php if ( ! $sp_renew && $sp_saving > 0 ) : ?>
+				<div class="sp-founder-value"><span class="sp-founder-value__ico"><?php echo sp_icon( 'lock', 24 ); ?></span><div><b><?php echo esc_html( sp_fa( $sp_saving ) ); ?> تومان کمتر پرداخت کن</b><small>نسبت به قیمت عادی پرو سالانه، با همان امکانات.</small></div></div>
 			<?php endif; ?>
+		</div>
 
+		<div class="sp-founder-purchase" id="join" aria-labelledby="sp-founder-offer-title">
+			<div class="sp-founder-purchase__head">
+				<span class="sp-founder-purchase__icon"><?php echo sp_icon( 'spark', 28 ); ?></span>
+				<div><p class="sp-founder-purchase__eyebrow"><?php echo $sp_renew ? 'عضویت اختصاصی شما' : 'پیشنهاد محدود بنیان‌گذار'; ?></p><h2 id="sp-founder-offer-title">پرو بنیان‌گذار</h2></div>
+				<?php if ( $sp_discount > 0 ) : ?><span class="sp-founder-purchase__discount"><?php echo esc_html( sp_fa( $sp_discount ) ); ?>٪ کمتر از سالانه</span><?php endif; ?>
+			</div>
+			<div class="sp-founder-price">
+				<span class="sp-founder-price__old"><?php if ( $sp_saving > 0 ) : ?>قیمت عادی: <s><?php echo esc_html( sp_fa( $sp_year ) ); ?> تومان</s><?php else : ?>اشتراک یک‌ساله<?php endif; ?></span>
+				<div class="sp-founder-price__total"><bdi dir="ltr"><?php echo esc_html( sp_fa( $sp_founder ) ); ?></bdi><span>تومان</span></div>
+				<p>برای یک سال کامل · پرداخت یکجا</p>
+			</div>
+			<?php if ( ! $sp_renew ) : ?>
+				<div class="sp-founder-capacity">
+					<div class="sp-founder-capacity__row">
+						<strong><?php if ( $sp_sold_out ) : ?>ظرفیت تکمیل شده<?php elseif ( null !== $sp_left ) : ?>فقط <?php echo esc_html( sp_fa( $sp_left ) ); ?> جای خالی باقی مونده<?php else : ?>ویژه‌ی ۵۰ نفر اول<?php endif; ?></strong>
+						<?php if ( null !== $sp_left ) : ?><span><?php echo esc_html( sp_fa( 50 - $sp_left ) ); ?> از ۵۰</span><?php endif; ?>
+					</div>
+					<?php if ( null !== $sp_left ) : ?>
+						<progress class="sp-founder-capacity__bar" value="<?php echo esc_attr( 50 - $sp_left ); ?>" max="50" aria-label="ظرفیت تکمیل‌شده بنیان‌گذاران"></progress>
+					<?php endif; ?>
+					<p><?php echo $sp_sold_out ? 'می‌تونی سایر پلن‌های پرو رو ببینی.' : 'این قیمت ویژه تا تکمیل ظرفیت ۵۰ عضو اول در دسترسه.'; ?></p>
+				</div>
+			<?php endif; ?>
+			<?php if ( $sp_sold_out ) : ?>
+				<a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">دیدن پلن‌های پرو</a>
+			<?php else : ?>
+				<a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?><?php echo $sp_renew ? 'تمدید عضویت و پرداخت' : 'همین الان بنیان‌گذار شو'; ?></a>
+				<p class="sp-founder-purchase__hint">کارت‌به‌کارت و ارسال رسید از میز کار</p>
+			<?php endif; ?>
+			<div class="sp-founder-guarantee"><?php echo sp_icon( 'refund', 22 ); ?><div><b>۷ روز ضمانت بازگشت وجه</b><small>اگه راضی نبودی، هزینه‌ی پرداختی‌ت برمی‌گرده.</small></div></div>
+		</div>
+
+		<div class="sp-founders__details">
+			<h2 class="sp-h3">با عضویت بنیان‌گذار چی به دست میاری؟</h2>
 			<div class="sp-perks">
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#E8673C"><?php echo sp_icon( 'spark', 22 ); ?></span><b>پرو کامل، قبل از همه</b><small>هر امکان تازه، اول دست شما می‌رسه.</small></div>
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#149C98"><?php echo sp_icon( 'book', 22 ); ?></span><b>دستورهات رو ما وارد می‌کنیم</b><small>کیک یا غذا؛ برای ۳۰ نفر اول، رایگان.</small></div>
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#8A4FBF"><?php echo sp_icon( 'users', 22 ); ?></span><b>گروه بنیان‌گذارها</b><small>بگو چی کم داری. اول برای شما ساخته می‌شه.</small></div>
-				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#E9A23B"><?php echo sp_icon( 'lock', 22 ); ?></span><b>قیمت قفل، برای همیشه</b><small>سالی <?php echo esc_html( sp_fa( $sp_founder ) ); ?> تومان، تا هر وقت که تمدید کنی.</small></div>
+				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#E9A23B"><?php echo sp_icon( 'lock', 22 ); ?></span><b>قیمت قفل‌شده‌ی تمدید</b><small>سالی <?php echo esc_html( sp_fa( $sp_founder ) ); ?> تومان، تا هر وقت که تمدید کنی.</small></div>
 			</div>
-
+			<?php if ( ! $sp_sold_out ) : ?>
 			<h2 class="sp-h3">چطوری عضو بشم؟</h2>
 			<ol class="sp-howto">
-				<li>فرم کنار رو پر کن (یه دقیقه هم طول نمی‌کشه).</li>
-				<li>تا ۲۴ ساعت بهت پیام می‌دیم و شماره‌کارت رو می‌فرستیم.</li>
-				<li>رسید واریز رو بفرست. تا ۲۴ ساعت بعد، عضویتت فعاله.</li>
+				<li>دکمه‌ی بنیان‌گذار شو رو بزن و وارد حساب سودپزت شو.</li>
+				<li>مبلغ اشتراک رو کارت‌به‌کارت کن و عکس رسید رو از میز کارت بفرست.</li>
+				<li>پس از بررسی و تأیید رسید (حداکثر تا ۲۴ ساعت)، اشتراک پروت فعال می‌شه.</li>
 			</ol>
-			<p class="sp-small">تا ۷ روز بعد از پرداخت، اگه پشیمون شدی، بدون هیچ سؤالی پولت برمی‌گرده.</p>
-		</div>
-
-		<div class="sp-founders__form" id="join">
-			<?php if ( 'sent' === $sp_state ) : ?>
-				<div class="sp-verdict sp-verdict--good" role="status">
-					<b>رسید، مرسی!</b><br>جات نگه داشته شد. تا ۲۴ ساعت بهت پیام می‌دیم.<br>
-					<a class="sp-btn sp-btn--coral sp-btn--sm" style="margin-top:12px" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>">یا همین الان پرداخت کن</a>
-				</div>
-			<?php else : ?>
-				<?php if ( 'invalid' === $sp_state ) : ?>
-					<div class="sp-verdict sp-verdict--bad" role="alert">اسم و شماره‌ی موبایلت رو کامل بنویس (مثل ۰۹۱۲۱۲۳۴۵۶۷).</div>
-				<?php elseif ( 'expired' === $sp_state ) : ?>
-					<div class="sp-verdict sp-verdict--warn" role="alert">صفحه خیلی وقت باز مونده بود. یه بار دیگه بفرست.</div>
-				<?php endif; ?>
-				<div class="sp-buynow">
-					<b>همین الان بنیان‌گذار شو</b>
-					<p>اگه تصمیمت رو گرفتی، لازم نیست منتظر بمونی: عضو شو، مبلغ رو کارت‌به‌کارت کن و رسیدش رو توی میز کارت بفرست. حداکثر تا ۲۴ ساعت پروت فعال می‌شه.</p>
-					<a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?>عضو شو و پرداخت کن</a>
-				</div>
-				<p class="sp-or"><span>یا فعلاً فقط جات رو نگه دار</span></p>
-				<h2>جات رو نگه دار</h2>
-				<form class="sp-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<input type="hidden" name="action" value="sp_founder">
-					<input type="hidden" name="sp_nonce" value="<?php echo esc_attr( wp_create_nonce( 'sp_founder' ) ); ?>">
-					<div class="sp-hp" aria-hidden="true"><label>وبسایت <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-
-					<div class="sp-field">
-						<label for="f-name">اسمت</label>
-						<input id="f-name" name="name" type="text" required autocomplete="name">
-					</div>
-					<div class="sp-field">
-						<label for="f-mobile">موبایل</label>
-						<input id="f-mobile" name="mobile" type="tel" required inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷" dir="ltr">
-					</div>
-					<div class="sp-field">
-						<label for="f-city">شهر</label>
-						<input id="f-city" name="city" type="text" autocomplete="address-level2">
-					</div>
-					<div class="sp-field">
-						<label for="f-insta">پیج اینستاگرام (اختیاری)</label>
-						<input id="f-insta" name="instagram" type="text" dir="ltr" placeholder="@">
-					</div>
-					<div class="sp-field">
-						<span class="sp-label" id="f-kitchen-l"><b>چی می‌پزی؟</b></span>
-						<div class="sp-radios" role="radiogroup" aria-labelledby="f-kitchen-l">
-							<label><input type="radio" name="kitchen" value="sweet"> کیک و شیرینی</label>
-							<label><input type="radio" name="kitchen" value="food"> غذای خانگی</label>
-							<label><input type="radio" name="kitchen" value="both"> هر دو</label>
-						</div>
-					</div>
-					<div class="sp-field">
-						<label for="f-note">بیشتر چی می‌پزی و هفته‌ای حدوداً چند تا سفارش داری؟ (اختیاری)</label>
-						<textarea id="f-note" name="note" rows="3"></textarea>
-					</div>
-					<button class="sp-btn sp-btn--coral sp-btn--block" type="submit">جام رو نگه دار</button>
-					<p class="sp-small">شماره‌ت فقط برای همین پیام استفاده می‌شه. تبلیغ نمی‌فرستیم.</p>
-				</form>
+			<p class="sp-small">عضویت بنیان‌گذار با پرداخت و تأیید رسید تکمیل می‌شه.</p>
 			<?php endif; ?>
 		</div>
 	</div>
 </section>
-
-<script>
-(function () {
-	// انتخاب پیش‌فرض «چی می‌پزی؟» از سوئیچ شیرینی | غذا
-	var k = document.documentElement.getAttribute('data-k');
-	var r = document.querySelector('.sp-radios input[value="' + k + '"]');
-	if (r && !document.querySelector('.sp-radios input:checked')) { r.checked = true; }
-})();
-</script>
 <?php get_footer(); ?>

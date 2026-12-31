@@ -65,3 +65,19 @@ ob_start();require __DIR__.'/../theme/page-pricing.php';$render=ob_get_clean();
 foreach(array('199,000','1,990,000','999,000','398,000','166,000','83,000') as $amount)check(strpos($render,$amount)!==false,'pricing template renders '.$amount);
 foreach(array('founder','year','month') as $key)check(strpos($render,esc_url(sp_buy_url($key)))!==false,'pricing template preserves '.$key.' purchase route');
 check(strpos($render,'نه پرداخت ماهانه')!==false&&strpos($render,'پرداخت یکجا')!==false,'billing period transparent');
+
+// Direct founder enrollment only; no unpaid reservations or fake scarcity.
+$options['sp_settings']['founders_left']=9;
+ob_start();require __DIR__.'/../theme/page-founders.php';$founders=ob_get_clean();
+check(strpos($founders,'9 جای خالی')!==false&&strpos($founders,'value="41"')!==false,'founder capacity reflects configured remaining places');
+check(strpos($founders,'999,000')!==false&&strpos($founders,'991,000')!==false,'founder checkout presents correct price and savings');
+check(strpos($founders,esc_url(sp_buy_url('founder')))!==false,'founder purchase goes directly to selected payment plan');
+check(strpos($founders,'<form')===false&&strpos($founders,'جات رو نگه دار')===false,'unpaid reservation form and copy removed');
+$options['sp_settings']['founders_left']='';
+ob_start();require __DIR__.'/../theme/page-founders.php';$founders=ob_get_clean();
+check(strpos($founders,'<progress')===false&&strpos($founders,'جای خالی باقی مونده')===false,'unknown capacity never invents remaining places');
+$options['sp_settings']['founders_left']=0;
+ob_start();require __DIR__.'/../theme/page-founders.php';$founders=ob_get_clean();
+check(strpos($founders,'ظرفیت تکمیل شده')!==false&&strpos($founders,esc_url(sp_buy_url('founder')))===false,'sold-out founder landing page does not invite new purchases');
+$legacy=file_get_contents(__DIR__.'/../theme/inc/leads.php');
+check(strpos($legacy,'register_post_type( \'sp_lead\'')!==false&&strpos($legacy,'wp_insert_post(')===false&&strpos($legacy,'wp_mail(')===false,'old lead archive remains readable and old endpoint cannot create leads');

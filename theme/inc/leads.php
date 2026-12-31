@@ -1,7 +1,6 @@
 <?php
 /**
- * فرم «عضو بنیان‌گذار»: هر درخواست در پیشخوان (سودپز ← درخواست‌ها) ذخیره می‌شود
- * و یک ایمیل هم به ایمیل مدیر سایت فرستاده می‌شود.
+ * آرشیو درخواست‌های قدیمی بنیان‌گذار. ثبت درخواست بدون پرداخت غیرفعال است.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -55,56 +54,11 @@ add_action( 'add_meta_boxes_sp_lead', function () {
 	} );
 } );
 
-/* دریافت فرم */
+/* مسیر قدیمی فرم: دیگر رزرو جدید ایجاد نمی‌کند و اطلاعاتی ذخیره نمی‌شود. */
 add_action( 'admin_post_nopriv_sp_founder', 'sp_handle_founder_form' );
 add_action( 'admin_post_sp_founder', 'sp_handle_founder_form' );
 
 function sp_handle_founder_form() {
-	$back = sp_url( 'founders' );
-
-	if ( ! isset( $_POST['sp_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sp_nonce'] ) ), 'sp_founder' ) ) {
-		wp_safe_redirect( add_query_arg( 'sp', 'expired', $back ) . '#join' );
-		exit;
-	}
-	// تله‌ی ربات: این فیلد برای آدم دیده نمی‌شود.
-	if ( ! empty( $_POST['website'] ) ) {
-		wp_safe_redirect( add_query_arg( 'sp', 'sent', $back ) . '#join' );
-		exit;
-	}
-
-	$name      = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
-	$mobile    = isset( $_POST['mobile'] ) ? preg_replace( '/\D/', '', sp_en_digits( wp_unslash( $_POST['mobile'] ) ) ) : '';
-	$city      = isset( $_POST['city'] ) ? sanitize_text_field( wp_unslash( $_POST['city'] ) ) : '';
-	$instagram = isset( $_POST['instagram'] ) ? sanitize_text_field( wp_unslash( $_POST['instagram'] ) ) : '';
-	$kitchens  = array( 'sweet' => 'شیرینی', 'food' => 'غذا', 'both' => 'هر دو' );
-	$kitchen   = isset( $_POST['kitchen'] ) ? sanitize_key( wp_unslash( $_POST['kitchen'] ) ) : '';
-	$kitchen   = isset( $kitchens[ $kitchen ] ) ? $kitchens[ $kitchen ] : '';
-	$note      = isset( $_POST['note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['note'] ) ) : '';
-
-	if ( preg_match( '/^98(9\d{9})$/', $mobile, $m ) ) {
-		$mobile = '0' . $m[1];
-	}
-	if ( '' === $name || ! preg_match( '/^09\d{9}$/', $mobile ) ) {
-		wp_safe_redirect( add_query_arg( 'sp', 'invalid', $back ) . '#join' );
-		exit;
-	}
-
-	$id = wp_insert_post( array(
-		'post_type'   => 'sp_lead',
-		'post_status' => 'private',
-		'post_title'  => $name,
-	) );
-	if ( $id && ! is_wp_error( $id ) ) {
-		foreach ( compact( 'mobile', 'kitchen', 'city', 'instagram', 'note' ) as $key => $val ) {
-			update_post_meta( $id, '_sp_' . $key, $val );
-		}
-		wp_mail(
-			get_option( 'admin_email' ),
-			'درخواست جدید بنیان‌گذار سودپز: ' . $name,
-			"نام: $name\nموبایل: $mobile\nآشپزخونه: $kitchen\nشهر: $city\nاینستاگرام: $instagram\nتوضیح: $note\n\nهمه‌ی درخواست‌ها: " . admin_url( 'edit.php?post_type=sp_lead' )
-		);
-	}
-
-	wp_safe_redirect( add_query_arg( 'sp', 'sent', $back ) . '#join' );
+	wp_safe_redirect( sp_url( 'founders' ) . '#join', 303 );
 	exit;
 }
