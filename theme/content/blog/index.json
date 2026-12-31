@@ -1,5 +1,5 @@
 {
- "version": "7bf17926f9fe0298fff7c6024ee1789b",
+ "version": "91878e144b31e44cf6f74768214cb1f7",
  "posts": [
   "cake-pricing/homemade-cake-price-guide",
   "home-food/home-food-price-guide",
@@ -47,6 +47,8 @@
   "cost-breakdown/bread-pudding-dessert-cost",
   "cake-pricing/margin-common-mistakes",
   "home-food/home-food-price-mistakes",
-  "home-business/customer-bargaining"
+  "home-business/customer-bargaining",
+  "packaging/delivery-cost-home-food",
+  "home-business/price-list-story"
  ]
 }
