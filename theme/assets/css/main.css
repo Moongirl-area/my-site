@@ -2060,3 +2060,16 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 	.sp-founders--purchase .sp-perk { padding: 11px; }
 	.sp-founder-price__total bdi { font-size: clamp(30px, 10vw, 42px); }
 }
+
+/* Founder enrollment: keep each label and explanation in one RTL text column. */
+.sp-founders--purchase .sp-founder-steps { display: grid; gap: 10px; margin: 12px 0; }
+.sp-founders--purchase .sp-founder-steps li { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 13px; padding: 13px 15px; border: 1px solid #E4DAD0; border-radius: 16px; background: #fff; }
+.sp-founders--purchase .sp-founder-steps li::before { width: 38px; height: 38px; background: #FCE9DA; color: #A34024; font-size: 17px; }
+.sp-founder-steps__content { min-width: 0; text-align: start; }
+.sp-founder-steps__content > b { display: block; font-weight: 800; font-size: 16px; line-height: 1.6; margin: 0 0 2px; }
+.sp-founder-steps__content > span { display: block; font-size: 14px; line-height: 1.9; color: #5D554D; overflow-wrap: break-word; }
+.sp-founders--purchase .sp-founder-steps__note { margin: 12px 0 0; padding: 12px 15px; border-radius: 12px; background: #F0F6ED; color: #285A3D; font-size: 13px; line-height: 1.9; text-align: start; }
+@media (max-width: 480px) {
+  .sp-founders--purchase .sp-founder-steps li { grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 11px 12px; }
+  .sp-founders--purchase .sp-founder-steps li::before { width: 34px; height: 34px; }
+}
