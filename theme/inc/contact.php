@@ -39,9 +39,19 @@ function sp_support_replies( $id ) {
 function sp_support_post_text( $key ) {
 	return isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? wp_unslash( $_POST[ $key ] ) : '';
 }
-function sp_support_contact_method( $reach ) {
-	if ( is_email( $reach ) ) { return sanitize_email( $reach ); }
-	return preg_match( '/^[+0-9۰-۹٠-٩() .-]+$/u', $reach ) ? sp_norm_mobile( $reach ) : '';
+function sp_support_mobile( $value ) {
+	return preg_match( '/^[+0-9۰-۹٠-٩() .-]+$/u', $value ) ? sp_norm_mobile( $value ) : '';
+}
+/** پیام‌های قبلی ممکن است ایمیل را در فیلد قدیمی راه ارتباط داشته باشند. */
+function sp_support_email( $id ) {
+	$email = get_post_meta( $id, '_sp_email', true );
+	if ( is_email( $email ) ) { return sanitize_email( $email ); }
+	$legacy = get_post_meta( $id, '_sp_mobile', true );
+	return is_email( $legacy ) ? sanitize_email( $legacy ) : '';
+}
+function sp_support_phone( $id ) {
+	$legacy = get_post_meta( $id, '_sp_mobile', true );
+	return is_email( $legacy ) ? '' : (string) $legacy;
 }
 
 add_action( 'template_redirect', function () {
@@ -52,7 +62,7 @@ add_action( 'template_redirect', function () {
 }, 0 );
 
 add_filter( 'manage_sp_msg_posts_columns', function () {
-	return array( 'cb' => '<input type="checkbox">', 'title' => 'نام', 'mobile' => 'راه ارتباط', 'topic' => 'موضوع', 'sp_status' => 'وضعیت', 'date' => 'تاریخ' );
+	return array( 'cb' => '<input type="checkbox">', 'title' => 'نام', 'mobile' => 'ایمیل / موبایل', 'topic' => 'موضوع', 'sp_status' => 'وضعیت', 'date' => 'تاریخ' );
 } );
 add_action( 'manage_sp_msg_posts_custom_column', function ( $col, $id ) {
 	if ( 'sp_status' === $col ) {
@@ -61,8 +71,12 @@ add_action( 'manage_sp_msg_posts_custom_column', function ( $col, $id ) {
 		echo '<strong style="color:' . esc_attr( $colors[ $s ] ) . '">' . esc_html( sp_support_statuses()[ $s ] ) . '</strong>';
 	} elseif ( 'mobile' === $col && sp_support_owner( $id ) ) {
 		echo 'میز کار کاربر';
-	} elseif ( in_array( $col, array( 'mobile', 'topic' ), true ) ) {
-		echo esc_html( get_post_meta( $id, '_sp_' . $col, true ) );
+	} elseif ( 'mobile' === $col ) {
+		$email = sp_support_email( $id ); $phone = sp_support_phone( $id );
+		echo esc_html( $email ?: 'بدون ایمیل (پیام قدیمی)' );
+		if ( $phone ) { echo '<br><small dir="ltr">' . esc_html( $phone ) . '</small>'; }
+	} elseif ( 'topic' === $col ) {
+		echo esc_html( get_post_meta( $id, '_sp_topic', true ) );
 	}
 }, 10, 2 );
 add_action( 'restrict_manage_posts', function ( $type ) {
@@ -94,12 +108,18 @@ function sp_handle_contact_form() {
 
 	$uid = get_current_user_id(); // فقط هویت نشست؛ ایمیل/موبایل مهمان هرگز به حساب وصل نمی‌شود.
 	$name = $uid ? wp_get_current_user()->display_name : sanitize_text_field( sp_support_post_text( 'name' ) );
-	$reach = $uid ? '' : sp_support_contact_method( sanitize_text_field( sp_support_post_text( 'reach' ) ) );
+	$email_raw = $uid ? '' : trim( sp_support_post_text( 'email' ) );
+	// فرم قدیمی فقط اگر راه ارتباط یک ایمیل معتبر باشد پذیرفته می‌شود.
+	if ( ! $uid && ! isset( $_POST['email'] ) ) { $email_raw = trim( sp_support_post_text( 'reach' ) ); }
+	$email = is_email( $email_raw ) && strlen( $email_raw ) <= 190 ? sanitize_email( $email_raw ) : '';
+	$phone_raw = $uid ? '' : trim( sp_support_post_text( 'mobile' ) );
+	$phone = $phone_raw ? sp_support_mobile( $phone_raw ) : '';
 	$topic = sanitize_key( sp_support_post_text( 'topic' ) );
 	$message = sanitize_textarea_field( sp_support_post_text( 'message' ) );
 	$topics = sp_contact_topics();
 	$topic_l = $topics[ $topic ] ?? $topics['other'];
-	if ( '' === $name || mb_strlen( $name ) > 120 || ( ! $uid && ! $reach ) || mb_strlen( $message ) < 5 || mb_strlen( $message ) > 4000 ) { sp_support_redirect( 'invalid' ); }
+	if ( '' === $name || mb_strlen( $name ) > 120 || ( ! $uid && ! $email ) || mb_strlen( $message ) < 5 || mb_strlen( $message ) > 4000 ) { sp_support_redirect( 'invalid' ); }
+	if ( ! $uid && $phone_raw && ! $phone ) { sp_support_redirect( 'mobile_invalid' ); }
 
 	$key = 'sp_support_rate_' . substr( wp_hash( $uid ? 'user:' . $uid : 'ip:' . ( $_SERVER['REMOTE_ADDR'] ?? '' ) ), 0, 32 );
 	$count = (int) get_transient( $key );
@@ -109,7 +129,7 @@ function sp_handle_contact_form() {
 	if ( ! $id || is_wp_error( $id ) ) { sp_support_redirect( 'error' ); }
 	$ok = update_post_meta( $id, '_sp_support_owner', $uid );
 	if ( false === $ok ) { wp_delete_post( $id, true ); sp_support_redirect( 'error' ); }
-	if ( false === update_post_meta( $id, '_sp_mobile', $reach ) || false === update_post_meta( $id, '_sp_topic', $topic_l ) || false === update_post_meta( $id, '_sp_support_status', 'new' ) ) {
+	if ( false === update_post_meta( $id, '_sp_email', $email ) || false === update_post_meta( $id, '_sp_mobile', $phone ) || false === update_post_meta( $id, '_sp_topic', $topic_l ) || false === update_post_meta( $id, '_sp_support_status', 'new' ) ) {
 		wp_delete_post( $id, true );
 		sp_support_redirect( 'error' );
 	}
@@ -137,11 +157,11 @@ function sp_support_admin_box( $post ) {
 	if ( ! current_user_can( 'manage_options' ) ) { return; }
 	$id = $post->ID;
 	$uid = sp_support_owner( $id );
-	$reach = get_post_meta( $id, '_sp_mobile', true );
+	$reach = sp_support_email( $id );
 	wp_nonce_field( 'sp_support_reply_' . $id, 'sp_support_reply_nonce' );
 	?>
 	<p><strong>موضوع:</strong> <?php echo esc_html( get_post_meta( $id, '_sp_topic', true ) ); ?> · <strong>شماره پیام:</strong> <?php echo esc_html( sp_fa( $id ) ); ?></p>
-	<p><strong>مسیر پاسخ:</strong> <?php echo $uid ? 'میز کار عضو + اعلان' : esc_html( $reach ?: 'راه ارتباط ثبت نشده' ); ?></p>
+	<p><strong>مسیر پاسخ:</strong> <?php echo $uid ? 'میز کار عضو + اعلان' : esc_html( $reach ?: 'بدون ایمیل (پیام قدیمی)' ); ?><?php if ( ! $uid && sp_support_phone( $id ) ) : ?> · موبایل: <bdi dir="ltr"><?php echo esc_html( sp_support_phone( $id ) ); ?></bdi><?php endif; ?></p>
 	<div style="background:#f6f3ee;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere"><?php echo esc_html( $post->post_content ); ?></div>
 	<?php foreach ( sp_support_replies( $id ) as $reply ) : ?>
 		<div style="border-inline-start:3px solid #149c98;padding:8px 12px;margin:12px 0;background:#f5faf8">
@@ -156,7 +176,7 @@ function sp_support_admin_box( $post ) {
 	<?php elseif ( is_email( $reach ) ) : ?>
 		<p>دکمه ارسال، پاسخ را به ایمیل ثبت‌شده می‌فرستد. قبول پیام توسط سرویس ایمیل به معنی تضمین تحویل نیست.</p>
 	<?php else : ?>
-		<p>برای پیام‌های موبایلی ابتدا خارج از سایت پاسخ بده و سپس متن را به‌عنوان سابقه ثبت کن. پیامک خودکار ارسال نمی‌شود.</p>
+		<p>این پیام قدیمی ایمیل ندارد؛ فعلاً امکان ارسال پاسخ از سایت نیست. فقط اگر قبلاً خارج از سایت پاسخ داده‌ای، متن را به‌عنوان سابقه ثبت کن.</p>
 	<?php endif; ?>
 	<p><button type="submit" class="button button-primary" name="sp_support_send" value="1"><?php echo $uid || is_email( $reach ) ? 'ارسال پاسخ' : 'ثبت پاسخ ارسال‌شده'; ?></button> <span class="description">برای تغییر وضعیت بدون ارسال، دکمه به‌روزرسانی وردپرس را بزن.</span></p>
 	<?php
@@ -171,7 +191,7 @@ add_action( 'save_post_sp_msg', function ( $id, $post ) {
 	$result = 'invalid';
 	if ( mb_strlen( $body ) > 0 && mb_strlen( $body ) <= 4000 ) {
 		$uid = sp_support_owner( $id );
-		$reach = get_post_meta( $id, '_sp_mobile', true );
+		$reach = sp_support_email( $id );
 		// جلوگیری از ارسال تکراری همان پاسخ در بازفرستادن فرم.
 		$hash = hash( 'sha256', $id . '|' . sp_support_post_text( 'sp_support_reply_nonce' ) . '|' . $body );
 		$prior = get_post_meta( $id, '_sp_support_reply_key', true );
