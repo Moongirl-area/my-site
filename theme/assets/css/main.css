@@ -2073,3 +2073,100 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
   .sp-founders--purchase .sp-founder-steps li { grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 11px 12px; }
   .sp-founders--purchase .sp-founder-steps li::before { width: 34px; height: 34px; }
 }
+
+/* Founder landing page: premium, focused offer, benefits and enrollment journey. */
+.sp-founders-page--premium { position: relative; overflow: clip; padding: clamp(30px, 5.4vw, 68px) 0 clamp(48px, 7vw, 90px); background: radial-gradient(ellipse at 75% 8%, #FFEDD7 0, transparent 45%), #F4F1EC; }
+.sp-founders-page--premium .sp-founders--purchase { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); grid-template-areas: "intro purchase" "details details"; align-items: center; gap: 36px clamp(24px, 5vw, 64px); }
+.sp-founders-page--premium .sp-founders__text { padding: 16px 0 22px; }
+.sp-founders-page--premium .sp-founder-kicker { margin: 0 0 20px; background: #FFE5C9; border: 1px solid #EBC7A0; color: #8C381E; padding: 8px 14px; }
+.sp-founders-page--premium .sp-h1 { font-size: clamp(33px, 4.8vw, 61px); line-height: 1.28; font-weight: 800; max-width: 12em; margin: 0 0 20px; letter-spacing: -.02em; }
+.sp-founders-page--premium .sp-h1 span { color: #B34423; display: block; }
+.sp-founders-page--premium .sp-lead { font-size: clamp(15px, 1.7vw, 19px); line-height: 1.95; color: #61564D; margin: 0 0 23px; max-width: 31em; }
+.sp-founders-page--premium .sp-founder-value { background: #FFFDF9; border: 1px solid #DBC9B5; padding: 15px 17px; border-radius: 18px; max-width: 470px; box-shadow: 0 5px 20px #6D4B2710; }
+.sp-founders-page--premium .sp-founder-value__ico { background: #E5F0E2; color: #285A3D; width: 48px; height: 48px; }
+.sp-founders-page--premium .sp-founder-value b { font-size: clamp(17px, 2vw, 22px); }
+.sp-founder-highlights { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.sp-founder-highlights span { display: inline-flex; align-items: center; gap: 7px; color: #604336; font-weight: 700; font-size: 13px; padding: 8px 12px; border-radius: 999px; background: #FFFFFFA8; border: 1px solid #EAD7C5; }
+.sp-founder-highlights svg { color: #B64B2D; flex: none; }
+.sp-founders-page--premium .sp-founder-purchase { position: relative; top: auto; padding: clamp(21px, 3vw, 34px); border: 1px solid #835741; border-radius: 28px; background: radial-gradient(ellipse at 85% 0%, #593A2B, transparent 55%), #34231E; box-shadow: 0 24px 60px #3D261B28, inset 0 1px 0 #FFFFFF13; }
+.sp-founders-page--premium .sp-founder-purchase__icon { background: #FFE3C0; border-radius: 14px; box-shadow: 0 4px 0 #BA8664; }
+.sp-founders-page--premium .sp-founder-purchase__discount { background: #FFE0AA; color: #533322; }
+.sp-founders-page--premium .sp-founder-price { margin: 20px 0 18px; padding: 18px 0; border-color: #FFFFFF2D; }
+.sp-founders-page--premium .sp-founder-price__total bdi { font-size: clamp(36px, 4.4vw, 57px); }
+.sp-founders-page--premium .sp-founder-capacity { padding: 14px 16px; background: #FFF3DC0B; border: 1px solid #FFE1B832; }
+.sp-founders-page--premium .sp-founder-capacity__row strong { font-size: 16px; }
+.sp-founders-page--premium .sp-founder-capacity__bar { height: 10px; }
+.sp-founders-page--premium .sp-founder-capacity__bar::-webkit-progress-value { background: linear-gradient(90deg, #E36D43, #FFC48A); }
+.sp-founders-page--premium .sp-founder-capacity__bar::-moz-progress-bar { background: linear-gradient(90deg, #E36D43, #FFC48A); }
+.sp-founders-page--premium .sp-founder-purchase > .sp-btn { background: #C24A28; border: 1px solid #F39B70; box-shadow: inset 0 1px 0 #FFFFFF30, 0 8px 18px #14070046; border-radius: 16px; min-height: 60px; }
+.sp-founders-page--premium .sp-founder-purchase > .sp-btn:hover { background: #A9381B; }
+.sp-founders-page--premium .sp-founder-purchase__hint { font-size: 13px; margin-top: 12px; }
+.sp-founders-page--premium .sp-founder-guarantee { margin-top: 18px; padding-top: 13px; }
+.sp-founders-page--premium .sp-founders__details { display: grid; gap: 22px; }
+.sp-founder-benefits, .sp-founder-guide { border: 1px solid #E3D9CD; border-radius: 24px; background: #FFFDF9; padding: clamp(18px, 3vw, 30px); }
+.sp-founder-benefits > .sp-h3, .sp-founder-guide > .sp-h3 { margin: 0 0 20px; font-size: clamp(20px, 2.4vw, 28px); line-height: 1.5; }
+.sp-founders-page--premium .sp-perks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.sp-founders-page--premium .sp-perk { background: #F9F6F1; border: 1px solid #E9E0D5; padding: 18px 14px; border-radius: 16px; min-width: 0; }
+.sp-founders-page--premium .sp-perk .sp-feature__ico { margin-bottom: 13px; }
+.sp-founders-page--premium .sp-perk b { margin-bottom: 6px; font-size: 15px; }
+.sp-founders-page--premium .sp-perk small { color: #5E574F; font-size: 13px; line-height: 1.85; }
+.sp-founders-page--premium .sp-founder-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin: 0 0 18px; align-items: stretch; }
+.sp-founders-page--premium .sp-founder-steps li { display: flex; flex-direction: column; gap: 14px; padding: 19px 17px; background: #FBF7F2; border: 1px solid #E7D9CA; border-radius: 17px; position: relative; min-width: 0; }
+.sp-founders-page--premium .sp-founder-steps li::before { content: none; }
+.sp-founder-steps__head { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.sp-founder-steps__number { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #F9E0CC; color: #984322; font-weight: 800; font-size: 17px; flex: none; }
+.sp-founder-steps__number::before { content: counter(s, persian); }
+.sp-founder-steps__icon { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid #E9D6C2; color: #A85D37; background: #FFFDF9; border-radius: 13px; box-shadow: 0 3px 0 #E8DBCE; }
+.sp-founders-page--premium .sp-founder-steps li:last-child { background: #EEF5EB; border-color: #C8DBC2; }
+.sp-founders-page--premium .sp-founder-steps li:last-child .sp-founder-steps__number { background: #D7E9D3; color: #285A3D; }
+.sp-founders-page--premium .sp-founder-steps li:last-child .sp-founder-steps__icon { color: #32734C; border-color: #CBDDC5; box-shadow: 0 3px 0 #D4E5D1; }
+.sp-founders-page--premium .sp-founder-steps__content > b { font-size: 17px; margin-bottom: 6px; }
+.sp-founders-page--premium .sp-founder-steps__content > span { color: #5D554D; font-size: 14px; line-height: 1.95; }
+.sp-founder-close { display: flex; align-items: center; gap: 16px; justify-content: space-between; border-top: 1px solid #E4D9CB; padding-top: 18px; }
+.sp-founder-close__text { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; }
+.sp-founder-close__icon { width: 40px; height: 40px; display: grid; place-items: center; flex: none; border-radius: 12px; background: #E4F0E1; color: #285A3D; }
+.sp-founders-page--premium .sp-founder-steps__note { background: transparent; padding: 0; margin: 0; color: #405943; font-size: 14px; }
+.sp-founder-close > .sp-btn { flex: none; border-radius: 12px; min-height: 48px; background: #B44423; color: white; font-weight: 800; }
+.sp-founder-close > .sp-btn:hover { background: #953619; }
+@media (max-width: 950px) {
+  .sp-founders-page--premium .sp-founders--purchase { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "purchase" "details"; gap: 23px; align-items: start; }
+  .sp-founders-page--premium .sp-founders__text { padding: 4px 0; }
+  .sp-founders-page--premium .sp-h1 { max-width: none; }
+  .sp-founders-page--premium .sp-founder-purchase { width: 100%; max-width: none; }
+  .sp-founders-page--premium .sp-perks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sp-founders-page--premium .sp-founder-steps { grid-template-columns: 1fr; gap: 11px; }
+  .sp-founders-page--premium .sp-founder-steps li { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: start; gap: 13px; padding: 13px 15px; }
+  .sp-founder-steps__head { flex-direction: column; gap: 6px; }
+  .sp-founder-steps__number { width: 32px; height: 32px; }
+  .sp-founder-steps__icon { width: 35px; height: 35px; border-radius: 10px; box-shadow: none; }
+  .sp-founder-steps__icon svg { width: 19px; height: 19px; }
+  .sp-founder-close { flex-direction: column; align-items: stretch; }
+  .sp-founder-close > .sp-btn { width: 100%; }
+}
+@media (max-width: 460px) {
+  .sp-founders-page--premium { padding-top: 24px; }
+  .sp-founders-page--premium .sp-h1 { font-size: 34px; margin-bottom: 13px; }
+  .sp-founders-page--premium .sp-founder-kicker { margin-bottom: 12px; font-size: 12px; }
+  .sp-founders-page--premium .sp-lead { margin-bottom: 16px; }
+  .sp-founder-highlights { margin-top: 13px; gap: 6px; }
+  .sp-founder-highlights span { font-size: 11px; padding: 6px 8px; }
+  .sp-founders-page--premium .sp-founder-purchase { border-radius: 22px; }
+  .sp-founder-benefits, .sp-founder-guide { padding: 15px; border-radius: 19px; }
+  .sp-founders-page--premium .sp-perks { gap: 9px; }
+  .sp-founders-page--premium .sp-perk { padding: 12px 10px; }
+  .sp-founders-page--premium .sp-perk b { font-size: 14px; }
+  .sp-founders-page--premium .sp-perk small { font-size: 12px; }
+  .sp-founders-page--premium .sp-founder-steps li { padding: 12px 10px; grid-template-columns: 35px minmax(0, 1fr); gap: 10px; }
+  .sp-founders-page--premium .sp-founder-steps__content > b { font-size: 16px; }
+  .sp-founders-page--premium .sp-founder-steps__content > span { font-size: 13px; }
+}
+
+@media (max-width: 460px) {
+  .sp-founders-page--premium .sp-founder-highlights { display: none; }
+  .sp-founders-page--premium .sp-founders--purchase { gap: 18px; }
+  .sp-founders-page--premium .sp-h1 { font-size: 32px; line-height: 1.24; }
+  .sp-founders-page--premium .sp-lead { font-size: 14px; line-height: 1.85; margin-bottom: 13px; }
+  .sp-founders-page--premium .sp-founder-value { padding: 12px; gap: 10px; }
+  .sp-founders-page--premium .sp-founder-price { margin: 15px 0 13px; padding: 13px 0; }
+  .sp-founders-page--premium .sp-founder-capacity { margin-bottom: 15px; padding: 12px; }
+}

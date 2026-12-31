@@ -11,15 +11,19 @@ $sp_left    = '' === $sp_s['founders_left'] ? null : max( 0, min( 50, (int) $sp_
 $sp_sold_out = ! $sp_renew && null !== $sp_left && 0 === $sp_left;
 ?>
 
-<section class="sp-section sp-founders-page">
+<section class="sp-section sp-founders-page sp-founders-page--premium">
 	<div class="sp-wrap sp-founders sp-founders--purchase">
 		<div class="sp-founders__text">
 			<p class="sp-founder-kicker"><?php echo sp_icon( 'spark', 18 ); ?><?php echo $sp_renew ? 'ویژه‌ی اعضای بنیان‌گذار' : 'فرصت ویژه‌ی ۵۰ عضو اول'; ?></p>
-			<h1 class="sp-h1"><?php echo $sp_renew ? 'یک سال دیگه با سودپز، با همون قیمت ثابت' : 'عضو بنیان‌گذار سودپز شو'; ?></h1>
+			<h1 class="sp-h1"><?php if ( $sp_renew ) : ?>یک سال دیگه با سودپز، <span>با همون قیمت ثابت</span><?php else : ?>عضو بنیان‌گذار <span>سودپز شو</span><?php endif; ?></h1>
 			<p class="sp-lead"><?php if ( $sp_renew ) : ?>قیمت اختصاصی تمدیدت محفوظ می‌مونه. یک سال دیگه از همه‌ی امکانات پرو استفاده کن.<?php else : ?>برای کسب‌وکار خونگیت، یه سال کامل سودپز پرو داشته باش و تا وقتی اشتراکت رو تمدید می‌کنی، قیمت بنیان‌گذاریت ثابت بمونه.<?php endif; ?></p>
 			<?php if ( ! $sp_renew && $sp_saving > 0 ) : ?>
 				<div class="sp-founder-value"><span class="sp-founder-value__ico"><?php echo sp_icon( 'lock', 24 ); ?></span><div><b><?php echo esc_html( sp_fa( $sp_saving ) ); ?> تومان کمتر پرداخت کن</b><small>نسبت به قیمت عادی پرو سالانه، با همان امکانات.</small></div></div>
 			<?php endif; ?>
+			<div class="sp-founder-highlights">
+				<span><?php echo sp_icon( 'spark', 19 ); ?> یک سال پرو کامل</span>
+				<span><?php echo sp_icon( 'lock', 19 ); ?> قیمت ثابت تمدید</span>
+			</div>
 		</div>
 
 		<div class="sp-founder-purchase" id="join" aria-labelledby="sp-founder-offer-title">
@@ -55,6 +59,7 @@ $sp_sold_out = ! $sp_renew && null !== $sp_left && 0 === $sp_left;
 		</div>
 
 		<div class="sp-founders__details">
+			<section class="sp-founder-benefits">
 			<h2 class="sp-h3">با عضویت بنیان‌گذار چی به دست میاری؟</h2>
 			<div class="sp-perks">
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#E8673C"><?php echo sp_icon( 'spark', 22 ); ?></span><b>پرو کامل، قبل از همه</b><small>هر امکان تازه، اول دست شما می‌رسه.</small></div>
@@ -62,14 +67,20 @@ $sp_sold_out = ! $sp_renew && null !== $sp_left && 0 === $sp_left;
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#8A4FBF"><?php echo sp_icon( 'users', 22 ); ?></span><b>گروه بنیان‌گذارها</b><small>بگو چی کم داری. اول برای شما ساخته می‌شه.</small></div>
 				<div class="sp-perk"><span class="sp-feature__ico" style="--c:#E9A23B"><?php echo sp_icon( 'lock', 22 ); ?></span><b>قیمت قفل‌شده‌ی تمدید</b><small>سالی <?php echo esc_html( sp_fa( $sp_founder ) ); ?> تومان، تا هر وقت که تمدید کنی.</small></div>
 			</div>
+			</section>
 			<?php if ( ! $sp_sold_out ) : ?>
+			<section class="sp-founder-guide">
 			<h2 class="sp-h3">فقط ۳ قدم تا یک سال سودپز پرو!</h2>
 			<ol class="sp-howto sp-founder-steps">
-				<li><div class="sp-founder-steps__content"><b>شروع کن:</b><span>پلن بنیان‌گذار رو انتخاب کن و وارد حساب سودپزت شو.</span></div></li>
-				<li><div class="sp-founder-steps__content"><b>پرداخت کن:</b><span>مبلغ اشتراک رو کارت‌به‌کارت کن و عکس رسیدت رو از میز کارت بفرست.</span></div></li>
-				<li><div class="sp-founder-steps__content"><b>پرو شو!</b><span>رسیدت حداکثر تا ۲۴ ساعت بررسی می‌شه و بعد از تأیید، یک سال به همه‌ی امکانات پرو دسترسی داری.</span></div></li>
+				<li><div class="sp-founder-steps__head"><span class="sp-founder-steps__number" aria-hidden="true"></span><span class="sp-founder-steps__icon" aria-hidden="true"><?php echo sp_icon( 'users', 22 ); ?></span></div><div class="sp-founder-steps__content"><b>شروع کن:</b><span>پلن بنیان‌گذار رو انتخاب کن و وارد حساب سودپزت شو.</span></div></li>
+				<li><div class="sp-founder-steps__head"><span class="sp-founder-steps__number" aria-hidden="true"></span><span class="sp-founder-steps__icon" aria-hidden="true"><?php echo sp_icon( 'lock', 22 ); ?></span></div><div class="sp-founder-steps__content"><b>پرداخت کن:</b><span>مبلغ اشتراک رو کارت‌به‌کارت کن و عکس رسیدت رو از میز کارت بفرست.</span></div></li>
+				<li><div class="sp-founder-steps__head"><span class="sp-founder-steps__number" aria-hidden="true"></span><span class="sp-founder-steps__icon" aria-hidden="true"><?php echo sp_icon( 'spark', 22 ); ?></span></div><div class="sp-founder-steps__content"><b>پرو شو!</b><span>رسیدت حداکثر تا ۲۴ ساعت بررسی می‌شه و بعد از تأیید، یک سال به همه‌ی امکانات پرو دسترسی داری.</span></div></li>
 			</ol>
-			<p class="sp-small sp-founder-steps__note">با تأیید پرداخت، عضویتت قطعی می‌شه و قیمت ویژه‌ات تا وقتی اشتراکت رو تمدید کنی، ثابت می‌مونه.</p>
+			<div class="sp-founder-close">
+				<div class="sp-founder-close__text"><span class="sp-founder-close__icon"><?php echo sp_icon( 'lock', 22 ); ?></span><p class="sp-small sp-founder-steps__note">با تأیید پرداخت، عضویتت قطعی می‌شه و قیمت ویژه‌ات تا وقتی اشتراکت رو تمدید کنی، ثابت می‌مونه.</p></div>
+				<a class="sp-btn sp-btn--coral" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?><?php echo $sp_renew ? 'تمدید عضویت و پرداخت' : 'همین الان بنیان‌گذار شو'; ?></a>
+			</div>
+			</section>
 			<?php endif; ?>
 		</div>
 	</div>
