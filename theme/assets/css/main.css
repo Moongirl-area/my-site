@@ -2417,3 +2417,59 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
  .sp-header__inner .sp-nav { gap:0; }
  .sp-header__inner .sp-nav a { padding-inline:6px; }
 }
+
+/* Compact, scan-friendly calculator education; calculator controls and logic untouched. */
+.sp-calc-lessons { background:#f7f1e8;padding:clamp(25px,3.7vw,44px) 0 50px;border-top:1px solid #e5dbcb; }
+.sp-calc-lessons__heading { display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px; }
+.sp-calc-lessons__heading h2 { font:800 clamp(22px,3vw,31px)/1.55 var(--display);margin:7px 0 2px; }
+.sp-calc-lessons__heading p { color:#665b50;font-size:14px;margin:0; }
+.sp-calc-lessons__heading>a,.sp-calc-lessons__faq-head>a { display:inline-flex;align-items:center;gap:6px;color:#9e472a;font-weight:700;font-size:14px;text-decoration:none; }
+.sp-calc-lessons__types { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.sp-calc-lessons__types article { background:#fff;border:1px solid #e3d9ce;border-radius:18px;padding:17px;min-width:0; }
+.sp-calc-lessons__title { display:flex;align-items:center;gap:10px;margin-bottom:7px; }
+.sp-calc-lessons__icon { display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:12px; }
+.sp-calc-lessons__icon.is-coral { color:#a34825;background:#fce4d8; }
+.sp-calc-lessons__icon.is-teal { color:#166d68;background:#dcefeb; }
+.sp-calc-lessons__title h3 { font:800 18px/1.5 var(--display);margin:0; }
+.sp-calc-lessons__types p { font-size:14px;color:#64594f;margin:0 0 8px;line-height:1.9; }
+.sp-calc-lessons__types details { border-top:1px solid #eee6db;padding-top:8px; }
+.sp-calc-lessons details summary { cursor:pointer;font-size:13px;font-weight:750;color:#934524; }
+.sp-calc-lessons__types details p { margin:7px 0 0; }
+.sp-calc-lessons__margin { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:13px 22px;align-items:center;background:#38251f;color:#fff8ef;border-radius:20px;padding:20px;margin:14px 0; }
+.sp-calc-lessons__example { display:inline-block;border-radius:30px;padding:3px 10px;background:#ffdbb6;color:#693b22;font-size:12px;font-weight:750; }
+.sp-calc-lessons__margin h3 { font:800 clamp(18px,2.2vw,23px)/1.6 var(--display);margin:6px 0; }
+.sp-calc-lessons__margin p { margin:0;color:#eeddd0;font-size:14px; }
+.sp-calc-lessons__compare { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+.sp-calc-lessons__case { padding:12px;background:#fff6ec;color:#38251f;border-radius:13px;min-width:0; }
+.sp-calc-lessons__case>small { display:block;font-size:12px;color:#665449; }
+.sp-calc-lessons__case>strong { display:block;font-size:clamp(16px,2vw,22px);white-space:nowrap;line-height:1.6;margin:6px 0; }
+.sp-calc-lessons__case>strong small { font-size:10px;font-weight:550; }
+.sp-calc-lessons__case>div { display:flex;justify-content:space-between;gap:5px;font-size:12px;align-items:center;font-weight:700;padding:5px 8px;border-radius:8px; }
+.sp-calc-lessons__case.is-low>div { background:#ffe8d9;color:#9c472c; }
+.sp-calc-lessons__case.is-good>div { background:#e1f1e1;color:#25623a; }
+.sp-calc-lessons__formula { grid-column:1/-1;border-top:1px solid #ffffff28;padding-top:10px; }
+.sp-calc-lessons .sp-calc-lessons__formula summary { color:#f3caa2; }
+.sp-calc-lessons__formula p { margin-top:6px;font-size:13px; }
+.sp-calc-lessons__tips { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:23px; }
+.sp-calc-lessons__tips>div { background:#fffdf9;border:1px solid #e4d9cf;border-radius:13px;display:flex;align-items:flex-start;gap:8px;padding:11px; }
+.sp-calc-lessons__tips .sp-ico { color:#9f4b2c;margin-top:3px; }
+.sp-calc-lessons__tips b { display:block;font-size:13px; }
+.sp-calc-lessons__tips small { display:block;font-size:12px;line-height:1.8;color:#6a6058; }
+.sp-calc-lessons__faq { background:#fff;padding:18px;border:1px solid #e4d9cf;border-radius:19px; }
+.sp-calc-lessons__faq-head { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px; }
+.sp-calc-lessons__faq-head h2 { font:800 21px/1.5 var(--display);margin:0; }
+.sp-calc-lessons__faq-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start; }
+.sp-calc-lessons__faq-grid details { border-top:1px solid #eee6db;padding:10px 0;min-width:0; }
+.sp-calc-lessons__faq-grid summary { color:#332c26!important; }
+.sp-calc-lessons__faq-grid p { font-size:13px;color:#64594f;margin:5px 0 0; }
+@media(max-width:760px) {
+ .sp-calc-lessons__types,.sp-calc-lessons__margin,.sp-calc-lessons__tips,.sp-calc-lessons__faq-grid { grid-template-columns:1fr; }
+ .sp-calc-lessons__margin { padding:15px; }
+}
+@media(max-width:360px) {
+ .sp-calc-lessons .sp-wrap { padding-inline:14px; }
+ .sp-calc-lessons__case { padding:8px; }
+ .sp-calc-lessons__case>strong { font-size:14px; }
+ .sp-calc-lessons__case>strong small { font-size:9px; }
+ .sp-calc-lessons__case>div { padding:4px;font-size:11px; }
+}
