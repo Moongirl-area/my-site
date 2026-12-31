@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'init', function () {
 	register_post_type( 'sp_lead', array(
 		'labels'          => array(
-			'name'          => 'درخواست‌های بنیان‌گذار',
+			'name'          => 'درخواست‌های قدیمی پرو ویژه',
 			'singular_name' => 'درخواست',
 			'menu_name'     => 'درخواست‌ها',
 			'edit_item'     => 'درخواست',

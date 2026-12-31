@@ -36,7 +36,7 @@ add_action( 'manage_sp_msg_posts_custom_column', function ( $col, $post_id ) {
 function sp_contact_topics() {
 	return array(
 		'question' => 'سؤال درباره‌ی سودپز',
-		'founders' => 'عضویت بنیان‌گذار و پرداخت',
+		'founders' => 'اشتراک پرو ویژه و پرداخت',
 		'feature'  => 'پیشنهاد امکان جدید',
 		'teach'    => 'همکاری (آموزشگاه، مربی، فروشنده‌ی مواد)',
 		'other'    => 'موضوع دیگه',

@@ -361,7 +361,7 @@ function sp_admin_page() {
 				<tr><th>بانک</th><td><input type="text" name="card_bank" value="<?php echo esc_attr( $s['card_bank'] ); ?>" style="width:220px" placeholder="مثلاً ملت"></td></tr>
 				<tr><th>قیمت پرو سالانه</th><td><input type="text" name="price_year" value="<?php echo esc_attr( $s['price_year'] ); ?>" style="width:140px;direction:ltr"> تومان</td></tr>
 				<tr><th>قیمت پرو ماهانه</th><td><input type="text" name="price_month" value="<?php echo esc_attr( $s['price_month'] ); ?>" style="width:140px;direction:ltr"> تومان</td></tr>
-				<tr><th>قیمت بنیان‌گذار</th><td><input type="text" name="price_founder" value="<?php echo esc_attr( $s['price_founder'] ); ?>" style="width:140px;direction:ltr"> تومان</td></tr>
+				<tr><th>قیمت پرو ویژه</th><td><input type="text" name="price_founder" value="<?php echo esc_attr( $s['price_founder'] ); ?>" style="width:140px;direction:ltr"> تومان</td></tr>
 			</table>
 
 			<h2>ایمیل‌های سایت</h2>
@@ -372,7 +372,7 @@ function sp_admin_page() {
 				<tr><th>نام فرستنده</th><td><input type="text" name="mail_name" value="<?php echo esc_attr( $s['mail_name'] ); ?>" style="width:200px"></td></tr>
 			</table>
 
-			<h2>بنیان‌گذارها</h2>
+			<h2>ظرفیت پرو ویژه</h2>
 			<p><label>تعداد واقعی جای خالی (از ۵۰): <input type="text" name="founders_left" value="<?php echo esc_attr( $s['founders_left'] ); ?>" style="width:80px;direction:ltr"></label>
 			<br><small>خالی بگذاری، عددی روی سایت نشان داده نمی‌شود. فقط عدد واقعی بگذار.</small></p>
 

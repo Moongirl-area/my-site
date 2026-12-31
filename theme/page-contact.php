@@ -16,7 +16,7 @@ $sp_state = isset( $_GET['sp'] ) ? sanitize_key( wp_unslash( $_GET['sp'] ) ) : '
 			<h2 style="margin-top:0">شاید جوابت همین‌جا باشه</h2>
 			<ul class="sp-contact__list">
 				<li><?php echo sp_icon( 'book', 22 ); ?><div><b>جواب سؤال‌های رایج</b><br><a href="<?php echo esc_url( sp_url( 'faq' ) ); ?>">سؤال‌های رایج</a> رو یه نگاه بنداز؛ بیشتر سؤال‌ها اون‌جا جواب دارن.</div></li>
-				<li><?php echo sp_icon( 'users', 22 ); ?><div><b>عضویت بنیان‌گذار</b><br>برای عضویت و پرداخت، مستقیم از <a href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">صفحه بنیان‌گذار</a> اقدام کن.</div></li>
+				<li><?php echo sp_icon( 'users', 22 ); ?><div><b>اشتراک پرو ویژه</b><br>برای عضویت و پرداخت، مستقیم از <a href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">صفحه پرو ویژه</a> اقدام کن.</div></li>
 				<li><?php echo sp_icon( 'spark', 22 ); ?><div><b>آموزشگاه یا مربی قنادی هستی؟</b><br>برای همکاری و بسته‌ی هنرجوها، موضوع پیام رو «همکاری» بذار.</div></li>
 			</ul>
 			<?php while ( have_posts() ) : the_post(); the_content(); endwhile; // اطلاعات تماس اضافه (اینستاگرام، تلفن) را در پیشخوان به این صفحه اضافه کن ?>

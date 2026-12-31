@@ -630,7 +630,7 @@ function sp_plan_label( $uid ) {
 add_filter( 'manage_users_columns', function ( $c ) {
 	$c['sp_plan']   = 'پلن سودپز';
 	$c['sp_mobile']  = 'موبایل';
-	$c['sp_founder'] = 'بنیان‌گذار';
+	$c['sp_founder'] = 'پرو ویژه';
 	return $c;
 } );
 add_filter( 'manage_users_custom_column', function ( $v, $col, $uid ) {
@@ -642,7 +642,7 @@ add_filter( 'manage_users_custom_column', function ( $v, $col, $uid ) {
 	}
 	if ( 'sp_founder' === $col ) {
 		$f = (string) get_user_meta( $uid, 'sp_founder', true );
-		return $f ? '★ بنیان‌گذار<br><small>' . esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( $f ) : $f ) . '</small>' : '—';
+		return $f ? '★ پرو ویژه<br><small>' . esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( $f ) : $f ) . '</small>' : '—';
 	}
 	return $v;
 }, 10, 3 );
@@ -655,13 +655,13 @@ function sp_user_plan_fields( $user ) {
 	<table class="form-table" role="presentation">
 		<tr><th>پلن فعلی</th><td><b><?php echo esc_html( sp_plan_label( $user->ID ) ); ?></b></td></tr>
 		<tr><th>موبایل</th><td><?php echo esc_html( (string) get_user_meta( $user->ID, 'sp_mobile', true ) ); ?></td></tr>
-		<tr><th>بنیان‌گذار</th><td>
+		<tr><th>پرو ویژه</th><td>
 			<?php $sp_f = (string) get_user_meta( $user->ID, 'sp_founder', true ); ?>
-			<label><input type="checkbox" name="sp_founder" value="1" <?php checked( (bool) $sp_f ); ?>> بنیان‌گذاره؛ قیمت تمدیدش ثابت می‌مونه<?php echo $sp_f ? ' (از ' . esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( $sp_f ) : $sp_f ) . ')' : ''; ?></label>
+			<label><input type="checkbox" name="sp_founder" value="1" <?php checked( (bool) $sp_f ); ?>> عضو پرو ویژه است؛ قیمت تمدیدش ثابت می‌مونه<?php echo $sp_f ? ' (از ' . esc_html( function_exists( 'sp_jdate' ) ? sp_jdate( $sp_f ) : $sp_f ) . ')' : ''; ?></label>
 		</td></tr>
 		<tr><th><label for="sp_pro_add">اضافه کردن پرو (روز)</label></th><td>
 			<input type="number" min="0" name="sp_pro_add" id="sp_pro_add" style="width:100px"> روز
-			<p class="description">مثلاً ۳۶۵ برای یک سال (بنیان‌گذارها و خریدها). از پایان پرو فعلی یا از امروز حساب می‌شود.</p>
+			<p class="description">مثلاً ۳۶۵ برای یک سال (اعضای پرو ویژه و خریدها). از پایان پرو فعلی یا از امروز حساب می‌شود.</p>
 			<label><input type="checkbox" name="sp_pro_end" value="1"> پرو همین الان تمام شود</label>
 		</td></tr>
 	</table>

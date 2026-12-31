@@ -82,11 +82,11 @@ function sp_pay_plans( $uid = null ) {
 	$discount = sp_pay_founder_savings( $uid );
 	return array(
 		'founder' => array(
-			'name'  => $fdr ? 'تمدید بنیان‌گذار (یک سال پرو)' : 'بنیان‌گذار (یک سال پرو)',
+			'name'  => $fdr ? 'تمدید پرو ویژه (یک‌ساله)' : 'پرو ویژه (یک‌ساله)',
 			'days'  => 365,
 			'price' => sp_founder_price( $uid ),
 			'note'  => ( $discount > 0 ? sp_fa( $discount ) . '٪ کمتر از قیمت سالانه. ' : '' ) .
-				( $fdr ? 'قیمت تمدید قبلی تو قفل شده.' : 'قیمت قفل‌شده برای ۵۰ نفر اول؛ تا هر وقت تمدید کنی همین قیمت می‌مونه.' ),
+				( $fdr ? 'قیمت تمدید قبلی تو قفل شده.' : 'یک سال اشتراک پرو با قیمت اختصاصی و ثابت برای ۵۰ عضو اول؛ تا هر وقت تمدید کنی همین قیمت می‌مونه.' ),
 		),
 		'year' => array( 'name' => 'پرو، یک‌ساله', 'days' => 365, 'price' => (int) $s['price_year'], 'note' => sp_pay_year_note( $s ) ),
 		'month' => array( 'name' => 'پرو، یک‌ماهه', 'days' => 30, 'price' => (int) $s['price_month'], 'note' => 'برای امتحان کردن؛ هر وقت خواستی قطعش کن.' ),
@@ -317,7 +317,7 @@ function sp_pays_page() {
 						<small><?php echo esc_html( (string) get_user_meta( $p->post_author, 'sp_mobile', true ) ); ?></small><br>
 						<small><a href="<?php echo esc_url( get_edit_user_link( $p->post_author ) ); ?>">پرونده‌ی کاربر</a> · <?php echo esc_html( sp_plan_label( (int) $p->post_author ) ); ?></small>
 						<?php if ( sp_is_founder( (int) $p->post_author ) ) : ?>
-							<br><span style="display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:#FFF1E2;color:#9A5A18;font-size:11px">بنیان‌گذار · قیمت قفل</span>
+							<br><span style="display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:#FFF1E2;color:#9A5A18;font-size:11px">پرو ویژه · قیمت ثابت</span>
 						<?php endif; ?>
 					</td>
 					<td><?php echo esc_html( $plan['name'] ); ?></td>
