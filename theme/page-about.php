@@ -12,14 +12,14 @@ get_header();
 			<p class="sp-about-hero__note"><?php echo sp_icon( 'check', 17 ); ?> بدون نیاز به نصب یا ثبت‌نام برای محاسبه</p>
 		</div>
 		<figure class="sp-about-hero__visual">
-			<img src="<?php echo esc_url( sp_img_url( 'baking-hands.webp' ) ); ?>" alt="آماده‌سازی کیک شکلاتی در آشپزخانه" width="960" height="600" fetchpriority="high">
+			<img src="<?php echo esc_url( sp_img_url( 'baking-hands' ) ); ?>" alt="آماده‌سازی کیک شکلاتی در آشپزخانه" width="960" height="600" fetchpriority="high">
 			<figcaption><span class="sp-about-hero__visual-icon"><?php echo sp_icon( 'cake', 25 ); ?></span><span><b>پختن، هنر توئه.</b><small>حساب‌وکتابش با سودپز.</small></span></figcaption>
 		</figure>
 	</div>
 </section>
 <section class="sp-about-story">
 	<div class="sp-wrap sp-about-story__grid">
-		<div class="sp-about-story__image"><img src="<?php echo esc_url( sp_img_url( 'blog-hero.webp' ) ); ?>" alt="میز آشپزخانه با غذا، کیک و ابزار محاسبه هزینه" loading="lazy" width="960" height="600"></div>
+		<div class="sp-about-story__image"><img src="<?php echo esc_url( sp_img_url( 'blog-hero' ) ); ?>" alt="میز آشپزخانه با غذا، کیک و ابزار محاسبه هزینه" loading="lazy" width="960" height="600"></div>
 		<div class="sp-about-story__copy">
 			<span class="sp-about-kicker">از یه دغدغه واقعی شروع شد</span>
 			<h2>سفارش زیاد،<br>ولی سود چقدر؟</h2>
@@ -43,8 +43,8 @@ get_header();
 	<div class="sp-wrap">
 		<header class="sp-about-heading"><span class="sp-about-kicker">سودپز برای کیه؟</span><h2>هرچی می‌پزی، کسب‌وکارت ارزشمنده.</h2></header>
 		<div class="sp-about-audience__grid">
-			<article><img src="<?php echo esc_url( sp_img_url( 'cake-chocolate.webp' ) ); ?>" alt="کیک شکلاتی خانگی" width="440" height="440" loading="lazy"><div><span class="sp-about-kicker">از کیک تا شیرینی</span><h3>قنادهای خانگی</h3><p>کیک، کاپ‌کیک، دسر و شیرینی‌هات رو دقیق‌تر قیمت‌گذاری کن.</p></div></article>
-			<article><img src="<?php echo esc_url( sp_img_url( 'food-zereshk.webp' ) ); ?>" alt="زرشک‌پلو با مرغ" width="440" height="440" loading="lazy"><div><span class="sp-about-kicker">از یه پرس تا چند سفارش</span><h3>آشپزهای خانگی</h3><p>هزینه هر دیگ، هر پرس و بسته‌بندی غذات رو حساب کن.</p></div></article>
+			<article><img src="<?php echo esc_url( sp_img_url( 'cake-chocolate' ) ); ?>" alt="کیک شکلاتی خانگی" width="440" height="440" loading="lazy"><div><span class="sp-about-kicker">از کیک تا شیرینی</span><h3>قنادهای خانگی</h3><p>کیک، کاپ‌کیک، دسر و شیرینی‌هات رو دقیق‌تر قیمت‌گذاری کن.</p></div></article>
+			<article><img src="<?php echo esc_url( sp_img_url( 'food-zereshk' ) ); ?>" alt="زرشک‌پلو با مرغ" width="440" height="440" loading="lazy"><div><span class="sp-about-kicker">از یه پرس تا چند سفارش</span><h3>آشپزهای خانگی</h3><p>هزینه هر دیگ، هر پرس و بسته‌بندی غذات رو حساب کن.</p></div></article>
 		</div>
 	</div>
 </section>
