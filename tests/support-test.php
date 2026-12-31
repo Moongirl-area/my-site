@@ -51,15 +51,17 @@ class WP_Query { public $posts,$max_num_pages=1; function __construct($args){glo
 $wpdb=new class {public $rows=[];function insert($table,$row,$formats){$this->rows[]=$row;return 1;}};
 require __DIR__.'/../theme/inc/contact.php';
 function submit($data){$_POST=$data;try{sp_handle_contact_form();}catch(RuntimeException $e){return $e->getMessage();}throw new RuntimeException('No redirect');}
-$base=['sp_nonce'=>'sp_contact','name'=>'Guest','reach'=>'guest@example.test','topic'=>'question','message'=>'Guest question'];
+$base=['sp_nonce'=>'sp_contact','name'=>'Guest','email'=>'guest@example.test','mobile'=>'09121234567','topic'=>'question','message'=>'Guest question'];
 check(str_contains(submit($base),'sp=sent'),'guest message saved');
-check(sp_support_owner(1)===0&&get_post_meta(1,'_sp_mobile',true)==='guest@example.test','guest stays unbound to member account');
+check(sp_support_owner(1)===0&&sp_support_email(1)==='guest@example.test'&&sp_support_phone(1)==='09121234567','guest stays unbound to member account');
 $uid=7;
-check(str_contains(submit(array_replace($base,['reach'=>'other@example.test','name'=>'Spoof Name','message'=>'Member one private message'])),'sp=sent'),'member submission accepted');
-check(sp_support_owner(2)===7&&$posts[2]->post_title==='Fixture Member'&&get_post_meta(2,'_sp_mobile',true)==='','owner established by session only');
+check(str_contains(submit(array_replace($base,['email'=>'other@example.test','name'=>'Spoof Name','message'=>'Member one private message'])),'sp=sent'),'member submission accepted');
+check(sp_support_owner(2)===7&&$posts[2]->post_title==='Fixture Member'&&get_post_meta(2,'_sp_mobile',true)===''&&sp_support_email(2)==='','owner established by session only');
 $uid=8;submit(array_replace($base,['message'=>'Member two secret']));
-$uid=0; $invalid=array_replace($base,['reach'=>'random text']);
-check(str_contains(submit($invalid),'sp=invalid')&&count($posts)===3,'invalid guest contact rejected');
+$uid=0; $invalid=array_replace($base,['email'=>'random text']);
+check(str_contains(submit($invalid),'sp=invalid')&&count($posts)===3,'invalid guest email rejected even with valid phone');
+check(str_contains(submit(array_replace($base,['email'=>''])),'sp=invalid')&&count($posts)===3,'missing email rejected with phone supplied');
+check(str_contains(submit(array_replace($base,['mobile'=>'not-a-number'])),'sp=mobile_invalid')&&count($posts)===3,'invalid optional mobile rejected');
 $insertOk=false;check(str_contains(submit($base),'sp=error'),'no false success on failed insertion');$insertOk=true;
 check(str_contains(submit(array_replace($base,['sp_nonce'=>'wrong'])),'sp=expired'),'invalid nonce rejected');
 function reply_to($id,$body,$nonce=null){global $hooks,$posts,$editId;$editId=$id;$_POST=['sp_support_status'=>'pending','sp_support_send'=>'1','sp_support_reply'=>$body,'sp_support_reply_nonce'=>$nonce??'sp_support_reply_'.$id];$hooks['save_post_sp_msg'][0]($id,$posts[$id]);}
@@ -75,6 +77,10 @@ check(str_contains($html,'Member one private message')&&str_contains($html,'Priv
 $uid=8;ob_start();sp_support_render_inbox();$html=ob_get_clean();
 check(str_contains($html,'Member two secret')&&!str_contains($html,'Private member answer'),'other member cannot see reply');
 check(sp_support_status(999)==='new'&&sp_support_owner(999)===0,'legacy records default to new and unbound');
+update_post_meta(999,'_sp_mobile','old@example.test');
+check(sp_support_email(999)==='old@example.test'&&sp_support_phone(999)==='','legacy email still works');
+$uid=0;check(str_contains(submit(array_replace($base,['mobile'=>'','message'=>'No phone'])),'sp=sent'),'valid email alone accepted');
+check(sp_support_email(4)==='guest@example.test'&&sp_support_phone(4)==='','optional phone left empty');
 function get_header(){}
 function get_footer(){}
 function is_user_logged_in(){return get_current_user_id()>0;}
@@ -82,6 +88,6 @@ function wp_create_nonce($a){return $a;}
 function checked($a,$b){if($a===$b)echo ' checked="checked"';}
 function have_posts(){return false;}
 $uid=0;$_GET=[];ob_start();include __DIR__.'/../theme/page-contact.php';$html=ob_get_clean();
-check(str_contains($html,'name="reach"')&&substr_count($html,'name="topic"')===6&&str_contains($html,'name="sp_nonce"'),'guest form has six topics and contact fields');
+check(str_contains($html,'name="email" type="email" required')&&str_contains($html,'name="mobile" type="tel" maxlength=')&&substr_count($html,'name="topic"')===6&&str_contains($html,'name="sp_nonce"'),'guest form has six topics and contact fields');
 $uid=7;ob_start();include __DIR__.'/../theme/page-contact.php';$html=ob_get_clean();
-check(!str_contains($html,'name="reach"')&&str_contains($html,'Fixture Member')&&str_contains($html,'dashboard/#support'),'member form uses signed-in identity and inbox link');
+check(!str_contains($html,'name="email"')&&!str_contains($html,'name="mobile"')&&str_contains($html,'Fixture Member')&&str_contains($html,'dashboard/#support'),'member form uses signed-in identity and inbox link');

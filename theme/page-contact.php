@@ -26,12 +26,12 @@ $sp_short = array( 'question' => 'سؤال درباره سودپز', 'technical'
 			<section id="form" class="sp-help__form">
 				<div class="sp-help__form-head"><span><?php echo sp_icon( 'story', 23 ); ?></span><div><h2>یه پیام برامون بنویس</h2><p>موضوع رو انتخاب کن تا دقیق‌تر راهنماییت کنیم.</p></div></div>
 				<?php if ( 'sent' === $sp_state ) : ?>
-					<div class="sp-help__sent" role="status"><span><?php echo sp_icon( 'check', 30 ); ?></span><h3>پیامت به دستمون رسید!</h3><p><?php echo $sp_member ? 'جواب رو در بخش پشتیبانی میز کارت می‌بینی؛ وقتی جواب بدیم بهت اعلان می‌دیم.' : 'از طریق ایمیل یا شماره‌ای که وارد کردی، باهات ارتباط می‌گیریم.'; ?></p>
+					<div class="sp-help__sent" role="status"><span><?php echo sp_icon( 'check', 30 ); ?></span><h3>پیامت به دستمون رسید!</h3><p><?php echo $sp_member ? 'جواب رو در بخش پشتیبانی میز کارت می‌بینی؛ وقتی جواب بدیم بهت اعلان می‌دیم.' : 'جواب رو به ایمیلی که وارد کردی می‌فرستیم. پوشه اسپم رو هم بررسی کن.'; ?></p>
 						<?php if ( $sp_member ) : ?><a class="sp-btn sp-btn--coral" href="<?php echo esc_url( sp_dash_url() . '#support' ); ?>">پیگیری پیام</a><?php endif; ?>
 						<a class="sp-help__again" href="<?php echo esc_url( sp_url( 'contact' ) . '#form' ); ?>">ارسال پیام جدید</a>
 					</div>
 				<?php else : ?>
-					<?php $sp_errors = array( 'invalid' => 'لطفاً اطلاعات و راه ارتباطی معتبر رو وارد کن (پیام ۵ تا ۴۰۰۰ حرف).', 'expired' => 'صفحه خیلی وقت باز مونده بود؛ لطفاً دوباره پیام رو بفرست.', 'rate' => 'چند پیام پشت سر هم فرستادی. لطفاً چند دقیقه صبر کن.', 'error' => 'پیام ذخیره نشد. لطفاً دوباره تلاش کن.' ); ?>
+					<?php $sp_errors = array( 'invalid' => 'لطفاً نام، ایمیل معتبر و پیام رو کامل وارد کن (پیام ۵ تا ۴۰۰۰ حرف).', 'mobile_invalid' => 'شماره موبایل رو درست وارد کن یا فیلد اختیاری موبایل رو خالی بذار.', 'expired' => 'صفحه خیلی وقت باز مونده بود؛ لطفاً دوباره پیام رو بفرست.', 'rate' => 'چند پیام پشت سر هم فرستادی. لطفاً چند دقیقه صبر کن.', 'error' => 'پیام ذخیره نشد. لطفاً دوباره تلاش کن.' ); ?>
 					<?php if ( isset( $sp_errors[ $sp_state ] ) ) : ?><div class="sp-verdict sp-verdict--bad" role="alert"><?php echo esc_html( $sp_errors[ $sp_state ] ); ?></div><?php endif; ?>
 					<form class="sp-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<input type="hidden" name="action" value="sp_contact">
@@ -45,13 +45,14 @@ $sp_short = array( 'question' => 'سؤال درباره سودپز', 'technical'
 						<?php if ( $sp_member ) : ?>
 							<div class="sp-help__identity"><?php echo sp_icon( 'check', 18 ); ?><span>در حال ارسال با حساب <b><?php echo esc_html( wp_get_current_user()->display_name ); ?></b></span></div>
 						<?php else : ?>
+							<div class="sp-field"><label for="c-name">اسمت</label><input id="c-name" name="name" type="text" required maxlength="120" autocomplete="name" placeholder="مثلاً مریم"></div>
 							<div class="sp-field-row">
-								<div class="sp-field"><label for="c-name">اسمت</label><input id="c-name" name="name" type="text" required maxlength="120" autocomplete="name" placeholder="مثلاً مریم"></div>
-								<div class="sp-field"><label for="c-reach">موبایل یا ایمیل</label><input id="c-reach" name="reach" type="text" required maxlength="190" dir="ltr" placeholder="09… / email" autocomplete="off"></div>
+								<div class="sp-field"><label for="c-email">ایمیل <small>(ضروری)</small></label><input id="c-email" name="email" type="email" required maxlength="190" dir="ltr" placeholder="name@example.com" autocomplete="email"><small>جواب رو به این ایمیل می‌فرستیم.</small></div>
+								<div class="sp-field"><label for="c-mobile">موبایل <small>(اختیاری)</small></label><input id="c-mobile" name="mobile" type="tel" maxlength="30" dir="ltr" placeholder="09xxxxxxxxx" autocomplete="tel"></div>
 							</div>
 						<?php endif; ?>
 						<div class="sp-field"><label for="c-msg">پیامت</label><textarea id="c-msg" name="message" rows="5" minlength="5" maxlength="4000" required placeholder="هر چیزی که لازمه بدونیم، اینجا برامون بنویس…"></textarea></div>
-						<div class="sp-help__send"><span><?php echo sp_icon( 'lock', 16 ); ?> <?php echo $sp_member ? 'پاسخ در میز کارت نمایش داده می‌شه.' : 'پاسخ از راه ارتباطی که وارد کردی.'; ?></span><button class="sp-btn sp-btn--coral" type="submit">ارسال پیام <?php echo sp_icon( 'arrow', 18 ); ?></button></div>
+						<div class="sp-help__send"><span><?php echo sp_icon( 'lock', 16 ); ?> <?php echo $sp_member ? 'پاسخ در میز کارت نمایش داده می‌شه.' : 'پاسخ از طریق ایمیل ارسال می‌شه.'; ?></span><button class="sp-btn sp-btn--coral" type="submit">ارسال پیام <?php echo sp_icon( 'arrow', 18 ); ?></button></div>
 					</form>
 				<?php endif; ?>
 			</section>
