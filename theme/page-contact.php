@@ -1,63 +1,68 @@
 <?php
-/* تماس با ما (نامک: contact) */
+/* مرکز ارتباط و پشتیبانی (نامک: contact) */
 get_header();
-$sp_state = isset( $_GET['sp'] ) ? sanitize_key( wp_unslash( $_GET['sp'] ) ) : '';
+$sp_state = is_string( $_GET['sp'] ?? null ) ? sanitize_key( wp_unslash( $_GET['sp'] ) ) : '';
+$sp_member = is_user_logged_in();
+$sp_topics = sp_contact_topics();
+$sp_icons = array( 'question' => 'book', 'technical' => 'refresh', 'founders' => 'tag', 'feature' => 'spark', 'teach' => 'users', 'other' => 'story' );
+$sp_short = array( 'question' => 'سؤال درباره سودپز', 'technical' => 'مشکل فنی یا ورود', 'founders' => 'اشتراک و پرداخت', 'feature' => 'پیشنهاد و بازخورد', 'teach' => 'درخواست همکاری', 'other' => 'موضوع دیگه' );
 ?>
-<section class="sp-page-head">
+<section class="sp-help" aria-label="مرکز پشتیبانی">
 	<div class="sp-wrap">
-		<p class="sp-script">تماس</p>
-		<h1 class="sp-h1">بنویس، می‌خونیم</h1>
-		<p class="sp-sub">سؤال داری، پیشنهاد یا همکاری؟ معمولاً تا ۲۴ ساعت جواب می‌دیم.</p>
-	</div>
-</section>
-<section class="sp-section sp-section--tight">
-	<div class="sp-wrap sp-contact">
-		<div class="sp-prose">
-			<h2 style="margin-top:0">شاید جوابت همین‌جا باشه</h2>
-			<ul class="sp-contact__list">
-				<li><?php echo sp_icon( 'book', 22 ); ?><div><b>جواب سؤال‌های رایج</b><br><a href="<?php echo esc_url( sp_url( 'faq' ) ); ?>">سؤال‌های رایج</a> رو یه نگاه بنداز؛ بیشتر سؤال‌ها اون‌جا جواب دارن.</div></li>
-				<li><?php echo sp_icon( 'users', 22 ); ?><div><b>اشتراک پرو ویژه</b><br>برای عضویت و پرداخت، مستقیم از <a href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">صفحه پرو ویژه</a> اقدام کن.</div></li>
-				<li><?php echo sp_icon( 'spark', 22 ); ?><div><b>آموزشگاه یا مربی قنادی هستی؟</b><br>برای همکاری و بسته‌ی هنرجوها، موضوع پیام رو «همکاری» بذار.</div></li>
-			</ul>
-			<?php while ( have_posts() ) : the_post(); the_content(); endwhile; // اطلاعات تماس اضافه (اینستاگرام، تلفن) را در پیشخوان به این صفحه اضافه کن ?>
-		</div>
-
-		<div class="sp-contact__card" id="form">
-			<?php if ( 'sent' === $sp_state ) : ?>
-				<div class="sp-verdict sp-verdict--good" role="status"><b>پیامت رسید، مرسی!</b><br>معمولاً تا ۲۴ ساعت جواب می‌دیم.</div>
-			<?php else : ?>
-				<?php if ( 'invalid' === $sp_state ) : ?>
-					<div class="sp-verdict sp-verdict--bad" role="alert">اسمت، شماره یا ایمیلت و پیامت رو کامل بنویس.</div>
-				<?php elseif ( 'expired' === $sp_state ) : ?>
-					<div class="sp-verdict sp-verdict--warn" role="alert">صفحه خیلی وقت باز مونده بود. یه بار دیگه بفرست.</div>
-				<?php endif; ?>
-				<form class="sp-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<input type="hidden" name="action" value="sp_contact">
-					<input type="hidden" name="sp_nonce" value="<?php echo esc_attr( wp_create_nonce( 'sp_contact' ) ); ?>">
-					<div class="sp-hp" aria-hidden="true"><label>وبسایت <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-					<div class="sp-field">
-						<label for="c-name">اسمت</label>
-						<input id="c-name" name="name" type="text" required autocomplete="name">
+		<section class="sp-help__hero">
+			<div>
+				<span class="sp-help__eyebrow"><?php echo sp_icon( 'users', 18 ); ?> ارتباط با تیم سودپز</span>
+				<h1>چطور می‌تونیم <span>کمکت کنیم؟</span></h1>
+				<p>فرقی نمی‌کنه سوال داشته باشی، به مشکلی برخورده باشی یا بخوای با ما همکاری کنی. اینجا کنارتم.</p>
+				<div class="sp-help__promises"><span><?php echo sp_icon( 'clock', 18 ); ?> معمولاً تا ۲۴ ساعت پاسخ می‌دیم</span><span><?php echo sp_icon( 'lock', 18 ); ?> پیام‌هات خصوصی می‌مونن</span></div>
+			</div>
+			<aside class="sp-help__member">
+				<span class="sp-help__member-icon"><?php echo sp_icon( 'book', 28 ); ?></span>
+				<div><small>پشتیبانی در میز کار</small><h2>جواب پیام‌هات همیشه دم دستته.</h2><p>اگه وارد حساب سودپزت باشی، می‌تونی سابقه پیام‌هات و جواب‌هامون رو یکجا ببینی.</p></div>
+				<a class="sp-btn sp-btn--paper" href="<?php echo esc_url( $sp_member ? sp_dash_url() . '#support' : add_query_arg( 'redirect_to', rawurlencode( sp_url( 'contact' ) . '#form' ), sp_url( 'login' ) ) ); ?>"><?php echo $sp_member ? 'دیدن پیام‌های من' : 'ورود به حساب سودپز'; ?> <?php echo sp_icon( 'arrow', 17 ); ?></a>
+			</aside>
+		</section>
+		<div class="sp-help__layout">
+			<section id="form" class="sp-help__form">
+				<div class="sp-help__form-head"><span><?php echo sp_icon( 'story', 23 ); ?></span><div><h2>یه پیام برامون بنویس</h2><p>موضوع رو انتخاب کن تا دقیق‌تر راهنماییت کنیم.</p></div></div>
+				<?php if ( 'sent' === $sp_state ) : ?>
+					<div class="sp-help__sent" role="status"><span><?php echo sp_icon( 'check', 30 ); ?></span><h3>پیامت به دستمون رسید!</h3><p><?php echo $sp_member ? 'جواب رو در بخش پشتیبانی میز کارت می‌بینی؛ وقتی جواب بدیم بهت اعلان می‌دیم.' : 'از طریق ایمیل یا شماره‌ای که وارد کردی، باهات ارتباط می‌گیریم.'; ?></p>
+						<?php if ( $sp_member ) : ?><a class="sp-btn sp-btn--coral" href="<?php echo esc_url( sp_dash_url() . '#support' ); ?>">پیگیری پیام</a><?php endif; ?>
+						<a class="sp-help__again" href="<?php echo esc_url( sp_url( 'contact' ) . '#form' ); ?>">ارسال پیام جدید</a>
 					</div>
-					<div class="sp-field">
-						<label for="c-reach">موبایل یا ایمیل</label>
-						<input id="c-reach" name="reach" type="text" required dir="ltr" autocomplete="tel">
-					</div>
-					<div class="sp-field">
-						<label for="c-topic">موضوع</label>
-						<select id="c-topic" name="topic">
-							<?php foreach ( sp_contact_topics() as $sp_k => $sp_l ) : ?>
-								<option value="<?php echo esc_attr( $sp_k ); ?>"><?php echo esc_html( $sp_l ); ?></option>
+				<?php else : ?>
+					<?php $sp_errors = array( 'invalid' => 'لطفاً اطلاعات و راه ارتباطی معتبر رو وارد کن (پیام ۵ تا ۴۰۰۰ حرف).', 'expired' => 'صفحه خیلی وقت باز مونده بود؛ لطفاً دوباره پیام رو بفرست.', 'rate' => 'چند پیام پشت سر هم فرستادی. لطفاً چند دقیقه صبر کن.', 'error' => 'پیام ذخیره نشد. لطفاً دوباره تلاش کن.' ); ?>
+					<?php if ( isset( $sp_errors[ $sp_state ] ) ) : ?><div class="sp-verdict sp-verdict--bad" role="alert"><?php echo esc_html( $sp_errors[ $sp_state ] ); ?></div><?php endif; ?>
+					<form class="sp-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="sp_contact">
+						<input type="hidden" name="sp_nonce" value="<?php echo esc_attr( wp_create_nonce( 'sp_contact' ) ); ?>">
+						<div class="sp-hp" aria-hidden="true"><label>وبسایت <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+						<fieldset class="sp-help__topics"><legend>در چه موردی کمکت کنیم؟</legend><div>
+							<?php foreach ( $sp_topics as $key => $label ) : ?>
+								<label class="sp-help__topic"><input type="radio" name="topic" value="<?php echo esc_attr( $key ); ?>" <?php checked( 'question', $key ); ?> required><span><?php echo sp_icon( $sp_icons[ $key ], 20 ); ?><b><?php echo esc_html( $sp_short[ $key ] ); ?></b><i aria-hidden="true"></i></span></label>
 							<?php endforeach; ?>
-						</select>
-					</div>
-					<div class="sp-field">
-						<label for="c-msg">پیامت</label>
-						<textarea id="c-msg" name="message" rows="5" required></textarea>
-					</div>
-					<button class="sp-btn sp-btn--coral sp-btn--block" type="submit">بفرست</button>
-				</form>
-			<?php endif; ?>
+						</div></fieldset>
+						<?php if ( $sp_member ) : ?>
+							<div class="sp-help__identity"><?php echo sp_icon( 'check', 18 ); ?><span>در حال ارسال با حساب <b><?php echo esc_html( wp_get_current_user()->display_name ); ?></b></span></div>
+						<?php else : ?>
+							<div class="sp-field-row">
+								<div class="sp-field"><label for="c-name">اسمت</label><input id="c-name" name="name" type="text" required maxlength="120" autocomplete="name" placeholder="مثلاً مریم"></div>
+								<div class="sp-field"><label for="c-reach">موبایل یا ایمیل</label><input id="c-reach" name="reach" type="text" required maxlength="190" dir="ltr" placeholder="09… / email" autocomplete="off"></div>
+							</div>
+						<?php endif; ?>
+						<div class="sp-field"><label for="c-msg">پیامت</label><textarea id="c-msg" name="message" rows="5" minlength="5" maxlength="4000" required placeholder="هر چیزی که لازمه بدونیم، اینجا برامون بنویس…"></textarea></div>
+						<div class="sp-help__send"><span><?php echo sp_icon( 'lock', 16 ); ?> <?php echo $sp_member ? 'پاسخ در میز کارت نمایش داده می‌شه.' : 'پاسخ از راه ارتباطی که وارد کردی.'; ?></span><button class="sp-btn sp-btn--coral" type="submit">ارسال پیام <?php echo sp_icon( 'arrow', 18 ); ?></button></div>
+					</form>
+				<?php endif; ?>
+			</section>
+			<aside class="sp-help__aside">
+				<h2>شاید جوابت همین‌جا باشه</h2><p>قبل از ارسال پیام، این مسیرها رو ببین.</p>
+				<a class="sp-help__shortcut" href="<?php echo esc_url( sp_url( 'faq' ) ); ?>"><span class="sp-help__shortcut-icon"><?php echo sp_icon( 'book', 23 ); ?></span><span><b>سؤال‌های رایج</b><small>جواب سؤال‌های پرتکرار کاربران</small></span><?php echo sp_icon( 'arrow', 18 ); ?></a>
+				<a class="sp-help__shortcut" href="<?php echo esc_url( sp_url( 'guide' ) ); ?>"><span class="sp-help__shortcut-icon is-teal"><?php echo sp_icon( 'calc', 23 ); ?></span><span><b>راهنمای استفاده</b><small>قدم‌به‌قدم با امکانات سودپز</small></span><?php echo sp_icon( 'arrow', 18 ); ?></a>
+				<a class="sp-help__shortcut" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>"><span class="sp-help__shortcut-icon is-gold"><?php echo sp_icon( 'tag', 23 ); ?></span><span><b>اشتراک و قیمت‌ها</b><small>مقایسه پلن‌ها و نحوه خرید</small></span><?php echo sp_icon( 'arrow', 18 ); ?></a>
+				<div class="sp-help__partner"><?php echo sp_icon( 'users', 25 ); ?><h3>آموزشگاه یا مربی قنادی هستی؟</h3><p>برای همکاری و بسته‌های ویژه هنرجوها، موضوع «درخواست همکاری» رو در فرم انتخاب کن.</p></div>
+				<?php while ( have_posts() ) : the_post(); the_content(); endwhile; ?>
+			</aside>
 		</div>
 	</div>
 </section>
