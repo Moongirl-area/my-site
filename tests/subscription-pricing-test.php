@@ -64,11 +64,15 @@ $options['sp_settings']['price_year']=1990000;
 ob_start();require __DIR__.'/../theme/page-pricing.php';$render=ob_get_clean();
 foreach(array('199,000','1,990,000','999,000','398,000','166,000','83,000') as $amount)check(strpos($render,$amount)!==false,'pricing template renders '.$amount);
 foreach(array('founder','year','month') as $key)check(strpos($render,esc_url(sp_buy_url($key)))!==false,'pricing template preserves '.$key.' purchase route');
+check(strpos($render,'پرو ویژه')!==false&&strpos($render,'بنیان‌گذار')===false,'pricing uses new special plan name');
+check(sp_pay_plan('founder',0)['name']==='پرو ویژه (یک‌ساله)'&&sp_pay_plan('founder',7)['name']==='تمدید پرو ویژه (یک‌ساله)','checkout names change without changing plan identifiers or renewal prices');
 check(strpos($render,'نه پرداخت ماهانه')!==false&&strpos($render,'پرداخت یکجا')!==false,'billing period transparent');
 
 // Direct founder enrollment only; no unpaid reservations or fake scarcity.
 $options['sp_settings']['founders_left']=9;
 ob_start();require __DIR__.'/../theme/page-founders.php';$founders=ob_get_clean();
+check(strpos($founders,'پرو ویژه')!==false&&strpos($founders,'بنیان‌گذار')===false,'special plan landing page uses new name');
+check(substr_count($founders,'خرید پرو ویژه')===2,'both special plan purchase buttons use readable label');
 check(strpos($founders,'9 جای خالی')!==false&&strpos($founders,'value="41"')!==false,'founder capacity reflects configured remaining places');
 check(strpos($founders,'999,000')!==false&&strpos($founders,'991,000')!==false,'founder checkout presents correct price and savings');
 check(strpos($founders,esc_url(sp_buy_url('founder')))!==false,'founder purchase goes directly to selected payment plan');

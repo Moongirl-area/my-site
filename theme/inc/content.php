@@ -11,6 +11,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'SP_CONTENT_VERSION', 10 );
 
+// Rename the existing plan page once without re-running the general content seed.
+add_action( 'init', function () {
+	if ( get_option( 'sp_special_plan_title_v1' ) ) { return; }
+	$page = get_page_by_path( 'founders', OBJECT, 'page' );
+	if ( ! $page ) { return; }
+	if ( 'عضو بنیان‌گذار سودپز' === $page->post_title ) {
+		$result = wp_update_post( array( 'ID' => $page->ID, 'post_title' => 'پرو ویژه سودپز' ), true );
+		if ( is_wp_error( $result ) || ! $result ) { return; }
+	}
+	update_option( 'sp_special_plan_title_v1', 1 );
+}, 21 );
+
+
 add_action( 'init', function () {
 	if ( (int) get_option( 'sp_content_version', 0 ) >= SP_CONTENT_VERSION ) {
 		return;
@@ -38,7 +51,7 @@ function sp_pages() {
 	return array(
 		'calculator' => 'ماشین‌حساب قیمت کیک و غذای خانگی ۱۴۰۵',
 		'pricing'    => 'قیمت‌ها',
-		'founders'   => 'عضو بنیان‌گذار سودپز',
+		'founders'   => 'پرو ویژه سودپز',
 		'learn'      => 'آموزش قیمت‌گذاری کیک و غذای خانگی',
 		'guide'      => 'راهنمای استفاده از سودپز',
 		'faq'        => 'سؤال‌های رایج',

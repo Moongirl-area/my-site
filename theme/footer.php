@@ -33,7 +33,7 @@
 						<a href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>">ماشین‌حساب رایگان</a>
 						<?php if ( function_exists( 'sp_sm_enabled' ) && sp_sm_enabled( 0 ) ) : ?><a href="<?php echo esc_url( sp_sm_url() ); ?>">منوی فروش آنلاین رایگان</a><?php endif; ?>
 						<a href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">قیمت‌ها</a>
-						<a href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">عضو بنیان‌گذار</a>
+						<a href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">پرو ویژه</a>
 						<a href="<?php echo esc_url( sp_url( 'guide' ) ); ?>">راهنمای استفاده</a>
 						<a href="<?php echo esc_url( sp_url( 'faq' ) ); ?>">سؤال‌های رایج</a>
 					</nav>

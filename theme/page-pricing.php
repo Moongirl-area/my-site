@@ -134,13 +134,13 @@ $sp_features = array(
 			<div class="sp-prx-grid">
 				<article class="sp-prx-card sp-prx-card--founder">
 					<div class="sp-prx-card__top"><span class="sp-prx-card__ico"><?php echo sp_icon( 'spark', 23 ); ?></span><span class="sp-prx-card__chip"><?php echo $sp_discount > 0 ? esc_html( sp_fa( $sp_discount ) . '٪ کمتر از سالانه' ) : 'قیمت ثابت تمدید'; ?></span></div>
-					<h3><?php echo $sp_is_f ? 'تمدید بنیان‌گذار' : 'پرو بنیان‌گذار'; ?></h3>
-					<p class="sp-prx-card__for"><?php echo $sp_is_f ? 'قیمت اختصاصی و قفل‌شدهٔ تو' : 'فرصت ویژه برای اولین اعضای سودپز'; ?></p>
+					<h3><?php echo $sp_is_f ? 'تمدید پرو ویژه' : 'پرو ویژه'; ?></h3>
+					<p class="sp-prx-card__for"><?php echo $sp_is_f ? 'قیمت اختصاصی و قفل‌شدهٔ تو' : 'یک سال اشتراک پرو با قیمت اختصاصی و ثابت برای ۵۰ عضو اول'; ?></p>
 					<div class="sp-prx-card__price"><b><bdi dir="ltr"><?php echo esc_html( sp_fa( $sp_founder ) ); ?></bdi></b><small>تومان</small></div>
 					<p class="sp-prx-card__billing">برای یک سال کامل · پرداخت یکجا</p>
 					<div class="sp-prx-card__saving"><b>معادل ماهانه حدود <?php echo esc_html( sp_fa( $sp_founder_equiv ) ); ?> تومان</b><?php if ( $sp_founder < $sp_year ) : ?>قیمت عادی سالانه: <s><?php echo esc_html( sp_fa( $sp_year ) ); ?> تومان</s><?php else : ?>قیمت ثابت برای تمدید اشتراک<?php endif; ?></div>
-					<ul class="sp-prx-card__lines"><li><?php echo sp_icon( 'check', 15 ); ?> همهٔ امکانات پرو به مدت ۳۶۵ روز</li><li><?php echo sp_icon( 'lock', 15 ); ?> قیمت تمدیدت ثابت می‌مونه</li><li><?php echo sp_icon( 'users', 15 ); ?> <?php if ( $sp_is_f ) : ?>ویژه اعضای بنیان‌گذار<?php elseif ( '' !== $sp_s['founders_left'] ) : ?><?php echo esc_html( sp_fa( $sp_s['founders_left'] ) ); ?> جای باقی‌مانده از ۵۰ نفر<?php else : ?>ویژه اولین ۵۰ عضو بنیان‌گذار<?php endif; ?></li></ul>
-					<a class="sp-btn sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo $sp_is_f ? 'تمدید اشتراک بنیان‌گذار' : 'بنیان‌گذار می‌شم'; ?> <?php echo sp_icon( 'arrow', 17 ); ?></a>
+					<ul class="sp-prx-card__lines"><li><?php echo sp_icon( 'check', 15 ); ?> همهٔ امکانات پرو به مدت ۳۶۵ روز</li><li><?php echo sp_icon( 'lock', 15 ); ?> قیمت تمدیدت ثابت می‌مونه</li><li><?php echo sp_icon( 'users', 15 ); ?> <?php if ( $sp_is_f ) : ?>ویژه اعضای پرو ویژه<?php elseif ( '' !== $sp_s['founders_left'] ) : ?><?php echo esc_html( sp_fa( $sp_s['founders_left'] ) ); ?> جای باقی‌مانده از ۵۰ نفر<?php else : ?>ویژه ۵۰ عضو اول<?php endif; ?></li></ul>
+					<a class="sp-btn sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo $sp_is_f ? 'تمدید پرو ویژه' : 'خرید پرو ویژه'; ?> <?php echo sp_icon( 'arrow', 17 ); ?></a>
 					<p class="sp-prx-card__note">یک سال کامل، نه پرداخت ماهانه</p>
 				</article>
 				<article class="sp-prx-card sp-prx-card--year">
@@ -185,7 +185,7 @@ $sp_features = array(
 		<section class="sp-prx-section" aria-labelledby="sp-prx-faq">
 			<h2 id="sp-prx-faq">قبل از خرید بدون</h2>
 			<div class="sp-prx-faq">
-				<details><summary>فرق سه پلن پرو چیه؟</summary><p>امکانات اصلی پرو برای هر سه یکیه. تفاوت در مدت اشتراک، مبلغ و تثبیت قیمت تمدید برای بنیان‌گذاره.</p></details>
+				<details><summary>فرق سه پلن پرو چیه؟</summary><p>امکانات اصلی پرو برای هر سه یکیه. تفاوت در مدت اشتراک، مبلغ و تثبیت قیمت تمدید برای اعضای پرو ویژه است.</p></details>
 				<details><summary>می‌تونم اول رایگان امتحان کنم؟</summary><p>بله، ماشین‌حساب عمومی نیاز به ثبت‌نام نداره. <?php if ( $sp_trial > 0 ) : ?>عضوهای جدید <?php echo esc_html( sp_fa( $sp_trial ) ); ?> روز پرو رایگان دارن.<?php endif; ?> بعد از دوره آزمایشی، یک دستور قابل‌ویرایش رایگان می‌مونه.</p></details>
 				<details><summary>پرداخت و فعال‌سازی چطوریه؟</summary><p>پلن رو انتخاب کن، در میز کارت مبلغ رو کارت‌به‌کارت کن و رسید بفرست. بعد از بررسی، حداکثر تا ۲۴ ساعت اشتراکت فعال می‌شه.</p></details>
 				<details><summary>اگه از خرید پشیمون شدم؟</summary><p>تا ۷ روز پس از پرداخت، می‌تونی درخواست برگشت وجه بدی. <a href="<?php echo esc_url( sp_url( 'terms' ) ); ?>">شرایط استفاده</a> رو ببین.</p></details>

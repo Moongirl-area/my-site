@@ -132,7 +132,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 		<nav class="sp-rail" aria-label="بخش‌های میز کار" data-current-tab="home">
 			<div class="sp-rail__me">
 				<span class="sp-rail__av"><?php echo esc_html( mb_substr( $sp_u->display_name, 0, 1 ) ); ?></span>
-				<span class="sp-rail__name"><b><?php echo esc_html( $sp_u->display_name ); ?></b><small><?php echo sp_is_founder( $sp_uid ) ? '★ بنیان‌گذار' : esc_html( $sp_plan['label'] ); ?></small></span>
+				<span class="sp-rail__name"><b><?php echo esc_html( $sp_u->display_name ); ?></b><small><?php echo sp_is_founder( $sp_uid ) ? '★ پرو ویژه' : esc_html( $sp_plan['label'] ); ?></small></span>
 			</div>
 			<ul class="sp-rail__list">
 				<?php foreach ( $sp_tabs as $k => $t ) : ?>
@@ -363,7 +363,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 							</span>
 						</div>
 						<div class="sp-dplan__txt">
-							<p class="sp-dplan__name"><?php echo esc_html( $sp_plan['label'] ); ?><?php if ( sp_is_founder( $sp_uid ) ) : ?><span class="sp-fbadge">★ بنیان‌گذار</span><?php endif; ?></p>
+							<p class="sp-dplan__name"><?php echo esc_html( $sp_plan['label'] ); ?><?php if ( sp_is_founder( $sp_uid ) ) : ?><span class="sp-fbadge">★ پرو ویژه</span><?php endif; ?></p>
 							<?php if ( sp_is_founder( $sp_uid ) ) : ?>
 								<p class="sp-dplan__note">تو جزو ۵۰ نفر اولی؛ قیمت تمدیدت همیشه <?php echo esc_html( sp_fa( sp_founder_price( $sp_uid ) ) ); ?> تومان می‌مونه، حتی وقتی قیمت پرو بالا بره.</p>
 							<?php endif; ?>
@@ -381,7 +381,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 								?>
 							</p>
 							<?php if ( 'pro' !== $sp_plan['plan'] ) : ?>
-								<button type="button" class="sp-btn sp-btn--coral sp-btn--sm" data-tab-go="pay"><?php echo 'free' === $sp_plan['plan'] ? 'پرو رو بگیر' : 'عضو بنیان‌گذار شو'; ?></button>
+								<button type="button" class="sp-btn sp-btn--coral sp-btn--sm" data-tab-go="pay"><?php echo 'free' === $sp_plan['plan'] ? 'پرو رو بگیر' : 'خرید پرو ویژه'; ?></button>
 							<?php endif; ?>
 						</div>
 					</div>

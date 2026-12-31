@@ -144,7 +144,7 @@ function soodpaz_get_admin_overview_data( $force_refresh = false ) {
 		$plans_breakdown = array(
 			'month'   => array( 'key' => 'month', 'label' => 'ماهانه', 'price' => 0, 'count' => 0, 'revenue' => 0 ),
 			'year'    => array( 'key' => 'year', 'label' => 'سالانه', 'price' => 0, 'count' => 0, 'revenue' => 0 ),
-			'founder' => array( 'key' => 'founder', 'label' => 'بنیان‌گذار', 'price' => 0, 'count' => 0, 'revenue' => 0 ),
+			'founder' => array( 'key' => 'founder', 'label' => 'پرو ویژه', 'price' => 0, 'count' => 0, 'revenue' => 0 ),
 		);
 	}
 
@@ -331,7 +331,7 @@ add_action( 'admin_post_soodpaz_export_users_csv', function () {
 
 	$out = fopen( 'php://output', 'w' );
 	fprintf( $out, chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF ) );
-	fputcsv( $out, array( 'ID', 'نام نمایشی', 'ایمیل', 'تاریخ عضویت', 'وضعیت اشتراک', 'بنیان‌گذار', 'تعداد دستورها' ) );
+	fputcsv( $out, array( 'ID', 'نام نمایشی', 'ایمیل', 'تاریخ عضویت', 'وضعیت اشتراک', 'پرو ویژه', 'تعداد دستورها' ) );
 
 	$users = get_users( array( 'orderby' => 'ID', 'order' => 'DESC' ) );
 	foreach ( $users as $u ) {
@@ -928,7 +928,7 @@ function soodpaz_render_admin_overview() {
 					</div>
 				</div>
 
-				<!-- سهم پرو فعال و بنیان‌گذاران -->
+				<!-- سهم پرو فعال و اعضای پرو ویژه -->
 				<div class="sp-kv-tile">
 					<div class="sp-kv-lbl">
 						<span>سهم پرو فعال به پرو</span>
@@ -936,7 +936,7 @@ function soodpaz_render_admin_overview() {
 					</div>
 					<div>
 						<div class="sp-kv-tile__big"><?php echo esc_html( soodpaz_ov_fa( $stats['conversion_rate'] ) ); ?>٪</div>
-						<div class="sp-kv-tile__ft">★ <?php echo esc_html( soodpaz_ov_fa( $stats['user_plan_counts']['founder'] ) ); ?> عضو بنیان‌گذار</div>
+						<div class="sp-kv-tile__ft">★ <?php echo esc_html( soodpaz_ov_fa( $stats['user_plan_counts']['founder'] ) ); ?> عضو پرو ویژه</div>
 					</div>
 				</div>
 

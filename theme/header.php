@@ -42,7 +42,7 @@
 		<?php else : ?>
 			<a class="sp-hacc" href="<?php echo esc_url( sp_url( 'login' ) ); ?>"><?php echo sp_icon( 'user', 18 ); ?><span>ورود</span></a>
 		<?php endif; ?>
-		<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>"<?php echo is_page( 'founders' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'spark', 17 ); ?>بنیان‌گذار شو</a>
+		<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>"<?php echo is_page( 'founders' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'spark', 17 ); ?>خرید پرو ویژه</a>
 	</div>
 	<script>(function(){var h=document.querySelector('.sp-header');if(!h)return;var f=function(){h.classList.toggle('is-scrolled',window.scrollY>8);};f();window.addEventListener('scroll',f,{passive:true});})();</script>
 </header>
