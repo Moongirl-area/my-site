@@ -2310,3 +2310,110 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
 @media(prefers-reduced-motion:reduce) { .sp-faq-home__category { transition:none; } .sp-faq-home__category:hover { transform:none; } }
 
 .sp-faq-home__search .screen-reader-text { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+
+/* Editorial brand story — real kitchen photos, purposeful white space and brand color. */
+.sp-about-hero { padding:clamp(28px,4.6vw,65px) 0 36px; }
+.sp-about-hero__grid { display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(25px,5vw,70px); }
+.sp-about-hero h1 { font:800 clamp(43px,6vw,76px)/1.4 var(--display);letter-spacing:-.04em;margin:15px 0 14px;color:#30221e; }
+.sp-about-hero h1 em { font-style:normal;color:#b64b2a; }
+.sp-about-hero__lead { color:#64594f;font-size:clamp(16px,1.4vw,19px);line-height:1.95;max-width:36em;margin:0; }
+.sp-about-hero__actions { display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:24px 0 12px; }
+.sp-about-hero__actions .sp-btn { white-space:nowrap; }
+.sp-about-hero__link { display:inline-flex;gap:6px;align-items:center;text-decoration:none;font-size:14px;font-weight:700;color:#754b31; }
+.sp-about-hero__note { color:#366747;display:flex;gap:6px;align-items:center;font-size:13px;margin:0; }
+.sp-about-hero__visual { position:relative;margin:0;border-radius:30px;background:#e8d5be;overflow:hidden;min-width:0;box-shadow:0 16px 40px #38251f18; }
+.sp-about-hero__visual>img { width:100%;height:auto;aspect-ratio:1.13;object-fit:cover;object-position:49% center; }
+.sp-about-hero__visual figcaption { position:absolute;inset-inline:17px;bottom:17px;padding:13px 16px;border-radius:17px;background:#fff8ee;display:flex;align-items:center;gap:12px;box-shadow:0 5px 20px #38251f18;color:#35221c; }
+.sp-about-hero__visual-icon { height:46px;width:46px;border-radius:13px;display:grid;place-items:center;flex:none;background:#fbe4d6;color:#ae492c; }
+.sp-about-hero__visual figcaption b { display:block;font-size:17px; }
+.sp-about-hero__visual figcaption small { display:block;font-size:13px;color:#776353; }
+.sp-about-story { padding:38px 0 45px; }
+.sp-about-story__grid { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,55px);align-items:center; }
+.sp-about-story__image { border-radius:24px;overflow:hidden; }
+.sp-about-story__image img { width:100%;aspect-ratio:1.38;object-fit:cover;height:auto; }
+.sp-about-kicker { color:#ae4d2d;font-size:13px;font-weight:750;display:block; }
+.sp-about-story__copy h2,.sp-about-heading h2,.sp-about-values__intro h2,.sp-about-community h2 { font:800 clamp(25px,3.5vw,42px)/1.55 var(--display);color:#322520;margin:7px 0 15px; }
+.sp-about-story__copy>p { font-size:15px;line-height:1.95;color:#675d54;margin:0 0 11px; }
+.sp-about-story__copy .sp-about-story__quote { border-inline-start:3px solid #d36b43;background:#fff5e9;border-radius:12px;padding:12px 15px;margin-top:17px;color:#4b3527; }
+.sp-about-flow { background:#fffaf3;padding:42px 0 45px;border-block:1px solid #ebdfd0; }
+.sp-about-heading { text-align:center;max-width:640px;margin:0 auto 24px; }
+.sp-about-heading p { color:#6e6258;font-size:15px;margin:0; }
+.sp-about-flow__cards,.sp-about-values__grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px; }
+.sp-about-flow__cards article { min-width:0;background:#fff;padding:22px;border:1px solid #e4d9cd;border-radius:22px; }
+.sp-about-flow__top { display:flex;align-items:center;justify-content:space-between;margin-bottom:18px; }
+.sp-about-flow__number { color:#c9b9ab;font:800 24px/1 var(--display); }
+.sp-about-icon { display:grid;place-items:center;flex:none;border-radius:14px;width:50px;height:50px; }
+.sp-about-icon.is-coral { color:#a34825;background:#fce4d8; }
+.sp-about-icon.is-teal { color:#166d68;background:#dcefeb; }
+.sp-about-icon.is-gold { color:#80551d;background:#fae9cb; }
+.sp-about-flow__cards h3,.sp-about-values__grid h3 { font:800 18px/1.6 var(--display);margin:0 0 8px; }
+.sp-about-flow__cards p,.sp-about-values__grid p { color:#665c54;font-size:14px;margin:0;line-height:1.9; }
+.sp-about-audience { padding:44px 0; }
+.sp-about-audience__grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px; }
+.sp-about-audience__grid article { display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1fr);background:white;border:1px solid #e4d9cd;align-items:center;overflow:hidden;border-radius:22px; }
+.sp-about-audience__grid img { width:100%;height:100%;object-fit:cover;aspect-ratio:1.05; }
+.sp-about-audience__grid article>div { padding:17px;min-width:0; }
+.sp-about-audience__grid h3 { font:800 clamp(18px,2vw,24px)/1.6 var(--display);margin:5px 0;color:#38281f; }
+.sp-about-audience__grid p { color:#665c54;font-size:14px;margin:0;line-height:1.85; }
+.sp-about-values { padding:0 0 60px; }
+.sp-about-values__inner { background:#fff;border:1px solid #e4d9cd;border-radius:25px;padding:clamp(20px,3vw,32px); }
+.sp-about-values__intro h2 { font-size:clamp(22px,3vw,30px);margin:7px 0 21px; }
+.sp-about-values__grid article { min-width:0;padding:17px;background:#faf7f1;border-radius:16px; }
+.sp-about-values__grid .sp-about-icon { width:42px;height:42px;margin-bottom:10px; }
+.sp-about-community { background:#38251f;color:#fff8ef;margin:22px 0;border-radius:25px;padding:clamp(22px,3.5vw,36px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:22px;align-items:center; }
+.sp-about-community .sp-about-kicker { color:#f4cba2; }
+.sp-about-community h2 { color:#fff8ef;font-size:clamp(23px,3vw,32px);margin:6px 0 8px; }
+.sp-about-community p { color:#e5d3c6;font-size:15px;line-height:1.95;margin:0; }
+.sp-about-community__actions { display:grid;gap:12px; }
+.sp-about-community__actions .sp-btn { background:#fff5e7;color:#38251f; }
+.sp-about-community__link { color:#fff5e7;text-decoration:none;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px; }
+.sp-about-extra:empty { display:none; }
+@media(max-width:850px) {
+ .sp-about-hero__grid,.sp-about-story__grid { grid-template-columns:1fr; }
+ .sp-about-hero__visual>img { aspect-ratio:1.5; }
+ .sp-about-story__image { order:2; }
+ .sp-about-story { padding:18px 0 35px; }
+ .sp-about-story__copy h2 br,.sp-about-heading h2 br { display:none; }
+ .sp-about-flow__cards,.sp-about-values__grid { grid-template-columns:1fr; }
+ .sp-about-audience__grid { grid-template-columns:1fr; }
+ .sp-about-community { grid-template-columns:1fr; }
+}
+@media(max-width:420px) {
+ .sp-about-hero .sp-wrap,.sp-about-story .sp-wrap,.sp-about-flow .sp-wrap,.sp-about-audience .sp-wrap,.sp-about-values .sp-wrap { padding-inline:15px; }
+ .sp-about-hero h1 { font-size:clamp(39px,10vw,48px); }
+ .sp-about-hero__visual>img { aspect-ratio:1.12; }
+ .sp-about-hero__actions .sp-btn { width:100%; }
+ .sp-about-audience__grid article { grid-template-columns: minmax(0,.8fr) minmax(0,1fr); }
+ .sp-about-audience__grid article>div { padding:12px; }
+ .sp-about-audience__grid .sp-about-kicker { font-size:11px; }
+}
+
+/* Special Pro CTAs are always legible; the adjacent account name may ellipsize. */
+.sp-pro-cta { white-space:nowrap;flex-shrink:0;max-width:100%; }
+.sp-header__inner > .sp-pro-cta { flex:0 0 auto;white-space:nowrap;line-height:1.5;min-height:44px; }
+.sp-header__inner > .sp-hacc { min-width:0; }
+.sp-header__inner > .sp-hacc span { display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+@media(min-width:1121px) {
+ .sp-header__inner { gap:12px; }
+ .sp-header__inner > .sp-brand { flex:0 0 auto; }
+ .sp-header__inner > .sp-nav { flex:0 0 auto; }
+ .sp-header__inner > .sp-nav a { padding:9px 11px; }
+ .sp-header__inner > .sp-hacc { flex:0 1 auto;max-width:142px;padding-inline:10px; }
+ .sp-header__inner > .sp-pro-cta { padding-inline:16px; }
+}
+@media(min-width:681px) and (max-width:1120px) {
+ .sp-header__inner > .sp-hacc { flex:0 1 auto;max-width:165px; }
+}
+@media(max-width:680px) {
+ .sp-header__inner > .sp-pro-cta { padding-inline:11px;gap:5px; }
+ .sp-header__inner > .sp-hacc { min-width:0;max-width:100%; }
+}
+@media(max-width:340px) {
+ .sp-header__inner { column-gap:5px; }
+ .sp-header__inner > .sp-pro-cta { padding-inline:8px;font-size:12px; }
+ .sp-header__inner > .sp-hacc { padding-inline:7px; }
+}
+@media(max-width:420px) {
+ .sp-header__inner .sp-nav { gap:0; }
+ .sp-header__inner .sp-nav a { padding-inline:6px; }
+}

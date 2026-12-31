@@ -52,7 +52,7 @@ $sp_sold_out = ! $sp_renew && null !== $sp_left && 0 === $sp_left;
 			<?php if ( $sp_sold_out ) : ?>
 				<a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">دیدن پلن‌های پرو</a>
 			<?php else : ?>
-				<a class="sp-btn sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?><?php echo $sp_renew ? 'تمدید پرو ویژه' : 'خرید پرو ویژه'; ?></a>
+				<a class="sp-btn sp-pro-cta sp-btn--coral sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?><?php echo $sp_renew ? 'تمدید پرو ویژه' : 'خرید پرو ویژه'; ?></a>
 				<p class="sp-founder-purchase__hint">کارت‌به‌کارت و ارسال رسید از میز کار</p>
 			<?php endif; ?>
 			<div class="sp-founder-guarantee"><?php echo sp_icon( 'refund', 22 ); ?><div><b>۷ روز ضمانت بازگشت وجه</b><small>اگه راضی نبودی، هزینه‌ی پرداختی‌ت برمی‌گرده.</small></div></div>
@@ -78,7 +78,7 @@ $sp_sold_out = ! $sp_renew && null !== $sp_left && 0 === $sp_left;
 			</ol>
 			<div class="sp-founder-close">
 				<div class="sp-founder-close__text"><span class="sp-founder-close__icon"><?php echo sp_icon( 'lock', 22 ); ?></span><p class="sp-small sp-founder-steps__note">با تأیید پرداخت، عضویتت قطعی می‌شه و قیمت ویژه‌ات تا وقتی اشتراکت رو تمدید کنی، ثابت می‌مونه.</p></div>
-				<a class="sp-btn sp-btn--coral" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?><?php echo $sp_renew ? 'تمدید پرو ویژه' : 'خرید پرو ویژه'; ?></a>
+				<a class="sp-btn sp-pro-cta sp-btn--coral" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?><?php echo $sp_renew ? 'تمدید پرو ویژه' : 'خرید پرو ویژه'; ?></a>
 			</div>
 			</section>
 			<?php endif; ?>

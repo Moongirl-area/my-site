@@ -31,18 +31,18 @@
 			<span class="sp-brand__txt"><span class="sp-brand__name">سودپز</span><span class="sp-brand__tag">حسابدار خوش‌اخلاق آشپزخونه</span></span>
 		</a>
 		<nav class="sp-nav" aria-label="منوی اصلی">
-			<a href="<?php echo esc_url( home_url( '/#features' ) ); ?>"><?php echo sp_icon( 'list', 17 ); ?>امکانات</a>
 			<a href="<?php echo esc_url( sp_url( 'calculator' ) ); ?>"<?php echo is_page( 'calculator' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'calc', 17 ); ?>ماشین‌حساب<span class="sp-nav__free">رایگان</span></a>
 			<a href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>"<?php echo is_page( 'pricing' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'tag', 17 ); ?>قیمت‌ها</a>
 			<a href="<?php echo esc_url( sp_url( 'guide' ) ); ?>"<?php echo is_page( 'guide' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'book', 17 ); ?>راهنما</a>
+			<a href="<?php echo esc_url( sp_url( 'contact' ) ); ?>"<?php echo is_page( 'contact' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'send', 17 ); ?>تماس با ما</a>
 			<a href="<?php echo esc_url( sp_blog_url() ); ?>"<?php echo sp_is_blog_view() ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'book', 17 ); ?>مجله</a>
 		</nav>
 		<?php if ( is_user_logged_in() ) : ?>
-			<a class="sp-hacc" href="<?php echo esc_url( sp_dash_url() ); ?>" title="میز کار من"><?php echo sp_icon( 'user', 18 ); ?><span><?php echo esc_html( wp_get_current_user()->display_name ); ?></span></a>
+			<a class="sp-hacc" href="<?php echo esc_url( sp_dash_url() ); ?>" title="میز کار من" aria-label="میز کار من"><?php echo sp_icon( 'user', 18 ); ?><span><?php echo esc_html( wp_get_current_user()->display_name ); ?></span></a>
 		<?php else : ?>
-			<a class="sp-hacc" href="<?php echo esc_url( sp_url( 'login' ) ); ?>"><?php echo sp_icon( 'user', 18 ); ?><span>ورود</span></a>
+			<a class="sp-hacc" href="<?php echo esc_url( sp_url( 'login' ) ); ?>" aria-label="ورود به حساب"><?php echo sp_icon( 'user', 18 ); ?><span>ورود</span></a>
 		<?php endif; ?>
-		<a class="sp-btn sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>"<?php echo is_page( 'founders' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'spark', 17 ); ?>خرید پرو ویژه</a>
+		<a class="sp-btn sp-pro-cta sp-btn--coral sp-btn--sm" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>"<?php echo is_page( 'founders' ) ? ' aria-current="page"' : ''; ?>><?php echo sp_icon( 'spark', 17 ); ?>خرید پرو ویژه</a>
 	</div>
 	<script>(function(){var h=document.querySelector('.sp-header');if(!h)return;var f=function(){h.classList.toggle('is-scrolled',window.scrollY>8);};f();window.addEventListener('scroll',f,{passive:true});})();</script>
 </header>

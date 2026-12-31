@@ -386,7 +386,7 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 								?>
 							</p>
 							<?php if ( 'pro' !== $sp_plan['plan'] ) : ?>
-								<button type="button" class="sp-btn sp-btn--coral sp-btn--sm" data-tab-go="pay"><?php echo 'free' === $sp_plan['plan'] ? 'پرو رو بگیر' : 'خرید پرو ویژه'; ?></button>
+								<button type="button" class="sp-btn sp-pro-cta sp-btn--coral sp-btn--sm" data-tab-go="pay"><?php echo 'free' === $sp_plan['plan'] ? 'پرو رو بگیر' : 'خرید پرو ویژه'; ?></button>
 							<?php endif; ?>
 						</div>
 					</div>

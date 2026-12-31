@@ -213,7 +213,7 @@ $sp_date = sp_prices_latest_date();
 						<?php endif; ?>
 						<div id="r-cta">
 							<p class="sp-result__cta" id="r-cta-note">دستورت رو ذخیره کن تا هر وقت قیمت مرجع عوض شد، توی میز کار بررسی کنی و فقط روی دستورهای دلخواهت اعمال کنی.</p>
-							<a class="sp-btn sp-btn--primary sp-btn--block" id="r-cta-btn" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">خرید پرو ویژه</a>
+							<a class="sp-btn sp-pro-cta sp-btn--primary sp-btn--block" id="r-cta-btn" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>">خرید پرو ویژه</a>
 						</div>
 					</div>
 				</aside>

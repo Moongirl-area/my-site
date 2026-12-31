@@ -140,7 +140,7 @@ $sp_features = array(
 					<p class="sp-prx-card__billing">برای یک سال کامل · پرداخت یکجا</p>
 					<div class="sp-prx-card__saving"><b>معادل ماهانه حدود <?php echo esc_html( sp_fa( $sp_founder_equiv ) ); ?> تومان</b><?php if ( $sp_founder < $sp_year ) : ?>قیمت عادی سالانه: <s><?php echo esc_html( sp_fa( $sp_year ) ); ?> تومان</s><?php else : ?>قیمت ثابت برای تمدید اشتراک<?php endif; ?></div>
 					<ul class="sp-prx-card__lines"><li><?php echo sp_icon( 'check', 15 ); ?> همهٔ امکانات پرو به مدت ۳۶۵ روز</li><li><?php echo sp_icon( 'lock', 15 ); ?> قیمت تمدیدت ثابت می‌مونه</li><li><?php echo sp_icon( 'users', 15 ); ?> <?php if ( $sp_is_f ) : ?>ویژه اعضای پرو ویژه<?php elseif ( '' !== $sp_s['founders_left'] ) : ?><?php echo esc_html( sp_fa( $sp_s['founders_left'] ) ); ?> جای باقی‌مانده از ۵۰ نفر<?php else : ?>ویژه ۵۰ عضو اول<?php endif; ?></li></ul>
-					<a class="sp-btn sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo $sp_is_f ? 'تمدید پرو ویژه' : 'خرید پرو ویژه'; ?> <?php echo sp_icon( 'arrow', 17 ); ?></a>
+					<a class="sp-btn sp-pro-cta sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo $sp_is_f ? 'تمدید پرو ویژه' : 'خرید پرو ویژه'; ?> <?php echo sp_icon( 'arrow', 17 ); ?></a>
 					<p class="sp-prx-card__note">یک سال کامل، نه پرداخت ماهانه</p>
 				</article>
 				<article class="sp-prx-card sp-prx-card--year">

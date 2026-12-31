@@ -474,7 +474,7 @@ if ( ! function_exists( 'sp_cmp_card' ) ) {
 					<div class="sp-final__price sp-final__price--hot"><small>پرو ویژه، یک سال با قیمت ثابت تمدید</small><b><?php if ( $sp_home_plans['founder']['price'] < $sp_home_plans['year']['price'] ) : ?><s><?php echo esc_html( sp_fa( $sp_home_plans['year']['price'] ) ); ?></s> <?php endif; ?><?php echo esc_html( sp_fa( $sp_home_plans['founder']['price'] ) ); ?> تومان</b></div>
 				</div>
 				<div class="sp-final__cta">
-					<a class="sp-btn sp-final__btn" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?>خرید پرو ویژه</a>
+					<a class="sp-btn sp-pro-cta sp-final__btn" href="<?php echo esc_url( sp_url( 'founders' ) ); ?>"><?php echo sp_icon( 'spark', 18 ); ?>خرید پرو ویژه</a>
 					<a class="sp-final__link" href="<?php echo esc_url( sp_url( 'pricing' ) ); ?>">مقایسه‌ی پلن‌ها <?php echo sp_icon( 'arrow', 16 ); ?></a>
 				</div>
 			</div>
