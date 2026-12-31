@@ -110,6 +110,7 @@ $sp_tabs = array(
 	'reads' => array( 'خوندنی‌ها', 'book', count( $sp_posts ) ),
 	'plan'  => array( 'اشتراک', 'clock' ),
 	'notifications' => array( 'اعلان‌ها', 'bell' ),
+	'support' => array( 'پشتیبانی', 'book' ),
 	'pay'   => array( 'ارتقا به پرو', 'spark' ),
 );
 $sp_sales = sp_sm_enabled( $sp_uid );
@@ -151,6 +152,10 @@ $sp_selected_plan = $sp_options[ $sp_pick ];
 		<div class="sp-dmain">
 			<div class="sp-dpanel" data-panel="notifications" hidden>
 				<?php sp_um_render_inbox(); ?>
+			</div>
+
+			<div class="sp-dpanel" data-panel="support" hidden>
+				<?php sp_support_render_inbox(); ?>
 			</div>
 
 			<!-- ===== تب خلاصه ===== -->

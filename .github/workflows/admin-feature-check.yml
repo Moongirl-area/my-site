@@ -28,3 +28,5 @@ jobs:
         run: node tests/sale-copy-test.js
       - name: بررسی قیمت اشتراک و حفظ قیمت بنیان‌گذاران
         run: php tests/subscription-pricing-test.php
+      - name: بررسی صندوق خصوصی پشتیبانی
+        run: php tests/support-test.php
