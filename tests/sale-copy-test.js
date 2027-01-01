@@ -82,3 +82,48 @@ async function testBusinessValidation() {
   assert.equal(fields.slug.value,'nazanin-cake02');assert.equal(link.textContent,'/menu/nazanin-cake02/');
 }
 testBusinessValidation().then(()=>console.log('PASS mobile autofill, normalized menu links and clear field errors')).catch(e=>{console.error(e);process.exitCode=1;});
+
+async function testPhotoPickerStaysInPlace() {
+  const panel={hidden:true}, events={};
+  const status={textContent:'',classList:{toggle(){}}};
+  const localStatus={textContent:'',classList:{toggle(){}}};
+  const preview={hidden:true,removeAttribute(k){delete this[k]}};
+  let pickerCalls=0, scrolls=0, requests=0;
+  const pick={dataset:{do:'pick-photo'},textContent:'انتخاب عکس',setAttribute(){},removeAttribute(){},closest:s=>s==='[data-photo-box]'?box:null};
+  const remove={dataset:{do:'remove-photo',photoKey:'logo'},hidden:true,closest:s=>s==='[data-photo-box]'?box:null};
+  const input={dataset:{photo:'logo'},files:[],value:'',click(){pickerCalls++},closest:s=>s==='[data-photo-box]'?box:null};
+  const box={querySelector:s=>({'[data-photo]':input,'[data-photo-preview]':preview,'[data-photo-status]':localStatus,'[data-do="pick-photo"]':pick,'[data-do="remove-photo"]':remove}[s])};
+  const mini={innerHTML:''};
+  const root={innerHTML:'',closest:()=>panel,addEventListener(type,fn){events[type]=fn},scrollIntoView(){scrolls++},
+    querySelector(s){return s==='[role=status]'?status:s==='.sm-mini-logo'?mini:null;}};
+  const config={revision:0,root:'/menu/',api:'/api/',limit:20,units:['عدد'],recipes:{},themes:{classic:{label:'کلاسیک',ink:'#70412D',wash:'#FFF7ED',accent:'#E7B68E'}}};
+  const doc={querySelector:s=>s==='#sm-editor'?root:{click(){}},getElementById:()=>({textContent:JSON.stringify(config)}),querySelectorAll:()=>[]};
+  const ctx={document:doc,navigator:{},MutationObserver:class{observe(){}},FormData:class{append(){}},fetch:async(url)=>{if(url.endsWith('image'))requests++;return {ok:true,json:async()=>({token:'uploaded'})}},console};
+  vm.runInNewContext(source,ctx);
+  const press=b=>events.click({target:{closest:()=>b}});
+  await press({dataset:{do:'start'},closest:()=>null});
+  const html=root.innerHTML, before=scrolls;
+  assert.match(html,/data-photo-box="logo"/);
+  assert.match(html,/data-photo-box="cover"/);
+  await press(pick);assert.equal(pickerCalls,1);
+  input.files=[{size:4194305}];
+  await events.change({target:input});
+  assert.match(localStatus.textContent,/۴ مگابایت/);
+  assert.equal(requests,0);
+  input.files=[{size:1234}];
+  await events.change({target:input});
+  assert.equal(requests,1);
+  assert.equal(preview.hidden,false);
+  assert.equal(preview.src,'/menu/image/uploaded.jpg');
+  assert.match(mini.innerHTML,/uploaded/);
+  assert.equal(remove.hidden,false);
+  assert.equal(root.innerHTML,html,'photo upload must not render the entire form');
+  assert.equal(scrolls,before,'photo upload must not trigger scrolling');
+  assert.notEqual(root.inert,true);
+  await press(remove);
+  assert.equal(preview.hidden,true);
+  assert.equal(remove.hidden,true);
+  assert.equal(root.innerHTML,html,'photo removal must not render the form');
+  assert.equal(scrolls,before);
+}
+testPhotoPickerStaysInPlace().then(()=>console.log('PASS photo picker, inline upload feedback and stable form')).catch(e=>{console.error(e);process.exitCode=1;});
