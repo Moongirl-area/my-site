@@ -33,17 +33,21 @@ function testEmptyStorefront() {
   const root={innerHTML:'',closest:()=>panel,addEventListener(type,fn){if(type==='click')handler=fn},scrollIntoView(){},
     querySelector:s=>s==='[role=status]'?status:null};
   const config={revision:0,root:'/menu/',api:'/api/',limit:20,units:['عدد'],recipes:{},
-    themes:{classic:{label:'کلاسیک',ink:'#70412D',wash:'#FFF7ED',accent:'#E7B68E'}}};
+    themes:{classic:{label:'کلاسیک',ink:'#70412D',wash:'#FFF7ED',accent:'#E7B68E',dark:false},noir:{label:'مشکی و طلایی',ink:'#29251B',wash:'#111111',accent:'#F8D477',dark:true}}};
   const doc={querySelector:s=>s==='#sm-editor'?root:{click(){}},getElementById:()=>({textContent:JSON.stringify(config)}),querySelectorAll:()=>[]};
   vm.runInNewContext(source,{document:doc,navigator:{},MutationObserver:class{observe(){}},console});
   assert.match(root.innerHTML,/sm-launch-demo/,'new seller gets a storefront visual');
   assert.match(root.innerHTML,/data-do="start"/,'free creation button preserved');
-  assert.match(root.innerHTML,/۲۰ تم رنگی/);
+  assert.match(root.innerHTML,/۲۴ تم رنگی/);
   assert.match(root.innerHTML,/مدیریت موجودی/);
   assert.match(root.innerHTML,/نمونه ویترین/,'example stays explicitly a sample');
   const button={dataset:{do:'start'},closest:()=>null};
   handler({target:{closest:()=>button}});
   assert.match(root.innerHTML,/data-key="name"/,'start action opens actual business editor');
+  assert.match(root.innerHTML,/روشن و رنگی/);
+  assert.match(root.innerHTML,/تیره و لوکس/);
+  assert.match(root.innerHTML,/sm-swatch-dark/);
+  assert.doesNotMatch(root.innerHTML,/آزمایشی/);
   assert.doesNotMatch(root.innerHTML,/sm-launch-demo/);
 }
 testEmptyStorefront();

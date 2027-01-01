@@ -116,7 +116,7 @@ $sp_tabs = array(
 $sp_sales = sp_sm_enabled( $sp_uid );
 if ( $sp_sales ) {
 	list( $sp_menu, $sp_warnings ) = sp_sm_dashboard( $sp_uid );
-	$sp_tabs = array_slice( $sp_tabs, 0, 2, true ) + array( 'sales'=>array( 'منوی فروش من', 'book', 'آزمایشی' ) ) + $sp_tabs;
+	$sp_tabs = array_slice( $sp_tabs, 0, 2, true ) + array( 'sales'=>array( 'منوی فروش من', 'book' ) ) + $sp_tabs;
 }
 $sp_pays    = sp_user_pays( $sp_uid );
 $sp_pending = sp_has_pending_pay( $sp_uid );

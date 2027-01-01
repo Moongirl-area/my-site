@@ -41,8 +41,8 @@
 	function themes() {
 		const selected = draft.theme && c.themes[draft.theme] ? draft.theme : 'classic';
 		const t = c.themes[selected];
-		return '<div class="sm-wide sm-theme-panel"><div class="sm-theme-heading"><div><h3>استایل ویترینت رو انتخاب کن</h3><p>۲۰ تم رنگی هماهنگ با لوگو و برندت</p></div><span id="sm-theme-name">' + esc(c.themes[selected]?.label || 'کلاسیک') + '</span></div><div class="sm-theme-mini" style="--mini-ink:' + esc(t.ink) + ';--mini-wash:' + esc(t.wash) + ';--mini-accent:' + esc(t.accent) + '"><div class="sm-mini-cover"></div><div class="sm-mini-body"><span class="sm-mini-logo">' + (draft.logo ? '<img alt="" src="' + esc(c.root + 'image/' + draft.logo + '.jpg') + '">' : esc((draft.name || 'م').slice(0,1))) + '</span><b>' + esc(draft.name || 'نام کسب‌وکار تو') + '</b><span class="sm-mini-cta">سفارش محصول</span></div></div><div class="sm-theme-grid">' +
-			Object.entries(c.themes).map(([key,t]) => '<label class="sm-theme-option" style="--swatch-ink:' + esc(t.ink) + ';--swatch-wash:' + esc(t.wash) + ';--swatch-accent:' + esc(t.accent) + '"><input type="radio" name="sm-theme" data-key="theme" value="' + esc(key) + '" ' + (selected === key ? 'checked' : '') + '><span class="sm-theme-swatch"><i></i><i></i><i></i></span><span>' + esc(t.label) + '</span></label>').join('') +
+		return '<div class="sm-wide sm-theme-panel"><div class="sm-theme-heading"><div><h3>استایل ویترینت رو انتخاب کن</h3><p>۲۴ تم رنگی هماهنگ با لوگو و برندت</p></div><span id="sm-theme-name">' + esc(c.themes[selected]?.label || 'کلاسیک') + '</span></div><div class="sm-theme-mini ' + (t.dark ? 'sm-mini-dark' : '') + '" style="--mini-ink:' + esc(t.ink) + ';--mini-wash:' + esc(t.wash) + ';--mini-accent:' + esc(t.accent) + '"><div class="sm-mini-cover"></div><div class="sm-mini-body"><span class="sm-mini-logo">' + (draft.logo ? '<img alt="" src="' + esc(c.root + 'image/' + draft.logo + '.jpg') + '">' : esc((draft.name || 'م').slice(0,1))) + '</span><b>' + esc(draft.name || 'نام کسب‌وکار تو') + '</b><span class="sm-mini-cta">سفارش محصول</span></div></div><div class="sm-theme-groups">' +
+			[false,true].map(dark => '<div class="sm-theme-group"><h4>' + (dark ? 'تیره و لوکس' : 'روشن و رنگی') + '</h4><div class="sm-theme-grid">' + Object.entries(c.themes).filter(([,t]) => !!t.dark === dark).map(([key,t]) => '<label class="sm-theme-option' + (t.dark ? ' sm-swatch-dark' : '') + '" style="--swatch-ink:' + esc(t.ink) + ';--swatch-wash:' + esc(t.wash) + ';--swatch-accent:' + esc(t.accent) + '"><input type="radio" name="sm-theme" data-key="theme" value="' + esc(key) + '" ' + (selected === key ? 'checked' : '') + '><span class="sm-theme-swatch"><i></i><i></i><i></i></span><span>' + esc(t.label) + '</span></label>').join('') + '</div></div>').join('') +
 			'</div></div>';
 	}
 	function business() {
@@ -105,7 +105,7 @@
 			'<div class="sm-launch-copy"><span class="sm-launch-kicker"><span></span> ویترین آنلاین کسب‌وکار تو</span>' +
 			'<h2>منوی فروشت،<br><em>به سبک خودت!</em></h2>' +
 			'<p>محصولاتت رو با عکس، قیمت و موجودی به مشتری‌هات نشون بده. منوت رو بساز، با برند خودت شخصی‌سازی کن و لینکش رو توی بیو یا دایرکت بذار.</p>' +
-			'<div class="sm-launch-perks"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>۲۰ تم رنگی</span><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m8 12 2 2 6-6"/></svg>مدیریت موجودی</span><span><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>لینک اختصاصی</span></div>' +
+			'<div class="sm-launch-perks"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>۲۴ تم رنگی</span><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m8 12 2 2 6-6"/></svg>مدیریت موجودی</span><span><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>لینک اختصاصی</span></div>' +
 			button('start','ساخت رایگان منوی فروش <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6M8 12h13"/></svg>','sm-launch-cta') +
 			'<small class="sm-launch-note">بدون نیاز به ساخت سایت یا طراحی جداگانه</small></div>' +
 			'<div class="sm-launch-art" aria-label="نمونه نمایشی منوی فروش"><div class="sm-launch-decoration" aria-hidden="true"></div><div class="sm-launch-demo">' +
@@ -113,7 +113,7 @@
 			'<div class="sm-demo-profile"><span class="sm-demo-avatar" aria-hidden="true">ن</span><div><b>آشپزخانه نازنین</b><small>خونگی، تازه، با عشق</small></div><span class="sm-demo-link" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 15l6-6M8 11l-2 2a4 4 0 0 0 6 6l2-2M10 7l2-2a4 4 0 0 1 6 6l-2 2"/></svg></span></div>' +
 			'<div class="sm-demo-heading"><b>محصولات من</b><small>فقط موجودها</small></div>' +
 			'<div class="sm-demo-products"><div class="sm-demo-product"><div class="sm-demo-photo sm-demo-cake"></div><div><span class="sm-demo-stock">۳ عدد موجود</span><b>چیزکیک آلبالویی</b><small>۴۸۰٬۰۰۰ تومان</small></div></div><div class="sm-demo-product"><div class="sm-demo-photo sm-demo-food"></div><div><span class="sm-demo-stock">۵ پرس موجود</span><b>ته‌چین مرغ</b><small>۲۵۰٬۰۰۰ تومان</small></div></div></div>' +
-			'<div class="sm-demo-footer"><span>رنگ برند تو</span><div class="sm-demo-swatches" aria-label="نمونه رنگ‌ها"><i></i><i></i><i></i><i></i><i></i></div><span class="sm-demo-choose">۲۰ تم</span></div>' +
+			'<div class="sm-demo-footer"><span>رنگ برند تو</span><div class="sm-demo-swatches" aria-label="نمونه رنگ‌ها"><i></i><i></i><i></i><i></i><i></i></div><span class="sm-demo-choose">۲۴ تم</span></div>' +
 			'</div></div></section>';
 		const linked = Object.entries(c.recipes).filter(([,r]) => r.live);
 		return '<h2>' + esc(c.active ? c.liveName : draft.name) + ' · ' + (c.active ? 'منتشر شده' : 'غیرفعال') + '</h2>' +
@@ -132,7 +132,7 @@
 			'</div><label>نظر کوتاه (اختیاری)<input id="sm-feedback" maxlength="350" value="' + esc(c.feedback) + '"></label>' + button('feedback','ثبت بازخورد') + '</details>';
 	}
 	function render(scroll = false) {
-		root.innerHTML = '<div class="sm-box"><div class="sm-line"><h2>منوی فروش من <small>آزمایشی</small></h2></div>' +
+		root.innerHTML = '<div class="sm-box"><div class="sm-line"><h2>منوی فروش من</h2></div>' +
 			(step ? '<div class="sm-steps">' + steps.map((s,i) => '<span class="' + (step === i+1 ? 'sm-current' : '') + '">' + fa(i+1) + ' · ' + s + '</span>').join('') + '</div>' : '') +
 			(step === 1 ? business() : step === 2 ? products() : step === 3 ?
 				'<p>این پیش‌نویس هنوز منتشر نشده. با تأیید، قیمت‌ها، عکس‌ها و راه‌های تماس زیر برای همه قابل مشاهده می‌شن.</p><div class="sm-preview" inert>' + preview + '</div>' +
@@ -169,6 +169,7 @@
 			const t = c.themes[obj.theme];
 			root.querySelector('#sm-theme-name').textContent = t.label;
 			const mini = root.querySelector('.sm-theme-mini');
+			mini.classList.toggle('sm-mini-dark', !!t.dark);
 			['ink','wash','accent'].forEach(k => mini.style.setProperty('--mini-' + k,t[k]));
 		}
 		if (key === 'stock') {

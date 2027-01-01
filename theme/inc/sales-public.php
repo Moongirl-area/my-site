@@ -82,7 +82,7 @@ function sp_sm_render( $m, $preview = false ) {
 	$style = '--sm-ink:'.$theme['ink'].';--sm-wash:'.$theme['wash'].';--sm-accent:'.$theme['accent'];
 	$available = count( array_filter( $m['products'], function ( $p ) { return ! empty( $p['available'] ) && ( $p['stock'] ?? null ) !== 0; } ) );
 	?>
-	<div class="sm-book sm-store" style="<?php echo esc_attr( $style ); ?>">
+	<div class="sm-book sm-store<?php echo ! empty( $theme['dark'] ) ? ' sm-dark' : ''; ?>" style="<?php echo esc_attr( $style ); ?>">
 		<header>
 			<div class="sm-cover">
 				<?php if ( $m['cover'] ) : ?><img alt="" fetchpriority="high" src="<?php echo esc_url( sp_sm_image_url( $m['cover'] ) ); ?>"><?php endif; ?>
@@ -163,7 +163,7 @@ function sp_sm_landing() {
 		<a class="sm-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>"><img width="38" height="38" alt="" src="<?php echo esc_url( SP_URI.'/assets/img/logo/apple-touch-icon.png' ); ?>">سودپز</a>
 		<section>
 			<div>
-				<small>منوی فروش من · آزمایشی</small>
+				<small>منوی فروش من</small>
 				<h1>منوی فروش آنلاین رایگان برای قنادها و آشپزهای خانگی</h1>
 				<p>هزینهٔ مواد، دستمزد و بسته‌بندی رو در ماشین‌حساب سودپز حساب کن. قیمت پیشنهادی رو با حاشیه سود دلخواهت ببین و محصول رو مستقیم به منوت ببر.</p>
 				<?php if ( sp_sm_enabled( get_current_user_id() ) ) : ?><a class="sm-btn" href="<?php echo esc_url( $join ); ?>">ساخت رایگان منوی فروش <?php echo sp_icon( 'arrow', 19 ); ?></a>
