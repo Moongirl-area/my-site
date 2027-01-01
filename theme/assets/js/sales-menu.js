@@ -7,6 +7,15 @@
 	const panel = root.closest('[data-panel]');
 	const fa = n => Number(n).toLocaleString('fa-IR', { maximumFractionDigits: 1 });
 	const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+	// Normalize ordinary mobile-keyboard and pasted address variants before validation.
+	const normalizeSlug = value => String(value ?? '').trim()
+		.replace(/[\u200e\u200f\u061c]/g,'')
+		.replace(/^(?:https?:\/\/)?(?:www\.)?soodpaz\.com\/menu\//i,'')
+		.replace(/^@/,'').replace(/\/+$/,'')
+		.replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)&15)
+		.replace(/[\s_\u2010-\u2015]+/g,'-').toLowerCase();
+	const slugPattern = /^(?=.{3,48}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+	const reservedSlug = /^(?:admin|api|www|soodpaz|support|official|login|register|dashboard|media|image|wp|menu|calculator|help|report|test)(?:-|$)/;
 	const url = () => c.root + (draft.slug || '') + '/';
 	const recipe = id => Object.prototype.hasOwnProperty.call(c.recipes, id) ? c.recipes[id] : null;
 	let draft = c.draft || { products: [], channel: 'tel', theme: 'classic' };
@@ -48,8 +57,8 @@
 	function business() {
 		return '<div class="sm-form">' +
 			field(draft,'name','نام کسب‌وکار',70,'required placeholder="مثلاً شیرینی‌خانه نازنین"') +
-			field(draft,'slug','نام لینک اختصاصی',48,'required dir="ltr" placeholder="nazanin-cake" ' + (c.revision ? 'readonly' : '')) +
-			'<small class="sm-wide">لینک بعد از ذخیره پیش‌نویس ثابت می‌مونه. <bdi dir="ltr" id="sm-url">' + esc(url()) + '</bdi></small>' +
+			field(draft,'slug','نام لینک اختصاصی',200,'required dir="ltr" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="nazanin-cake" ' + (c.revision ? 'readonly' : '')) +
+			'<small class="sm-wide">۳ تا ۴۸ کاراکتر؛ با حرف انگلیسی شروع کن. عدد و خط تیره مجازه؛ فاصله و زیرخط به خط تیره تبدیل می‌شن. لینک بعد از ذخیره پیش‌نویس ثابت می‌مونه. <bdi dir="ltr" id="sm-url">' + esc(url()) + '</bdi></small>' +
 			'<div class="sm-wide sm-brand-editor"><h3>هویت بصری کسب‌وکارت</h3><p>عکس پروفایل اینستاگرام یا لوگو (مربع) و بنر دلخواه (افقی) رو بارگذاری کن.</p><div class="sm-brand-photos">' + photo(draft,'logo','لوگو / عکس پروفایل') + photo(draft,'cover','بنر افقی (اختیاری)') + '</div></div>' + themes() +
 			field(draft,'bio','معرفی کوتاه',220) + field(draft,'city','شهر یا محدوده (اختیاری)',60) +
 			'<h3 class="sm-wide">مشتری چطور سفارش بده؟</h3>' +
@@ -191,9 +200,32 @@
 			const raw = el.value.replace(/[۰-۹٠-٩]/g, d => d.charCodeAt(0) & 15).replace(/[,٬ ]/g,'');
 			obj.price = /^\d+$/.test(raw) ? Number(raw) : '';
 		}
-		if (key === 'slug') document.getElementById('sm-url').textContent = url();
+		if (key === 'slug') {
+			obj.slug = normalizeSlug(el.value);
+			root.querySelector('#sm-url').textContent = url();
+		}
 		if (key === 'unit') render();
 	});
+	// Some mobile keyboards and autofill change the actual field without firing input.
+	function syncBusiness() {
+		for (const key of ['name','slug','bio','city','phone','channel','showPhone','instagram','showInstagram','terms','theme']) {
+			const el = root.querySelector(key === 'theme' ? '[data-key="theme"]:checked' : '[data-key="' + key + '"]');
+			if (!el) continue;
+			if (key === 'slug' && c.revision) continue;
+			draft[key] = el.type === 'checkbox' ? el.checked : el.value;
+		}
+		draft.name = String(draft.name ?? '').trim();
+		if (!c.revision) draft.slug = normalizeSlug(draft.slug);
+		const slug = root.querySelector('[data-key="slug"]');
+		if (slug) slug.value = draft.slug || '';
+		const link = root.querySelector('#sm-url');
+		if (link) link.textContent = url();
+	}
+	function businessError(key, message) {
+		say(message,true);
+		const field = root.querySelector('[data-key="' + key + '"]');
+		if (field) field.focus();
+	}
 	async function run(fn, message) {
 		if (busy) return;
 		busy = true;
@@ -230,8 +262,10 @@
 			case 'business': step = 1; break;
 			case 'inventory': step = 2; opened = -1; break;
 			case 'products':
-				if (!draft.name?.trim() || !/^(?=.{3,48}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/i.test(draft.slug || ''))
-					return say('نام کسب‌وکار و لینک ۳ تا ۴۸ حرفی انگلیسی رو کامل کن.', true);
+				if (step === 1) syncBusiness();
+				if (!draft.name?.trim()) return businessError('name','نام کسب‌وکارت رو وارد کن؛ فارسی یا انگلیسی فرقی نداره.');
+				if (!slugPattern.test(draft.slug || '')) return businessError('slug','نام لینک باید ۳ تا ۴۸ کاراکتر باشه، با حرف انگلیسی شروع بشه و فقط حرف انگلیسی، عدد یا خط تیره داشته باشه؛ مثلاً nazanin-cake.');
+				if (!c.revision && reservedSlug.test(draft.slug)) return businessError('slug','این نام لینک رزرو شده است. یک نام اختصاصی دیگه انتخاب کن.');
 				if (!(draft.showPhone && draft.phone) && !(draft.showInstagram && draft.instagram))
 					return say('حداقل یک راه سفارش وارد کن و نمایش عمومی اون رو انتخاب کن.', true);
 				step = 2; break;
