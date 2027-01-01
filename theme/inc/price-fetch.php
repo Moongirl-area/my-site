@@ -315,7 +315,7 @@ require_once __DIR__ . '/price-retail-engine.php';
 
 /** One explicit job; no requests when the A2 release gate is closed. */
 function sp_fetch_prices() {
-	if ( ! sp_retail_engine_enabled() ) {
+	if ( ! sp_retail_engine_enabled() || null === sp_retail_reference_policy() ) {
 		return;
 	}
 	$lock = sp_retail_engine_lock();
@@ -353,6 +353,7 @@ function sp_retail_finish( $job ) {
 	$run_id = $job['run_id'] ?? '';
 	$city = $job['city'] ?? null;
 	$complete = sp_retail_engine_enabled() && 1 === ( $job['version'] ?? null ) && is_string( $run_id ) && '' !== $run_id
+		&& null !== sp_retail_reference_policy() && ( $job['reference_policy'] ?? null ) === sp_retail_reference_policy()
 		&& sp_retail_scope_matches( $job, sp_retail_engine_city() ) && ! $errors && empty( $job['queue'] )
 		&& ( $job['processed'] ?? -1 ) === ( $job['total'] ?? null )
 		&& ( $job['total'] ?? null ) === count( array_unique( array_column( sp_retail_map(), 0 ) ) )
@@ -376,6 +377,7 @@ function sp_retail_finish( $job ) {
 	$log = array(
 		'source' => 'digikala_fresh', 'status' => $complete ? 'complete' : 'incomplete',
 		'run_id' => $run_id, 'city' => $city, 'scope' => $job['scope'] ?? ( is_string( $city ) ? 'city' : null ), 'started' => $job['started'] ?? null,
+		'reference_policy' => $job['reference_policy'] ?? null,
 		'time' => current_time( 'Y-m-d H:i' ),
 		'processed' => $job['processed'] ?? 0, 'total' => $job['total'] ?? 0,
 		'summary' => ( $complete ? 'دریافت کامل' : 'دریافت ناقص؛ پیشنهادهای قبلی متوقف شدند' ) . ' · ' . count( $found ) . ' ماده از ' . count( $info ),
@@ -420,6 +422,7 @@ function sp_retail_batch() {
 		}
 		$start = time();
 		if ( 1 !== ( $job['version'] ?? null ) || ! sp_retail_scope_matches( $job, sp_retail_engine_city() )
+			|| null === sp_retail_reference_policy() || ( $job['reference_policy'] ?? null ) !== sp_retail_reference_policy()
 			|| ( $job['started'] ?? 0 ) < current_datetime()->getTimestamp() - DAY_IN_SECONDS ) {
 			$job['errors'][] = 'اجرای قبلی منقضی یا ناسازگار است.';
 		}
