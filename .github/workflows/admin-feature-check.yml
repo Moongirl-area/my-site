@@ -30,3 +30,6 @@ jobs:
         run: php tests/subscription-pricing-test.php
       - name: بررسی صندوق خصوصی پشتیبانی
         run: php tests/support-test.php
+
+      - name: بررسی تم و موجودی منوی فروش
+        run: php tests/sales-menu-style-stock-test.php
