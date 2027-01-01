@@ -20,22 +20,30 @@ function sp_is_founder( $uid = 0 ) {
  * historical price snapshot; never overwrite later admin edits.
  */
 function sp_apply_subscription_price_revision() {
-	$key = 'sp_subscription_prices_20261225';
+	sp_apply_subscription_prices_once( 'sp_subscription_prices_20261225',
+		array( 'price_year' => 690000, 'price_month' => 99000, 'price_founder' => 390000 ),
+		array( 'price_year' => 1990000, 'price_month' => 199000, 'price_founder' => 999000 ) );
+}
+function sp_apply_subscription_price_revision_20270101() {
+	sp_apply_subscription_prices_once( 'sp_subscription_prices_20270101',
+		array( 'price_year' => 1990000, 'price_month' => 199000, 'price_founder' => 999000 ),
+		array( 'price_year' => 4990000, 'price_month' => 599000, 'price_founder' => 2990000 ) );
+}
+function sp_apply_subscription_prices_once( $key, $previous, $next ) {
 	$state = get_option( $key, array() );
 	if ( ! empty( $state['done'] ) ) { return; }
 	if ( empty( $state['before'] ) ) {
 		$raw = (array) get_option( 'sp_settings', array() );
 		$state = array( 'at' => time(), 'before' => array(
-			'price_year' => (int) ( $raw['price_year'] ?? 690000 ),
-			'price_month' => (int) ( $raw['price_month'] ?? 99000 ),
-			'price_founder' => (int) ( $raw['price_founder'] ?? 390000 ),
+			'price_year' => (int) ( $raw['price_year'] ?? $previous['price_year'] ),
+			'price_month' => (int) ( $raw['price_month'] ?? $previous['price_month'] ),
+			'price_founder' => (int) ( $raw['price_founder'] ?? $previous['price_founder'] ),
 		), 'done' => false );
 		if ( ! add_option( $key, $state, '', false ) ) {
 			$state = get_option( $key, array() );
 			if ( empty( $state['before'] ) || ! empty( $state['done'] ) ) { return; }
 		}
 	}
-	$next = array( 'price_year' => 1990000, 'price_month' => 199000, 'price_founder' => 999000 );
 	update_option( 'sp_settings', array_replace( (array) get_option( 'sp_settings', array() ), $next ) );
 	$saved = (array) get_option( 'sp_settings', array() );
 	foreach ( $next as $k => $v ) { if ( (int) ( $saved[ $k ] ?? 0 ) !== $v ) { return; } }
@@ -43,6 +51,7 @@ function sp_apply_subscription_price_revision() {
 	update_option( $key, $state, false );
 }
 add_action( 'init', 'sp_apply_subscription_price_revision', 1 );
+add_action( 'init', 'sp_apply_subscription_price_revision_20270101', 2 );
 
 /** Each founder retains the price locked at enrollment, including legacy members. */
 function sp_founder_price( $uid = null ) {
@@ -65,27 +74,44 @@ function sp_pay_year_savings( $s = null ) {
 	$s = $s ?? sp_settings();
 	return max( 0, (int) $s['price_month'] * 12 - (int) $s['price_year'] );
 }
+function sp_pay_discount_percent( $baseline, $price ) {
+	return $baseline > 0 ? max( 0, (int) round( 100 * ( $baseline - $price ) / $baseline ) ) : 0;
+}
+function sp_pay_year_discount( $s = null ) {
+	$s = $s ?? sp_settings();
+	return sp_pay_discount_percent( (int) $s['price_month'] * 12, (int) $s['price_year'] );
+}
 function sp_pay_year_note( $s = null ) {
 	$s = $s ?? sp_settings();
 	$save = sp_pay_year_savings( $s );
 	return 'معادل ماهانه حدود ' . sp_fa( round( (int) $s['price_year'] / 12 / 1000 ) * 1000 ) . ' تومان' .
-		( $save > 0 ? '؛ ' . sp_fa( $save ) . ' تومان کمتر از ۱۲ پرداخت ماهانه.' : '؛ پرداخت یکجا برای یک سال.' );
+		( $save > 0 ? '؛ ' . sp_fa( $save ) . ' تومان کمتر از ۱۲ پرداخت ماهانه (حدود ' . sp_fa( sp_pay_year_discount( $s ) ) . '٪ صرفه‌جویی).' : '؛ پرداخت یکجا برای یک سال.' );
 }
 function sp_pay_founder_savings( $uid = null ) {
-	$year = (int) sp_settings()['price_year'];
-	return $year > 0 ? max( 0, (int) round( 100 * ( $year - sp_founder_price( $uid ) ) / $year ) ) : 0;
+	return sp_pay_discount_percent( (int) sp_settings()['price_year'], sp_founder_price( $uid ) );
+}
+function sp_pay_founder_year_savings( $uid = null ) {
+	return max( 0, (int) sp_settings()['price_year'] - sp_founder_price( $uid ) );
+}
+function sp_pay_founder_month_discount( $uid = null ) {
+	return sp_pay_discount_percent( (int) sp_settings()['price_month'] * 12, sp_founder_price( $uid ) );
+}
+function sp_pay_founder_note( $uid = null ) {
+	$save = sp_pay_founder_year_savings( $uid );
+	$month_discount = sp_pay_founder_month_discount( $uid );
+	return ( $save > 0 ? sp_fa( $save ) . ' تومان کمتر از سالانه. ' : '' ) .
+		( $month_discount > 0 ? 'حدود ' . sp_fa( $month_discount ) . '٪ کمتر از ۱۲ پرداخت ماهانه. ' : '' );
 }
 function sp_pay_plans( $uid = null ) {
 	$uid = null === $uid ? get_current_user_id() : (int) $uid;
 	$s = sp_settings();
 	$fdr = $uid && sp_is_founder( $uid );
-	$discount = sp_pay_founder_savings( $uid );
 	return array(
 		'founder' => array(
 			'name'  => $fdr ? 'تمدید پرو ویژه (یک‌ساله)' : 'پرو ویژه (یک‌ساله)',
 			'days'  => 365,
 			'price' => sp_founder_price( $uid ),
-			'note'  => ( $discount > 0 ? sp_fa( $discount ) . '٪ کمتر از قیمت سالانه. ' : '' ) .
+			'note'  => sp_pay_founder_note( $uid ) .
 				( $fdr ? 'قیمت تمدید قبلی تو قفل شده.' : 'یک سال اشتراک پرو با قیمت اختصاصی و ثابت برای ۵۰ عضو اول؛ تا هر وقت تمدید کنی همین قیمت می‌مونه.' ),
 		),
 		'year' => array( 'name' => 'پرو، یک‌ساله', 'days' => 365, 'price' => (int) $s['price_year'], 'note' => sp_pay_year_note( $s ) ),
@@ -105,11 +131,13 @@ function sp_payment_expected_amount( $id ) {
 	$actual = (int) get_post_meta( $id, 'sp_amount', true );
 	if ( 'ok' === sp_pay_status( $id ) && $actual > 0 ) { return $actual; }
 	$p = get_post( $id );
-	$revision = get_option( 'sp_subscription_prices_20261225', array() );
 	$date = $p ? (int) get_post_time( 'U', true, $p ) : 0;
-	if ( $date > 0 && $date < (int) ( $revision['at'] ?? 0 ) ) {
-		$old = (int) ( $revision['before']['price_' . $key] ?? 0 );
-		if ( $old > 0 ) { return $old; }
+	foreach ( array( 'sp_subscription_prices_20261225', 'sp_subscription_prices_20270101' ) as $revision_key ) {
+		$revision = get_option( $revision_key, array() );
+		if ( $date > 0 && $date < (int) ( $revision['at'] ?? 0 ) ) {
+			$old = (int) ( $revision['before']['price_' . $key] ?? 0 );
+			if ( $old > 0 ) { return $old; }
+		}
 	}
 	return (int) sp_pay_plan( $key, $p ? (int) $p->post_author : 0 )['price'];
 }

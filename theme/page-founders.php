@@ -6,6 +6,7 @@ $sp_founder = sp_founder_price();
 $sp_year    = (int) $sp_s['price_year'];
 $sp_saving  = max( 0, $sp_year - $sp_founder );
 $sp_discount = sp_pay_founder_savings();
+$sp_month_discount = sp_pay_founder_month_discount();
 $sp_renew   = (bool) sp_is_founder();
 $sp_left    = '' === $sp_s['founders_left'] ? null : max( 0, min( 50, (int) $sp_s['founders_left'] ) );
 $sp_sold_out = ! $sp_renew && null !== $sp_left && 0 === $sp_left;
@@ -18,7 +19,7 @@ $sp_sold_out = ! $sp_renew && null !== $sp_left && 0 === $sp_left;
 			<h1 class="sp-h1"><?php if ( $sp_renew ) : ?>یک سال دیگه با سودپز، <span>با همون قیمت ثابت</span><?php else : ?>یک سال سودپز پرو، <span>با قیمت ویژه!</span><?php endif; ?></h1>
 			<p class="sp-lead"><?php if ( $sp_renew ) : ?>قیمت اختصاصی تمدیدت محفوظ می‌مونه. یک سال دیگه از همه‌ی امکانات پرو استفاده کن.<?php else : ?>یک سال اشتراک پرو با قیمت اختصاصی و ثابت برای ۵۰ عضو اول. تا وقتی اشتراکت رو تمدید می‌کنی، همین قیمت ویژه برات محفوظ می‌مونه.<?php endif; ?></p>
 			<?php if ( ! $sp_renew && $sp_saving > 0 ) : ?>
-				<div class="sp-founder-value"><span class="sp-founder-value__ico"><?php echo sp_icon( 'lock', 24 ); ?></span><div><b><?php echo esc_html( sp_fa( $sp_saving ) ); ?> تومان کمتر پرداخت کن</b><small>نسبت به قیمت عادی پرو سالانه، با همان امکانات.</small></div></div>
+				<div class="sp-founder-value"><span class="sp-founder-value__ico"><?php echo sp_icon( 'lock', 24 ); ?></span><div><b><?php echo esc_html( sp_fa( $sp_saving ) ); ?> تومان کمتر پرداخت کن</b><small>نسبت به قیمت عادی پرو سالانه، با همان امکانات.</small><?php if ( $sp_month_discount > 0 ) : ?><small>حدود <?php echo esc_html( sp_fa( $sp_month_discount ) ); ?>٪ کمتر از ۱۲ پرداخت ماهانه.</small><?php endif; ?></div></div>
 			<?php endif; ?>
 			<div class="sp-founder-highlights">
 				<span><?php echo sp_icon( 'spark', 19 ); ?> یک سال پرو کامل</span>

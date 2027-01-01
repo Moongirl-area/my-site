@@ -85,9 +85,9 @@ function sp_settings() {
 		'card_number'   => '',  // شماره کارت برای پرداخت کارت‌به‌کارت
 		'card_name'     => '',  // اسم صاحب کارت
 		'card_bank'     => '',  // اسم بانک
-		'price_year'    => 1990000,
-		'price_month'   => 199000,
-		'price_founder' => 999000,
+		'price_year'    => 4990000,
+		'price_month'   => 599000,
+		'price_founder' => 2990000,
 		'mail_from'     => '',  // آدرس فرستنده‌ی ایمیل‌های سایت
 		'mail_name'     => 'سودپز',
 	) );
@@ -237,9 +237,9 @@ add_action( 'admin_post_sp_save_settings', function () {
 		'card_number'   => preg_replace( '/[^0-9]/', '', sp_en_digits( wp_unslash( $_POST['card_number'] ?? '' ) ) ),
 		'card_name'     => sanitize_text_field( wp_unslash( $_POST['card_name'] ?? '' ) ),
 		'card_bank'     => sanitize_text_field( wp_unslash( $_POST['card_bank'] ?? '' ) ),
-		'price_year'    => (int) $num( wp_unslash( $_POST['price_year'] ?? '1990000' ) ),
-		'price_month'   => (int) $num( wp_unslash( $_POST['price_month'] ?? '199000' ) ),
-		'price_founder' => (int) $num( wp_unslash( $_POST['price_founder'] ?? '999000' ) ),
+		'price_year'    => (int) $num( wp_unslash( $_POST['price_year'] ?? '4990000' ) ),
+		'price_month'   => (int) $num( wp_unslash( $_POST['price_month'] ?? '599000' ) ),
+		'price_founder' => (int) $num( wp_unslash( $_POST['price_founder'] ?? '2990000' ) ),
 		'mail_from'     => sanitize_email( wp_unslash( $_POST['mail_from'] ?? '' ) ),
 		'mail_name'     => sanitize_text_field( wp_unslash( $_POST['mail_name'] ?? 'سودپز' ) ),
 	) );

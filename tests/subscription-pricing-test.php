@@ -43,6 +43,37 @@ sp_apply_subscription_price_revision();
 check(sp_settings()['price_year']===2400000,'migration never overwrites later admin adjustments');
 check(sp_founder_price(7)===390000&&sp_founder_price(8)===999000&&sp_founder_price(0)===1299000,'per-user lock survives future price increases');
 check(sp_payment_expected_amount(2)===1990000,'new receipt retains quoted price after admin changes');
+// Jan 1 revision: retain both historical snapshots, existing memberships and quotes.
+$options['sp_subscription_prices_20261225']['at']=time()-86400;
+$posts[1]->timestamp=$options['sp_subscription_prices_20261225']['at']-60;
+$options['sp_settings']['price_month']=199000;
+$options['sp_settings']['price_year']=1990000;
+$options['sp_settings']['price_founder']=999000;
+$users[11]=array('sp_founder'=>'2026-12-01','sp_founder_locked_price'=>400000);
+$users[12]=array('sp_founder'=>'2026-12-02','sp_founder_locked_price'=>400000);
+$posts[3]=(object)array('post_author'=>13,'timestamp'=>time()-60);
+$meta[3]=array('sp_plan'=>'founder','sp_status'=>'pending','sp_amount'=>999000);
+$posts[4]=(object)array('post_author'=>13,'timestamp'=>time()-60);
+$meta[4]=array('sp_plan'=>'year','sp_status'=>'pending','sp_amount'=>1990000);
+sp_apply_subscription_price_revision_20270101();
+$s=sp_settings();
+check($s['price_month']===599000&&$s['price_year']===4990000&&$s['price_founder']===2990000,'Jan 1 prices persisted');
+check($s['card_number']==='synthetic-card'&&$s['wage']===1234,'unrelated settings remain intact');
+check(sp_pay_year_savings()===2198000&&sp_pay_year_discount()===31,'annual saving 2,198,000 and 31 percent');
+check(sp_pay_founder_year_savings(0)===2000000&&sp_pay_founder_savings(0)===40&&sp_pay_founder_month_discount(0)===58,'special annual saving and both discount baselines');
+check(sp_founder_price(7)===390000&&sp_founder_price(8)===999000&&sp_founder_price(11)===400000&&sp_founder_price(12)===400000,'all locked and legacy prices preserved');
+check(sp_payment_expected_amount(1)===390000&&sp_payment_expected_amount(2)===1990000&&sp_payment_expected_amount(3)===999000&&sp_payment_expected_amount(4)===1990000,'pre-revision receipt amounts preserved');
+sp_mark_founder(13,sp_payment_expected_amount(3));
+sp_mark_founder(14,sp_pay_plan('founder',0)['price']);
+check(sp_founder_price(13)===999000&&sp_founder_price(14)===2990000,'existing receipt and new sale lock respective rates');
+$posts[5]=(object)array('post_author'=>15,'timestamp'=>time()+60);
+$meta[5]=array('sp_plan'=>'month','sp_expected_amount'=>599000,'sp_amount'=>599000);
+check(sp_payment_expected_amount(5)===599000,'new payment uses new charge');
+$options['sp_settings']['price_month']=699000;
+sp_apply_subscription_price_revision();sp_apply_subscription_price_revision_20270101();
+check(sp_settings()['price_month']===699000,'both migrations are idempotent and later edits preserved');
+$options['sp_settings']['price_month']=599000;
+
 
 // Exercise the actual public pricing template with synthetic settings.
 function get_header(){}
@@ -59,10 +90,10 @@ function esc_url($v){return esc_html($v);}
 function sp_icon($name,$size=24){return '<svg aria-hidden="true"></svg>';}
 function sp_img_url($name){check_file_for_pricing($name);return 'https://example.test/img/'.$name.'.webp';}
 function check_file_for_pricing($name){if(!is_file(__DIR__.'/../theme/assets/img/'.$name.'.webp'))throw new RuntimeException('Missing image '.$name);}
-$options['sp_settings']['price_founder']=999000;
-$options['sp_settings']['price_year']=1990000;
+$options['sp_settings']['price_founder']=2990000;
+$options['sp_settings']['price_year']=4990000;
 ob_start();require __DIR__.'/../theme/page-pricing.php';$render=ob_get_clean();
-foreach(array('199,000','1,990,000','999,000','398,000','166,000','83,000') as $amount)check(strpos($render,$amount)!==false,'pricing template renders '.$amount);
+foreach(array('599,000','4,990,000','2,990,000','2,198,000','2,000,000','416,000','249,000','31٪','40٪','58٪') as $amount)check(strpos($render,$amount)!==false,'pricing template renders '.$amount);
 foreach(array('founder','year','month') as $key)check(strpos($render,esc_url(sp_buy_url($key)))!==false,'pricing template preserves '.$key.' purchase route');
 check(strpos($render,'پرو ویژه')!==false&&strpos($render,'بنیان‌گذار')===false,'pricing uses new special plan name');
 check(sp_pay_plan('founder',0)['name']==='پرو ویژه (یک‌ساله)'&&sp_pay_plan('founder',7)['name']==='تمدید پرو ویژه (یک‌ساله)','checkout names change without changing plan identifiers or renewal prices');
@@ -74,7 +105,7 @@ ob_start();require __DIR__.'/../theme/page-founders.php';$founders=ob_get_clean(
 check(strpos($founders,'پرو ویژه')!==false&&strpos($founders,'بنیان‌گذار')===false,'special plan landing page uses new name');
 check(substr_count($founders,'خرید پرو ویژه')===2,'both special plan purchase buttons use readable label');
 check(strpos($founders,'9 جای خالی')!==false&&strpos($founders,'value="41"')!==false,'founder capacity reflects configured remaining places');
-check(strpos($founders,'999,000')!==false&&strpos($founders,'991,000')!==false,'founder checkout presents correct price and savings');
+check(strpos($founders,'2,990,000')!==false&&strpos($founders,'2,000,000')!==false&&strpos($founders,'58٪')!==false,'founder checkout presents correct price and savings');
 check(strpos($founders,esc_url(sp_buy_url('founder')))!==false,'founder purchase goes directly to selected payment plan');
 check(strpos($founders,'<form')===false&&strpos($founders,'جات رو نگه دار')===false,'unpaid reservation form and copy removed');
 $options['sp_settings']['founders_left']='';
