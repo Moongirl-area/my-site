@@ -200,6 +200,7 @@
 			'<a class="sm-btn sm-light" href="' + esc(url()) + '" target="_blank" rel="noopener">مشاهده منوی عمومی</a></div>' +
 			'<details><summary>لینک رو چطور در بیوی اینستاگرام بذارم؟</summary>لینک رو کپی کن. توی پروفایل، «ویرایش نمایه» و بعد «پیوندها» رو بزن. «افزودن پیوند خارجی» رو انتخاب کن، لینک رو بچسبون و ذخیره کن.</details>' : '<p>پیش‌نویست ذخیره شده. برای انتشار، پیش‌نمایش رو بررسی کن.</p>') +
 			'<div class="sm-actions">' + button('business','ویرایش ظاهر و اطلاعات') + button('inventory','مدیریت محصولات و موجودی','') + (c.active ? button('disable','غیرفعال کردن','sm-link sm-error') : '') + '</div>' +
+			'<details class="sm-menu-delete"><summary>حذف کامل منوی فروش</summary><p>لینک، محصولات و عکس‌های همین منو پاک می‌شن؛ دستورهای پخت و حساب کاربری دست‌نخورده می‌مونن.</p>' + button('delete-menu','حذف دائمی منو','sm-light sm-error') + '</details>' +
 			linked.map(([id,r]) => '<div class="sm-advice ' + (r.warn ? 'sm-warning' : '') + '"><strong>' + esc(r.name) + '</strong>' +
 				(r.warn ? '<p>هزینه درست کردن این محصول بیشتر شده و سودت کاهش پیدا کرده. بهتره قیمت فروشش رو دوباره بررسی کنی.</p>' : '') +
 				'<p>هزینه هر ' + esc(r.unit) + ' ' + fa(r.cost) + ' · قیمت منوی آنلاین ' + fa(r.live) + ' تومان · حاشیه سود ' + fa(r.margin) + '٪</p>' +
@@ -498,10 +499,11 @@
 				draft = result.draft; c.unpublished = true; preview = result.html; step = 3; render(true);
 			},'در حال ذخیره پیش‌نویس…');
 			}
-			case 'publish': case 'disable':
+			case 'publish': case 'disable': case 'delete-menu':
 				if (cmd === 'disable' && !confirm('لینک عمومی غیرفعال بشه؟ پیش‌نویست باقی می‌مونه.')) return;
+				if (cmd === 'delete-menu' && !confirm('کل منوی فروش و محصولات و عکس‌های این منو برای همیشه حذف بشن؟ دستورهای پخت دست‌نخورده می‌مونن.')) return;
 				return run(async () => {
-					await api(cmd,{ revision:c.revision });
+					await api(cmd==='delete-menu'?'delete':cmd,cmd==='delete-menu'?{ revision:c.revision,slug:draft.slug,confirm:true }:{ revision:c.revision });
 					try {
 						sessionStorage.setItem('sm-saved',cmd);
 						history.scrollRestoration = 'manual';
@@ -527,7 +529,7 @@
 			const saved = sessionStorage.getItem('sm-saved');
 			sessionStorage.removeItem('sm-saved');
 			if (saved) {
-				say(saved === 'publish' ? 'منوت منتشر شد.' : 'لینک غیرفعال شد.');
+				say(saved === 'publish' ? 'منوت منتشر شد.' : saved === 'delete-menu' ? 'منوی فروش حذف شد.' : 'لینک غیرفعال شد.');
 				const focusMenu = () => { if (!panel.hidden) root.scrollIntoView({block:'start',behavior:'instant'}); };
 				history.scrollRestoration = 'manual';
 				focusMenu();

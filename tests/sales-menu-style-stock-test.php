@@ -79,6 +79,8 @@ ob_start();sp_sm_render($multiPublic);$contactsHtml=ob_get_clean();
 $links=['https://www.instagram.com/shop/','tel:09121234567','https://t.me/shop_tg','https://ble.ir/shop_bale','https://wa.me/989129876543'];
 $position=-1;
 foreach($links as $href){$next=strpos($contactsHtml,'href="'.$href.'"');check($next!==false && $next>$position,'ordered contact link '.$href);$position=$next;}
+$visible=['@shop','09121234567','@shop_tg','@shop_bale','09129876543'];
+foreach($links as $i=>$href){$pattern='~<a[^>]*href="'.preg_quote($href,'~').'"[^>]*>.*?<bdi class="sm-contact-value" dir="ltr">'.preg_quote($visible[$i],'~').'</bdi>.*?</a>~s';check(preg_match($pattern,$contactsHtml)===1,'contact value within clickable card '.$href);}
 check(strpos($contactsHtml,'&lt;unsafe&gt;&amp;')!==false && strpos($contactsHtml,'<unsafe>')===false,'other method is escaped as plain text');
 $multi['showPhone']=false;$multi['showWhatsapp']=false;$multi['showTelegram']=false;$multi['showBale']=false;$multi['showOther']=false;
 $privatePublic=sp_sm_snapshot($multi);

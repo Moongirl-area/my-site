@@ -217,3 +217,19 @@ async function testLiveSlugAndFurtherOptions() {
   await press('remove-other',{otherIndex:'0'});assert.match(list.innerHTML,/email@example.invalid/);
 }
 testLiveSlugAndFurtherOptions().then(()=>console.log('PASS live invalid slug characters and repeatable other channels')).catch(e=>{console.error(e);process.exitCode=1;});
+
+async function testDeleteMenuAction() {
+  const panel={hidden:true}, events={};
+  const status={textContent:'',classList:{toggle(){}}}, root={innerHTML:'',closest:()=>panel,addEventListener(type,fn){events[type]=fn},scrollIntoView(){},querySelector:s=>s==='[role=status]'?status:null,setAttribute(){},removeAttribute(){}};
+  const config={revision:3,active:true,root:'/menu/',api:'/api/',limit:20,recipes:{},draft:{slug:'demo-shop',name:'نمونه',products:[]}};
+  const doc={querySelector:s=>s==='#sm-editor'?root:{click(){}},getElementById:()=>({textContent:JSON.stringify(config)}),querySelectorAll:()=>[]};
+  let asked=0,request=null,reloaded=false,allow=false;
+  vm.runInNewContext(source,{document:doc,navigator:{},MutationObserver:class{observe(){}},FormData:class{},console,
+    confirm:()=>{asked++;return allow},fetch:async(url,options)=>{request={url,body:JSON.parse(options.body)};return {ok:true,json:async()=>({ok:true,deleted:true,revision:0})}},
+    sessionStorage:{setItem(){}},history:{replaceState(){}},location:{pathname:'/dashboard/',search:'',reload(){reloaded=true}}});
+  assert.match(root.innerHTML,/data-do="delete-menu"/);
+  const event={target:{closest:()=>({dataset:{do:'delete-menu'},closest:()=>null})}};
+  await events.click(event);assert.equal(request,null);assert.equal(asked,1);
+  allow=true;await events.click(event);assert.equal(request.url,'/api/delete');assert.equal(request.body.slug,'demo-shop');assert.equal(request.body.revision,3);assert.equal(request.body.confirm,true);assert.equal(reloaded,true);
+}
+testDeleteMenuAction().then(()=>console.log('PASS explicit permanent menu delete confirmation and scope')).catch(e=>{console.error(e);process.exitCode=1;});
