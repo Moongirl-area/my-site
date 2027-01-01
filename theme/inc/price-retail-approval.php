@@ -78,8 +78,9 @@ function sp_retail_validate_candidate( $key, $row ) {
 			|| array_diff( array_keys( $items ), $ids ) || array_diff( $ids, array_keys( $items ) ) ) { return null; }
 		$median = sp_agg_median( array_values( $items ) );
 		if ( ! is_numeric( $b['price'] ?? null ) || (float) $b['price'] !== round( $median ) ) { return null; }
-		$medians[] = $median;
+		$medians[ $id ] = $median;
 	}
+	if ( sp_retail_extreme_brands( $medians ) ) { return null; }
 	$reference = round( sp_agg_median( $medians ?: $prices ) );
 	if ( (float) $row['p'] !== $reference || count( $row['recommended_brand_ids'] ) > 3 ) { return null; }
 	$brands = array();
@@ -240,7 +241,10 @@ function sp_retail_public_snapshot( $key, $info ) {
 	$ts = strtotime( $a['observed_at'] );
 	$now = current_datetime()->getTimestamp();
 	$log = get_option( 'sp_price_fetch_log', array() );
+	$policy = sp_retail_reference_policy();
 	if ( ! sp_retail_engine_enabled() || get_option( 'sp_retail_job' ) || ! $ts || $ts > $now || $now - $ts > 7 * 86400
+		|| null === $policy || ( $log['reference_policy'] ?? null ) !== $policy
+		|| ( isset( $policy[ $key ] ) && ( $a['compatibility_key'] ?? null ) !== $policy[ $key ] )
 		|| 'complete' !== ( $log['status'] ?? null ) || ( $a['run_id'] ?? null ) !== ( $log['run_id'] ?? null )
 		|| ! sp_retail_scope_matches( $a, sp_retail_engine_city() ) || ! sp_retail_scope_matches( $log, $a['city'] )
 		|| count( $a['brands'] ) > 3 ) { return $blank; }
