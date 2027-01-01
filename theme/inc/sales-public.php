@@ -116,8 +116,10 @@ function sp_sm_render( $m, $preview = false ) {
 							<a class="sm-btn<?php echo $first ? '' : ' sm-light'; ?>" rel="nofollow ugc noreferrer" data-event="seller_contact_clicked" href="<?php echo esc_url( $link['href'] ); ?>"><?php if ( 'instagram' === $key ) : ?><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.1"/></svg><?php elseif ( 'phone' === $key ) : echo sp_icon( 'phone', 19 ); endif; echo esc_html( $link['label'] ); ?></a>
 							<?php $first = false;
 						endforeach;
-						if ( $contacts['other'] ) : ?>
-							<p class="sm-contact-other"><strong>راه دیگر سفارش:</strong> <?php echo esc_html( $contacts['other'] ); ?></p>
+						if ( $contacts['others'] ) : ?>
+							<div class="sm-contact-other"><strong>راه‌های دیگر سفارش:</strong>
+								<ul><?php foreach ( $contacts['others'] as $method ) : ?><li><?php echo esc_html( $method ); ?></li><?php endforeach; ?></ul>
+							</div>
 						<?php endif; ?>
 					</div>
 				</div>

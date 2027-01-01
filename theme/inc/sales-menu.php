@@ -23,9 +23,17 @@ function sp_sm_url( $slug = '' ) {
 }
 function sp_sm_units() {
 	return array_values( array_unique( array_merge(
-		array( 'عدد', 'کیلوگرم', 'گرم', 'پرس', 'بسته', 'دیس', 'قیمت توافقی' ),
-		array_diff( sp_yield_units(), array( 'کیلو' ) )
+		array( 'عدد', 'کیلوگرم', 'گرم', 'پرس', 'بسته', 'دیس' ),
+		array_diff( sp_yield_units(), array( 'کیلو', 'قیمت توافقی' ) )
 	) ) );
+}
+/** A custom unit is a short plain-text measure, never markup or a price mode. */
+function sp_sm_sale_unit( $value ) {
+	if ( ! is_string( $value ) ) return '';
+	$value = trim( $value );
+	if ( 'قیمت توافقی' === $value ) return ''; // Legacy retention is handled separately.
+	if ( in_array( $value, sp_sm_units(), true ) ) return $value;
+	return preg_match( '~^[\p{L}\p{N}][\p{L}\p{M}\p{N} \x{200C}\x{200D}\-/()]{0,29}$~uD', $value ) ? $value : '';
 }
 function sp_sm_text( $value, $length = 80 ) {
 	return is_string( $value ) ? mb_substr( sanitize_text_field( $value ), 0, $length ) : '';
@@ -108,6 +116,14 @@ function sp_sm_stock( $item ) {
 function sp_sm_contact_keys() {
 	return array( 'instagram'=>'showInstagram', 'phone'=>'showPhone', 'telegram'=>'showTelegram', 'bale'=>'showBale', 'whatsapp'=>'showWhatsapp', 'other'=>'showOther' );
 }
+/** Read an already persisted list; old single-string snapshots are unchanged in meaning. */
+function sp_sm_other_values( $data ) {
+	$values = array_key_exists( 'others', $data ) ? $data['others'] : array( $data['other'] ?? '' );
+	if ( ! is_array( $values ) ) return array();
+	return array_slice( array_values( array_filter( $values, function ( $value ) {
+		return is_string( $value ) && '' !== trim( $value );
+	} ) ), 0, 5 );
+}
 function sp_sm_contact_draft( $draft ) {
 	if ( ! is_array( $draft ) ) return $draft;
 	// Old drafts stored either telephone OR WhatsApp in the phone field.
@@ -122,17 +138,31 @@ function sp_sm_contact_draft( $draft ) {
 		$draft[$flag] = true === ( $draft[$flag] ?? false );
 		$draft[$key] = $draft[$flag] && is_string( $draft[$key] ?? null ) ? $draft[$key] : '';
 	}
+	$draft['others'] = $draft['showOther'] ? sp_sm_other_values( $draft ) : array();
+	$draft['other'] = $draft['others'][0] ?? '';
 	$draft['channel'] = 'tel';
 	return $draft;
 }
 function sp_sm_clean_contacts( $data ) {
+	// Validate the submitted list before normalizing saved/legacy data.
+	$others = array();
+	if ( true === ( $data['showOther'] ?? false ) ) {
+		$entries = array_key_exists( 'others', $data ) ? $data['others'] : array( $data['other'] ?? '' );
+		if ( ! is_array( $entries ) || array_values( $entries ) !== $entries || count( $entries ) < 1 || count( $entries ) > 5 )
+			return sp_sm_error( 'بین ۱ تا ۵ راه سفارش در بخش سایر وارد کن.' );
+		foreach ( $entries as $entry ) {
+			if ( ! is_string( $entry ) || mb_strlen( trim( $entry ) ) > 180 || '' === ( $entry = sp_sm_text( $entry, 180 ) ) )
+				return sp_sm_error( 'هر راه سفارشِ سایر باید متن غیرخالی و حداکثر ۱۸۰ کاراکتر باشه.' );
+			$others[] = $entry;
+		}
+	}
 	$data = sp_sm_contact_draft( $data );
 	$d = array( 'channel'=>'tel' );
 	foreach ( sp_sm_contact_keys() as $key=>$flag ) {
 		$d[$key] = '';
 		$d[$flag] = false;
 		if ( ! $data[$flag] ) continue; // Never store or publish an unchecked method.
-		$value = sp_sm_text( $data[$key], 'other' === $key ? 180 : 120 );
+		$value = 'other' === $key ? ( $others[0] ?? '' ) : sp_sm_text( $data[$key], 120 );
 		if ( 'instagram' === $key ) {
 			$value = rtrim( preg_replace( '~^(?:https://(?:www\.)?instagram\.com/|@)~i', '', $value ), '/' );
 			if ( ! preg_match( '/^(?!.*\.\.)[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?$/iD', $value ) )
@@ -152,6 +182,7 @@ function sp_sm_clean_contacts( $data ) {
 		$d[$key] = $value;
 		$d[$flag] = true;
 	}
+	$d['others'] = $others;
 	foreach ( sp_sm_contact_keys() as $flag ) if ( $d[$flag] ) return $d;
 	return sp_sm_error( 'حداقل یک راه سفارش رو انتخاب کن.' );
 }
@@ -166,12 +197,14 @@ function sp_sm_public_contacts( $m ) {
 		$contacts['whatsapp'] = $contacts['phone'];
 		$contacts['phone'] = '';
 	}
+	$contacts['others'] = sp_sm_other_values( $m );
+	$contacts['other'] = $contacts['others'][0] ?? '';
 	return $contacts;
 }
 function sp_sm_normalize_snapshot( $m ) {
 	if ( ! is_array( $m ) ) return $m;
 	$contacts = sp_sm_public_contacts( $m );
-	unset( $m['channel'] );
+	unset( $m['channel'], $m['others'] );
 	foreach ( sp_sm_contact_keys() as $key=>$flag ) unset( $m[$key] );
 	return array_merge( $m, $contacts );
 }
@@ -199,17 +232,38 @@ function sp_sm_clean( $data, $row, $uid, $recipes ) {
 	$old = $row ? json_decode( $row['draft'], true ) : array();
 	$existing = array_column( $old['products'] ?? array(), 'recipe' );
 	$old_units = array_column( $old['products'] ?? array(), 'unit', 'recipe' );
+	// Legacy unpriced products can be retained once each, but cannot be created
+	// or silently reinterpreted as a priced item.
+	$legacy_unpriced = array_values( array_filter( $old['products'] ?? array(), function ( $item ) {
+		return 'قیمت توافقی' === ( $item['unit'] ?? '' ) && 0 === (int) ( $item['price'] ?? 0 );
+	} ) );
 	foreach ( $data['products'] as $item ) {
 		if ( ! is_array( $item ) ) return sp_sm_error( 'محصول نامعتبره.' );
 		$p = array();
-		foreach ( array( 'name'=>80, 'description'=>180, 'category'=>40, 'unit'=>30, 'image'=>64, 'recipe'=>100 ) as $k => $len ) {
+		foreach ( array( 'name'=>80, 'description'=>180, 'category'=>40, 'image'=>64, 'recipe'=>100 ) as $k => $len ) {
 			$p[ $k ] = sp_sm_text( $item[ $k ] ?? '', $len );
 		}
-		if ( ! $p['name'] || ! in_array( $p['unit'], sp_sm_units(), true ) ) return sp_sm_error( 'نام و واحد هر محصول رو بررسی کن.' );
+		if ( ! $p['name'] ) return sp_sm_error( 'نام محصول رو بنویس.' );
+		$unit = is_string( $item['unit'] ?? null ) ? trim( $item['unit'] ) : '';
 		$price = $item['price'] ?? '';
-		$p['price'] = 'قیمت توافقی' === $p['unit'] ? 0 : $price;
-		if ( 'قیمت توافقی' !== $p['unit'] && ( ! is_int( $price ) || $price < 1 || $price > 99999999999 ) )
-			return sp_sm_error( 'قیمت رو به تومان و به صورت عدد مثبت بنویس.' );
+		if ( 'قیمت توافقی' === $unit ) {
+			$match = null;
+			foreach ( $legacy_unpriced as $k=>$prior ) {
+				if ( $p['recipe'] === ( $prior['recipe'] ?? '' ) && $p['name'] === ( $prior['name'] ?? '' ) &&
+					$p['category'] === ( $prior['category'] ?? '' ) ) { $match = $k; break; }
+			}
+			if ( null === $match || ! in_array( $price, array( 0, '', null ), true ) )
+				return sp_sm_error( 'قیمت توافقی فقط برای حفظ محصولات قدیمی است. واحد فروش و قیمت واقعی محصول رو مشخص کن.' );
+			unset( $legacy_unpriced[$match] );
+			$p['unit'] = $unit;
+			$p['price'] = 0;
+		} else {
+			$p['unit'] = sp_sm_sale_unit( $unit );
+			if ( ! $p['unit'] ) return sp_sm_error( 'واحد فروش رو انتخاب کن یا یک واحد دلخواه تا ۳۰ کاراکتر بنویس.' );
+			if ( ! is_int( $price ) || $price < 1 || $price > 99999999999 )
+				return sp_sm_error( 'قیمت رو به تومان و به صورت عدد مثبت بنویس.' );
+			$p['price'] = $price;
+		}
 		$id = $p['recipe'];
 		if ( '' !== $id ) {
 			if ( in_array( $id, array_column( $d['products'], 'recipe' ), true ) ) return sp_sm_error( 'این دستور قبلاً به منو اضافه شده.' );
@@ -244,6 +298,7 @@ function sp_sm_snapshot( $draft ) {
 	$public = array_intersect_key( $draft, array_flip( array( 'name','bio','city','terms','cover','logo','slug','theme' ) ) );
 	$draft = sp_sm_contact_draft( $draft );
 	foreach ( sp_sm_contact_keys() as $key=>$flag ) $public[$key] = $draft[$key];
+	$public['others'] = $draft['others'];
 	$public['products'] = array();
 	foreach ( $draft['products'] as $p ) {
 		if ( $p['hidden'] ) continue;

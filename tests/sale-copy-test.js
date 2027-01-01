@@ -17,9 +17,9 @@ function testMenu(current, existing) {
   b.onclick();
   return root.innerHTML.match(/data-key="price"[^>]*value="([^"]*)"/)?.[1];
 }
-assert.equal(testMenu(87000,false),'87000','new menu draft uses explicitly chosen selling price');
-assert.equal(testMenu(0,false),'100000','missing chosen price falls back to suggested price');
-assert.equal(testMenu(87000,true),'92000','existing draft price never overwritten on adding the same recipe');
+assert.equal(testMenu(87000,false),'۸۷٬۰۰۰','new menu draft uses explicitly chosen selling price');
+assert.equal(testMenu(0,false),'۱۰۰٬۰۰۰','missing chosen price falls back to suggested price');
+assert.equal(testMenu(87000,true),'۹۲٬۰۰۰','existing draft price never overwritten on adding the same recipe');
 const calculator=fs.readFileSync('theme/page-calculator.php','utf8');
 assert.match(calculator,/id="sp-current"[^>]*aria-describedby="r-current-help"/);
 assert.match(calculator,/id="sp-use-suggested" hidden/);
@@ -51,7 +51,10 @@ function testEmptyStorefront() {
   assert.ok(channelOrder.every((v,i)=>v>=0&&(!i||v>channelOrder[i-1])),'all optional order channels in requested order');
   assert.match(root.innerHTML,/class="sm-handle" dir="ltr"><span aria-hidden="true">@<\/span><input aria-label="شناسه اینستاگرام"/);
   assert.match(root.innerHTML,/sm-slug-invalid/);
-  assert.match(root.innerHTML,/a–z · A–Z · 0–9 · -/);
+  assert.doesNotMatch(root.innerHTML,/sm-code sm-ok/);
+  assert.match(root.innerHTML,/id="sm-slug-warning"/);
+  assert.match(root.innerHTML,/data-do="add-other"/);
+  assert.match(root.innerHTML,/sm-channel-instagram[^>]*><svg/);
   assert.doesNotMatch(root.innerHTML,/آزمایشی/);
   assert.doesNotMatch(root.innerHTML,/sm-launch-demo/);
 }
@@ -167,6 +170,10 @@ async function testMobileBuilderFlow() {
   await press('toggle',true);
   assert.match(root.innerHTML,/data-key="unit">/);
   assert.doesNotMatch(root.innerHTML,/data-key="unit" disabled/);
+  assert.doesNotMatch(root.innerHTML,/option[^>]*>قیمت توافقی/);
+  assert.match(root.innerHTML,/سایر \(واحد دلخواه\)/);
+  assert.match(root.innerHTML,/۹۵٬۰۰۰/);
+  assert.match(root.innerHTML,/قیمت پیشنهادی سودپز/);
   assert.doesNotMatch(root.innerHTML,/در منو مخفی باشه/);
   assert.match(root.innerHTML,/sm-stock-check/);
   await events.input({target:{dataset:{key:'unit'},type:'select-one',value:'پرس',closest:()=>row}});
@@ -182,3 +189,31 @@ async function testMobileBuilderFlow() {
   assert.equal(calls.at(-2),'start','scroll to menu before reload, never footer');
 }
 testMobileBuilderFlow().then(()=>console.log('PASS multiple contacts, sale unit change, and publish returns to menu')).catch(e=>{console.error(e);process.exitCode=1;});
+
+async function testLiveSlugAndFurtherOptions() {
+  const panel={hidden:true}, events={}, status={textContent:'',classList:{toggle(){}}}, warning={textContent:''}, link={textContent:''}, list={innerHTML:''};
+  const fields={};
+  const root={innerHTML:'',closest:()=>panel,addEventListener(type,fn){events[type]=fn},scrollIntoView(){},
+    querySelector(s){
+      if(s==='[role=status]')return status;
+      if(s==='#sm-slug-warning')return warning;
+      if(s==='#sm-url')return link;
+      if(s==='[data-other-list]')return list;
+      return fields[s]||null;
+    }};
+  const config={revision:0,root:'/menu/',api:'/api/',limit:20,units:['عدد','پرس','قیمت توافقی'],recipes:{},themes:{classic:{label:'کلاسیک',ink:'#70412D',wash:'#FFF7ED',accent:'#E7B68E'}}};
+  const doc={querySelector:s=>s==='#sm-editor'?root:{click(){}},getElementById:()=>({textContent:JSON.stringify(config)}),querySelectorAll:()=>[]};
+  vm.runInNewContext(source,{document:doc,navigator:{},MutationObserver:class{observe(){}},console});
+  const press=(cmd,extras={})=>events.click({target:{closest:()=>({dataset:{do:cmd,...extras},closest:()=>null})}});
+  await press('start');
+  const slug={dataset:{key:'slug'},type:'text',value:'mahsa-27@#',closest:()=>null,setAttribute(k,v){this[k]=v}};
+  events.input({target:slug});
+  assert.match(warning.textContent,/@ ، #/);assert.equal(link.textContent,'لینک نامعتبر');assert.equal(slug['aria-invalid'],'true');
+  slug.value='mahsa-27';events.input({target:slug});
+  assert.equal(warning.textContent,'');assert.equal(link.textContent,'/menu/mahsa-27/');
+  await press('add-other');assert.match(list.innerHTML,/data-other-index="1"/);
+  events.input({target:{dataset:{otherIndex:'1'},value:'email@example.invalid'}});
+  await press('add-other');assert.match(list.innerHTML,/email@example.invalid/);
+  await press('remove-other',{otherIndex:'0'});assert.match(list.innerHTML,/email@example.invalid/);
+}
+testLiveSlugAndFurtherOptions().then(()=>console.log('PASS live invalid slug characters and repeatable other channels')).catch(e=>{console.error(e);process.exitCode=1;});

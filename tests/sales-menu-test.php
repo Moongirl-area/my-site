@@ -48,7 +48,7 @@ try {
 	$recipes = sp_sm_recipes( $a );
 	menu_check( count( $recipes ) === 1 && $recipes['private-id']['price'] == 100000 && $recipes['private-id']['current'] == 87000, 'free plan limits, recommendation and private user sale price' );
 	$product = array( 'name'=>'Cake', 'price'=>100000,'unit'=>'عدد','recipe'=>'private-id','available'=>true,'stock'=>5,'cost'=>75000 );
-	$hidden = array( 'name'=>'HiddenMarker','unit'=>'قیمت توافقی','hidden'=>true );
+	$hidden = array( 'name'=>'HiddenMarker','unit'=>'عدد','price'=>12000,'hidden'=>true );
 	$d = array( 'slug'=>$tag, 'name'=>'<b>Shop</b>', 'bio'=>'<script>alert(1)</script>', 'phone'=>'09121234567',
 		'showInstagram'=>true,'instagram'=>'@shop_name','theme'=>'sage','products'=>array( $product,$hidden ) );
 	$multi_contacts = array( 'showPhone'=>true,'phone'=>'09121234567',
@@ -75,6 +75,35 @@ try {
 	$unlinked = sp_sm_clean( array( 'products'=>array( $new_unit ) ) + $d, null, $a, $recipes );
 	menu_check( ! is_wp_error( $unlinked ) && 'پرس' === $unlinked['products'][0]['unit'] &&
 		'' === $unlinked['products'][0]['recipe'] && 100000 === $unlinked['products'][0]['price'], 'unit selection after explicit unlink preserves chosen price' );
+	$multi_other = array( 'showOther'=>true, 'others'=>array( 'ایمیل: shop@example.org', 'سفارش حضوری' ), 'other'=>'stale' ) + $d;
+	$clean_list = sp_sm_clean( $multi_other, null, $a, $recipes );
+	menu_check( ! is_wp_error( $clean_list ) && $clean_list['others'] === $multi_other['others'] &&
+		$clean_list['other'] === $multi_other['others'][0], 'multiple other methods and canonical first entry' );
+	$no_other = sp_sm_clean( array( 'showOther'=>false ) + $multi_other, null, $a, $recipes );
+	menu_check( ! is_wp_error( $no_other ) && array() === $no_other['others'] && '' === $no_other['other'], 'unchecked other list never retained' );
+	foreach ( array( array(), array(''), array(3), array(str_repeat('x',181)), array_fill(0,6,'x'), 'not-array' ) as $bad_list ) {
+		menu_check( is_wp_error( sp_sm_clean( array( 'others'=>$bad_list ) + $multi_other, null, $a, $recipes ) ), 'invalid other method list rejected' );
+	}
+	menu_check( ! in_array( 'قیمت توافقی', sp_sm_units(), true ), 'unpriced mode removed from available units' );
+	$custom_product = array( 'recipe'=>'', 'unit'=>'بسته ۶ عددی' ) + $product;
+	$custom = sp_sm_clean( array( 'products'=>array( $custom_product ) ) + $d, null, $a, $recipes );
+	menu_check( ! is_wp_error( $custom ) && 'بسته ۶ عددی' === $custom['products'][0]['unit'] &&
+		100000 === $custom['products'][0]['price'], 'valid custom unit keeps its positive price' );
+	foreach ( array( '<script>واحد</script>', 'x"onclick=x', str_repeat('x',31), '' ) as $bad_unit ) {
+		menu_check( is_wp_error( sp_sm_clean( array( 'products'=>array( array('unit'=>$bad_unit)+$custom_product ) ) + $d, null, $a, $recipes ) ), 'invalid custom unit rejected' );
+	}
+	menu_check( is_wp_error( sp_sm_clean( array( 'products'=>array( array('price'=>0)+$custom_product ) ) + $d, null, $a, $recipes ) ), 'custom unit requires positive price' );
+	$legacy_unpriced = array( 'name'=>'Legacy unpriced','unit'=>'قیمت توافقی','price'=>0,'recipe'=>'','available'=>true );
+	$legacy_data = array( 'products'=>array( $legacy_unpriced ) ) + $d;
+	menu_check( is_wp_error( sp_sm_clean( $legacy_data, null, $a, $recipes ) ), 'new unpriced product blocked' );
+	$legacy_row = array( 'slug'=>$tag, 'draft'=>wp_json_encode( $legacy_data ) );
+	$legacy_retained = sp_sm_clean( $legacy_data, $legacy_row, $a, $recipes );
+	menu_check( ! is_wp_error( $legacy_retained ) && 0 === $legacy_retained['products'][0]['price'] &&
+		'قیمت توافقی' === $legacy_retained['products'][0]['unit'], 'existing unpriced product preserved intact on save' );
+	menu_check( is_wp_error( sp_sm_clean( array( 'products'=>array( $legacy_unpriced,$legacy_unpriced ) ) + $legacy_data, $legacy_row, $a, $recipes ) ), 'legacy mode cannot be cloned' );
+	$legacy_converted = sp_sm_clean( array( 'products'=>array( array('unit'=>'جعبه','price'=>90000)+$legacy_unpriced ) ) + $legacy_data, $legacy_row, $a, $recipes );
+	menu_check( ! is_wp_error( $legacy_converted ) && 'جعبه' === $legacy_converted['products'][0]['unit'] &&
+		90000 === $legacy_converted['products'][0]['price'], 'legacy unit can be explicitly converted to a priced unit' );
 	$preview = function ( $draft, $rev = 0 ) {
 		return menu_request( 'preview', array( 'revision'=>$rev,'draft'=>$draft ) );
 	};
