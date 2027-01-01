@@ -117,6 +117,16 @@ try {
 	menu_check( $preview( array( 'products'=>array( $product,$hidden,$hidden ) )+$d )->get_status() === 400, 'configurable cap includes hidden products' );
 	menu_check( $preview( array( 'products'=>array( array( 'recipe'=>'locked' )+$product ) )+$d )->get_status() === 403, 'no locked recipe import' );
 	menu_check( $preview( array( 'products'=>array( array( 'stock'=>-1 )+$product ) )+$d )->get_status() === 400, 'negative stock rejected' );
+	// Add one published-only and one future draft-only image plus two controls.
+	$image_table = $wpdb->prefix.'sp_sales_images';
+	$live_image = bin2hex( random_bytes( 16 ) );
+	$draft_image = bin2hex( random_bytes( 16 ) );
+	$unrelated_image = bin2hex( random_bytes( 16 ) );
+	$other_image = bin2hex( random_bytes( 16 ) );
+	foreach ( array( $live_image=>$a, $draft_image=>$a, $unrelated_image=>$a, $other_image=>$b ) as $token=>$owner ) {
+		menu_check( 1 === $wpdb->insert( $image_table, array( 'token'=>$token, 'owner'=>$owner, 'created'=>gmdate('Y-m-d H:i:s'), 'jpeg'=>'test-only' ) ), 'insert image fixture' );
+	}
+	$d['logo'] = $live_image;
 	$res = $preview( $d );
 	menu_check( 200 === $res->get_status() && ! sp_sm_live( $tag ), 'draft private' );
 	menu_check( false === strpos( $res->get_data()['html'], '<script>' ), 'preview escaped' );
@@ -128,7 +138,7 @@ try {
 	wp_set_current_user( $b );
 	menu_check( $preview( $d )->get_status() === 403, 'cannot link a different owner’s recipe' );
 	$manual = $d;
-	unset( $manual['products'][0]['recipe'] );
+	unset( $manual['products'][0]['recipe'], $manual['logo'] );
 	menu_check( $preview( $manual )->get_status() === 409, 'duplicate slug rejected' );
 	menu_check( menu_request( 'disable', array( 'owner'=>$a,'revision'=>2 ) )->get_status() !== 200 && sp_sm_live( $tag ), 'cannot disable another menu' );
 	wp_set_current_user( $a );
@@ -160,6 +170,33 @@ try {
 		$key = 'بازگشت روز '.sp_fa( $day );
 		menu_check( (int) $after[ $key ] === 1 + (int) $before[ $key ], 'retention cohort day '.$day );
 	}
+	// Deactivation is reversible and does not erase the stored draft.
+	menu_check( sp_sm_row( $a ) && 200 === menu_request( 'publish', array( 'revision'=>5 ) )->get_status() && sp_sm_live( $tag ), 'disabled menu can be republished' );
+	$d['logo'] = $draft_image;
+	menu_check( 200 === $preview( $d,6 )->get_status() && sp_sm_live( $tag )['logo'] === $live_image, 'draft and published images may differ' );
+	$deletion = array( 'revision'=>7,'slug'=>$tag,'confirm'=>true );
+	menu_check( 403 === menu_request( 'delete', $deletion, false )->get_status() && sp_sm_live( $tag ), 'delete requires REST nonce' );
+	menu_check( 400 === menu_request( 'delete', array( 'confirm'=>false )+$deletion )->get_status() && sp_sm_live( $tag ), 'delete requires explicit confirmation' );
+	menu_check( 409 === menu_request( 'delete', array( 'revision'=>6 )+$deletion )->get_status() && sp_sm_live( $tag ), 'stale delete rejected' );
+	menu_check( 409 === menu_request( 'delete', array( 'slug'=>'different-shop' )+$deletion )->get_status() && sp_sm_live( $tag ), 'wrong target slug rejected' );
+	wp_set_current_user( $b );
+	menu_check( 200 !== menu_request( 'delete', array( 'owner'=>$a )+$deletion )->get_status() && sp_sm_live( $tag ), 'cannot delete another owner’s menu' );
+	wp_set_current_user( $a );
+	$delete_result = menu_request( 'delete', $deletion );
+	menu_check( 200 === $delete_result->get_status() && true === $delete_result->get_data()['deleted'] &&
+		0 === $delete_result->get_data()['revision'] && ! sp_sm_row( $a ) && ! sp_sm_live( $tag ), 'owner deletes exactly the confirmed menu and public slug disappears' );
+	$remaining = $wpdb->get_col( $wpdb->prepare( "SELECT token FROM $image_table WHERE token IN (%s,%s,%s,%s)", $live_image,$draft_image,$unrelated_image,$other_image ) );
+	menu_check( ! in_array( $live_image, $remaining, true ) && ! in_array( $draft_image, $remaining, true ) &&
+		in_array( $unrelated_image, $remaining, true ) && in_array( $other_image, $remaining, true ), 'delete cleans only associated draft/live images' );
+	list( $empty_state, $empty_warnings ) = sp_sm_dashboard( $a );
+	menu_check( 0 === $empty_state['revision'] && null === $empty_state['draft'] && ! $empty_state['active'] && ! $empty_warnings &&
+		isset( $empty_state['recipes']->{'private-id'} ) && get_user_by( 'id', $a ), 'fresh dashboard with original account and recipes' );
+	menu_check( 409 === menu_request( 'delete', $deletion )->get_status(), 'repeating stale delete with no current menu rejected' );
+	// The no-image path also frees the old slug without affecting saved recipes.
+	unset( $d['logo'] );
+	menu_check( 200 === $preview( $d,0 )->get_status(), 'deleted slug can be used for a fresh menu' );
+	menu_check( 409 === menu_request( 'delete', $deletion )->get_status() && sp_sm_row( $a ), 'stale delete cannot erase fresh menu' );
+	menu_check( 200 === menu_request( 'delete', array( 'revision'=>1,'slug'=>$tag,'confirm'=>true ) )->get_status() && ! sp_sm_row( $a ), 'private draft without images can be deleted' );
 	menu_check( sp_sm_allow( $tag,1 ) && ! sp_sm_allow( $tag,1 ), 'rate limit' );
 } finally {
 	wp_set_current_user( 0 );

@@ -491,3 +491,16 @@
 .sm-store .sm-contact-other{flex:1 0 100%;width:100%;min-width:0;max-width:100%;border:1px solid var(--edge);background:var(--sm-wash);padding:10px 12px;border-radius:12px;line-height:1.6}
 .sm-store.sm-dark .sm-contact-other{background:var(--sm-wash);color:#faf7f2}
 @media(max-width:759px){.sm-store .sm-intro{gap:12px}.sm-store .sm-contact .sm-btn{flex:1 1 125px;font-size:13px;padding:8px 10px}}
+
+/* Clickable channel cards: label + actual address in the same tap target. */
+.sm-store .sm-contact .sm-contact-card{display:flex;align-items:center;text-align:right;justify-content:flex-start;gap:8px;flex:0 1 auto;padding:10px 12px;min-height:62px;border-radius:12px}
+.sm-contact-card .sm-contact-icon{width:24px;height:24px;flex:none;display:grid;place-items:center}
+.sm-contact-card .sm-contact-icon svg{width:21px;height:21px;max-width:100%;max-height:100%}
+.sm-contact-card .sm-contact-icon svg[fill=currentColor],.sm-contact-card .sm-contact-icon svg:has(path[fill=currentColor]){stroke:none}
+.sm-contact-card .sm-contact-detail{min-width:0;display:grid;gap:3px;line-height:1.35}
+.sm-contact-card .sm-contact-label{font-size:12px;font-weight:650}
+.sm-contact-card .sm-contact-value{display:block;font-size:12px;font-weight:600;overflow-wrap:anywhere;word-break:break-word;text-align:right;opacity:.92}
+.sm-menu-delete{margin-top:16px;border:1px solid #e8d8d8;border-radius:12px;padding:12px;font-size:13px}
+.sm-menu-delete summary{color:#a12729;font-weight:700;cursor:pointer}
+.sm-menu-delete p{font-size:12px;line-height:1.7;margin:8px 0}
+@media(max-width:759px){.sm-store .sm-contact .sm-contact-card{flex:1 1 140px;gap:7px;min-width:0;padding:9px 10px}.sm-contact-card .sm-contact-label,.sm-contact-card .sm-contact-value{font-size:11px}}

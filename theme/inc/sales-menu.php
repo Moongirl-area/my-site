@@ -307,12 +307,48 @@ function sp_sm_snapshot( $draft ) {
 	return $public;
 }
 
+/** Delete exactly the confirmed owner revision and its referenced, owned images.
+ * The join makes cleanup part of the same statement as removing the menu so a
+ * concurrent new menu cannot lose images between separate deletion queries.
+ */
+function sp_sm_delete( $body, $row, $uid, $conflict ) {
+	global $wpdb;
+	if ( true !== ( $body['confirm'] ?? false ) ) return sp_sm_error( 'حذف منو رو تأیید کن.' );
+	if ( ! $row || ! is_string( $body['slug'] ?? null ) || $body['slug'] !== $row['slug'] )
+		return $conflict;
+	$revision = (int) $row['revision'];
+	$menus = $wpdb->prefix.'sp_sales_menus';
+	$images = $wpdb->prefix.'sp_sales_images';
+	$tokens = array_unique( array_merge(
+		sp_sm_tokens( json_decode( $row['draft'] ?? '[]', true ) ),
+		sp_sm_tokens( json_decode( $row['snapshot'] ?? '[]', true ) )
+	) );
+	$tokens = array_values( array_filter( $tokens, function ( $token ) {
+		return is_string( $token ) && preg_match( '/^[a-f0-9]{32}$/D', $token );
+	} ) );
+	if ( $tokens ) {
+		$placeholders = implode( ',', array_fill( 0, count( $tokens ), '%s' ) );
+		$args = array_merge( $tokens, array( $uid, $revision, $row['slug'] ) );
+		$result = $wpdb->query( $wpdb->prepare(
+			"DELETE m,i FROM $menus AS m LEFT JOIN $images AS i ON i.owner=m.owner AND i.token IN ($placeholders)
+			 WHERE m.owner=%d AND m.revision=%d AND m.slug=%s AND m.blocked=0",
+			$args
+		) );
+	} else {
+		$result = $wpdb->delete( $menus, array( 'owner'=>$uid, 'revision'=>$revision, 'slug'=>$row['slug'], 'blocked'=>0 ), array( '%d','%d','%s','%d' ) );
+	}
+	if ( false === $result ) return sp_sm_error( 'حذف منو انجام نشد. دوباره امتحان کن.', 500 );
+	if ( $result < 1 ) return $conflict;
+	return array( 'ok'=>true, 'deleted'=>true, 'revision'=>0 );
+}
+
 function sp_sm_save( $body, $row, $uid, $action ) {
 	global $wpdb;
 	$table = $wpdb->prefix . 'sp_sales_menus';
 	$revision = (int) ( $row['revision'] ?? 0 );
 	$conflict = sp_sm_error( 'نسخه تغییر کرده یا این لینک گرفته شده. لینک دیگری انتخاب کن یا صفحه رو تازه کن.', 409 );
 	if ( $revision !== ( $body['revision'] ?? null ) ) return $conflict;
+	if ( 'delete' === $action ) return sp_sm_delete( $body, $row, $uid, $conflict );
 	$where = array( 'owner'=>$uid, 'revision'=>$revision, 'blocked'=>0 );
 	$update = array( 'revision'=>$revision + 1 );
 	$result = array( 'revision'=>$revision + 1 );
@@ -389,7 +425,7 @@ function sp_sm_owner_request( WP_REST_Request $request ) {
 	return sp_sm_save( $body, $row, $uid, $request['op'] );
 }
 add_action( 'rest_api_init', function () {
-	register_rest_route( 'soodpaz/v1', '/sales-menu/(?P<op>preview|publish|disable|feedback|image|event)', array(
+	register_rest_route( 'soodpaz/v1', '/sales-menu/(?P<op>preview|publish|disable|delete|feedback|image|event)', array(
 		'methods'=>'POST', 'callback'=>'sp_sm_owner_request',
 		'permission_callback'=>function ( $r ) {
 			return is_user_logged_in() && sp_sm_enabled( get_current_user_id() ) && (bool) wp_verify_nonce( $r->get_header( 'X-WP-Nonce' ), 'wp_rest' );
