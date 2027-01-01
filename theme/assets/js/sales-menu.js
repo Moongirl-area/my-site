@@ -42,10 +42,13 @@
 	const field = (obj, key, label, max, attrs = '') =>
 		'<label>' + label + '<input data-key="' + key + '" maxlength="' + max + '" value="' + esc(obj[key]) + '" ' + attrs + '></label>';
 	const check = (obj, key, label) => '<label class="sm-check"><input type="checkbox" data-key="' + key + '" ' + (obj[key] ? 'checked' : '') + '>' + label + '</label>';
-	const photo = (obj, key, label) => '<div class="sm-photo">' +
-		(obj[key] ? '<img alt="" src="' + esc(c.root + 'image/' + obj[key] + '.jpg') + '">' : '') +
-		'<label>' + label + '<span class="sm-pick">' + (obj[key] ? 'تغییر عکس' : 'انتخاب عکس') + '<input type="file" data-photo="' + key + '" accept="image/jpeg,image/png,image/webp"></span></label>' +
-		(obj[key] ? button('remove-photo','حذف عکس','sm-link','data-photo-key="' + key + '"') : '') + '</div>';
+	const photo = (obj, key, label) => '<div class="sm-photo" data-photo-box="' + key + '">' +
+		'<div class="sm-photo-thumb"><img data-photo-preview alt="" ' + (obj[key] ? 'src="' + esc(c.root + 'image/' + obj[key] + '.jpg') + '"' : 'hidden') + '><span class="sm-photo-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 6"/></svg></span></div>' +
+		'<div class="sm-photo-control"><span>' + label + '</span>' +
+		'<button type="button" class="sm-pick" data-do="pick-photo" aria-label="' + esc(label + '، انتخاب عکس') + '">' + (obj[key] ? 'تغییر عکس' : 'انتخاب عکس') + '</button>' +
+		'<input type="file" data-photo="' + key + '" accept="image/jpeg,image/png,image/webp" hidden>' +
+		'<small class="sm-photo-status" data-photo-status aria-live="polite"></small></div>' +
+		button('remove-photo','حذف عکس','sm-link','data-photo-key="' + key + '" ' + (obj[key] ? '' : 'hidden')) + '</div>';
 	const steps = ['کسب‌وکار و ظاهر', 'محصولات و موجودی', 'انتشار'];
 	function themes() {
 		const selected = draft.theme && c.themes[draft.theme] ? draft.theme : 'classic';
@@ -150,6 +153,7 @@
 		if (scroll) root.scrollIntoView({ block:'start' });
 	}
 	function add(data) {
+		if (busy) return;
 		const id = data.recipe;
 		const existing = id ? draft.products.findIndex(p => p.recipe === id) : -1;
 		const r = id ? recipe(id) : data;
@@ -235,19 +239,51 @@
 		catch (err) { say(err instanceof TypeError || err instanceof SyntaxError ? 'ارتباط برقرار نشد. دوباره امتحان کن.' : err.message, true); }
 		finally { busy = false; root.inert = false; }
 	}
-	root.addEventListener('change', e => {
+	// Keep photo feedback and updates next to the picker; replacing the whole form
+	// or making it inert drops focus and can jump the viewport on mobile.
+	function photoStatus(box, message, bad = false) {
+		const status = box.querySelector('[data-photo-status]');
+		status.textContent = message;
+		status.classList.toggle('sm-error',bad);
+	}
+	function updatePhoto(box, obj, key) {
+		const token = obj[key];
+		const image = box.querySelector('[data-photo-preview]');
+		image.hidden = !token;
+		if (token) image.src = c.root + 'image/' + token + '.jpg';
+		else image.removeAttribute('src');
+		box.querySelector('[data-do="pick-photo"]').textContent = token ? 'تغییر عکس' : 'انتخاب عکس';
+		box.querySelector('[data-do="remove-photo"]').hidden = !token;
+		if (key === 'logo') {
+			const mini = root.querySelector('.sm-mini-logo');
+			if (mini) mini.innerHTML = token ? '<img alt="" src="' + esc(c.root + 'image/' + token + '.jpg') + '">' : esc((draft.name || 'م').slice(0,1));
+		}
+	}
+	root.addEventListener('change', async e => {
 		const el = e.target;
+		if (busy) return;
 		if (el.id === 'sm-source' && el.value) add({ recipe:el.value });
 		if (!el.dataset.photo || !el.files[0]) return;
-		const f = el.files[0], key = el.dataset.photo;
-		if (f.size > 4194304) return say('حداکثر حجم عکس ۴ مگابایته.', true);
+		const f = el.files[0], key = el.dataset.photo, obj = item(el);
+		const box = el.closest('[data-photo-box]'), pick = box.querySelector('[data-do="pick-photo"]');
+		// Reset the input to allow retrying the same file.
+		el.value = '';
+		if (f.size > 4194304) return photoStatus(box,'حداکثر حجم عکس ۴ مگابایته.',true);
 		const form = new FormData();
 		form.append('photo', f); form.append('kind', key);
-		run(async () => {
-			item(el)[key] = (await api('image',form)).token;
-			render();
-			say('عکس آماده است.');
-		}, 'در حال بارگذاری عکس…');
+		busy = true;
+		photoStatus(box,'در حال بارگذاری عکس…');
+		pick.setAttribute('aria-busy','true');
+		try {
+			obj[key] = (await api('image',form)).token;
+			updatePhoto(box,obj,key);
+			photoStatus(box,'عکس آماده است.');
+		} catch (err) {
+			photoStatus(box,err instanceof TypeError || err instanceof SyntaxError ? 'ارتباط برقرار نشد. دوباره امتحان کن.' : err.message,true);
+		} finally {
+			busy = false;
+			pick.removeAttribute('aria-busy');
+		}
 	});
 	root.addEventListener('click', async e => {
 		const b = e.target.closest('button[data-do]');
@@ -271,7 +307,16 @@
 				step = 2; break;
 			case 'manual': return add({});
 			case 'review': return add({ recipe:b.dataset.id });
-			case 'remove-photo': item(b)[b.dataset.photoKey] = ''; break;
+			case 'pick-photo':
+				// A real button activates a hidden file input without focusing the overlay.
+				b.closest('[data-photo-box]').querySelector('[data-photo]').click(); return;
+			case 'remove-photo': {
+				const box = b.closest('[data-photo-box]'), obj = item(b), key = b.dataset.photoKey;
+				obj[key] = '';
+				updatePhoto(box,obj,key);
+				photoStatus(box,'عکس حذف شد.');
+				return;
+			}
 			case 'toggle': opened = opened === i ? -1 : i; break;
 			case 'delete':
 				if (!confirm('محصول از پیش‌نویس حذف بشه؟')) return;
