@@ -45,6 +45,7 @@ check(sp_founder_price(7)===390000&&sp_founder_price(8)===999000&&sp_founder_pri
 check(sp_payment_expected_amount(2)===1990000,'new receipt retains quoted price after admin changes');
 // Jan 1 revision: retain both historical snapshots, existing memberships and quotes.
 $options['sp_subscription_prices_20261225']['at']=time()-86400;
+$posts[1]->timestamp=$options['sp_subscription_prices_20261225']['at']-60;
 $options['sp_settings']['price_month']=199000;
 $options['sp_settings']['price_year']=1990000;
 $options['sp_settings']['price_founder']=999000;
