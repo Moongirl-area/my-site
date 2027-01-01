@@ -285,3 +285,37 @@
 @container (max-width:630px){.sm-launch{grid-template-columns:1fr;gap:19px;padding:22px}.sm-launch .sm-launch-copy h2{font-size:32px}.sm-launch-art{padding:3px 7px 8px}.sm-launch-demo{max-width:335px;transform:rotate(-1deg)}.sm-launch-perks{margin:15px 0;gap:6px}.sm-launch-perks>span{padding:6px 8px;font-size:11px}.sm .sm-launch-cta{width:100%}}
 @media(max-width:580px){.sm-launch{grid-template-columns:1fr;gap:16px;padding:17px}.sm-launch .sm-launch-copy h2{font-size:29px}.sm-launch-kicker{font-size:11px}.sm-launch-art{padding:5px 2px 10px}.sm-launch-demo{transform:none}.sm-launch-perks{gap:5px}.sm-launch-perks>span{font-size:10px}.sm-demo-banner{height:80px}.sm-demo-products{gap:6px;padding-inline:10px}.sm-demo-profile,.sm-demo-footer{margin-inline:10px}.sm-demo-heading{padding-inline:10px}.sm-demo-product>div:last-child{padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){.sm .sm-launch-cta:hover{transform:none}}
+
+/* Distinct 24-theme system: actual wash, saturated cover and six complete dark palettes. */
+.sm-store .sm-cover{background:linear-gradient(125deg,var(--sm-ink) 0%,var(--sm-accent) 100%)}
+.sm-store .sm-list section h2:before{background:var(--sm-accent)}
+.sm-store .sm-contact .sm-btn:not(.sm-light){background:var(--sm-ink)}
+.sm-theme-group h4{font-size:13px;font-weight:800;margin:18px 0 8px;color:#665143}
+.sm-theme-group .sm-theme-grid{margin-top:0}
+.sm-theme-option{min-width:0;text-align:center;line-height:1.5}
+.sm-theme-option:has(input:checked){border-color:var(--swatch-ink);box-shadow:0 0 0 1px var(--swatch-ink)}
+.sm-theme-swatch{position:relative;isolation:isolate;display:block;height:55px;background:var(--swatch-wash);border:1px solid #20150d16}
+.sm-theme-swatch i:nth-child(1){position:absolute;display:block;inset:0 0 auto;height:48%;background:linear-gradient(115deg,var(--swatch-ink),var(--swatch-accent))}
+.sm-theme-swatch i:nth-child(2){position:absolute;display:block;right:10%;top:37%;width:20px;height:20px;border-radius:50%;background:var(--swatch-ink);border:2px solid var(--swatch-wash)}
+.sm-theme-swatch i:nth-child(3){position:absolute;display:block;left:9%;bottom:13%;width:42%;height:19%;border-radius:4px;background:var(--swatch-ink)}
+.sm-swatch-dark .sm-theme-swatch i:nth-child(3){background:var(--swatch-accent)}
+.sm-theme-mini .sm-mini-cover{height:64px}
+.sm-mini-dark .sm-mini-body{color:#FAF7F2}
+.sm-mini-dark .sm-mini-cta{background:var(--mini-accent);color:#111111}
+.sm-mini-dark .sm-mini-logo{border-color:var(--mini-wash)}
+.sm-store.sm-dark{--cocoa:#FAF7F2;--cream:var(--sm-wash);--herb:var(--sm-accent);--soft:#DBD3CD;--edge:color-mix(in srgb,var(--sm-accent) 22%,var(--sm-wash));color:#FAF7F2;box-shadow:0 24px 70px #00000066}
+.sm-page:has(.sm-store.sm-dark){background:#171717}
+.sm-store.sm-dark .sm-profile,.sm-store.sm-dark .sm-cats,.sm-store.sm-dark .sm-items .sm-card,.sm-store.sm-dark .sm-terms{background:var(--sm-ink)}
+.sm-store.sm-dark .sm-logo{background:var(--sm-ink);color:#FAF7F2;border-color:var(--sm-ink)}
+.sm-store.sm-dark .sm-overline,.sm-store.sm-dark .sm-city svg,.sm-store.sm-dark .sm-card b{color:var(--sm-accent)}
+.sm-store.sm-dark .sm-card h3{color:#FAF7F2}
+.sm-store.sm-dark .sm-card b span{color:inherit}
+.sm-store.sm-dark .sm-contact .sm-btn:not(.sm-light),.sm-store.sm-dark .sm-stock-filter[aria-pressed=true],.sm-store.sm-dark .sm-cats a:hover,.sm-store.sm-dark .sm-cats a:focus{background:var(--sm-accent);color:#111111;border-color:var(--sm-accent)}
+.sm-store.sm-dark .sm-contact .sm-light,.sm-store.sm-dark .sm-stock-filter{background:var(--sm-wash);color:#FAF7F2;border-color:var(--edge)}
+.sm-store.sm-dark .sm-cats a,.sm-store.sm-dark .sm-city{background:var(--sm-wash);color:#FAF7F2}
+.sm-store.sm-dark .sm-tools button,.sm-store.sm-dark .sm-tools small:not(:empty){background:#faf7f2;color:#29251b}
+.sm-store.sm-dark .sm-out b{color:var(--soft)}
+.sm-page:has(.sm-store.sm-dark) .sm-promo strong{color:#FAF7F2}
+.sm-page:has(.sm-store.sm-dark) .sm-promo p,.sm-page:has(.sm-store.sm-dark) .sm-foot{color:#DBD3CD}
+.sm-page:has(.sm-store.sm-dark) .sm-promo a{color:#F8D477}
+@media(prefers-reduced-motion:reduce){.sm-theme-option:hover{transform:none}}

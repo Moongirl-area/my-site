@@ -50,7 +50,7 @@ add_action( 'rest_api_init', function () {
 } );
 
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'soodpaz-overview', 'آزمایش منوی فروش', 'آزمایش منوی فروش', 'manage_options', 'sp-sales-menu', 'sp_sm_admin' );
+	add_submenu_page( 'soodpaz-overview', 'مدیریت منوی فروش', 'مدیریت منوی فروش', 'manage_options', 'sp-sales-menu', 'sp_sm_admin' );
 }, 36 );
 add_action( 'admin_post_sp_sm_admin', function () {
 	global $wpdb;
@@ -212,7 +212,7 @@ function sp_sm_admin() {
 	<div class="wrap sp-sm-admin" dir="rtl">
 		<header class="sm-header">
 			<div><div class="sm-kicker"><span class="dashicons dashicons-chart-bar" aria-hidden="true"></span> پنل مدیریت سودپز</div>
-			<h1>آزمایش منوی فروش</h1>
+			<h1>مدیریت منوی فروش</h1>
 			<p class="sm-muted">دسترسی کاربران، عملکرد قابلیت و مدیریت منوهای فروش در یک نگاه.</p></div>
 			<span class="sm-badge sm-badge--<?php echo esc_attr( $c['mode'] ); ?>">دسترسی: <?php echo esc_html( $modes[ $c['mode'] ] ?? 'نامشخص' ); ?></span>
 		</header>
