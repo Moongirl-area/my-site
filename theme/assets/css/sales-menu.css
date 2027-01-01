@@ -480,3 +480,14 @@
 .sm-editor .sm-price-advice details p{margin:6px 0}
 .sm-store .sm-contact-other ul{padding-inline-start:20px;margin:4px 0;word-break:break-word}
 @media(max-width:390px){.sm-editor .sm-photo,.sm-editor .sm-brand-photos .sm-photo{grid-template-columns:78px minmax(0,1fr);gap:8px}.sm-editor .sm-photo-thumb,.sm-editor .sm-photo[data-photo-box=image] .sm-photo-thumb,.sm-editor .sm-brand-photos .sm-photo:nth-child(2) .sm-photo-thumb{width:78px;height:78px}}
+
+/* Public storefront: many ordering buttons must never squeeze the seller's heading. */
+.sm-store .sm-intro{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px}
+.sm-store .sm-intro>div{min-width:0;max-width:100%}
+.sm-store .sm-intro h1{width:100%;overflow-wrap:break-word;word-break:normal}
+.sm-store .sm-intro p{max-width:100%;overflow-wrap:anywhere}
+.sm-store .sm-contact{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:stretch;width:100%;min-width:0;max-width:100%;margin:0;gap:8px}
+.sm-store .sm-contact .sm-btn{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;text-align:center;line-height:1.55}
+.sm-store .sm-contact-other{flex:1 0 100%;width:100%;min-width:0;max-width:100%;border:1px solid var(--edge);background:var(--sm-wash);padding:10px 12px;border-radius:12px;line-height:1.6}
+.sm-store.sm-dark .sm-contact-other{background:var(--sm-wash);color:#faf7f2}
+@media(max-width:759px){.sm-store .sm-intro{gap:12px}.sm-store .sm-contact .sm-btn{flex:1 1 125px;font-size:13px;padding:8px 10px}}
