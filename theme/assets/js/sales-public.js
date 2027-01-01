@@ -12,6 +12,19 @@
 		if (!document.hidden) send('sales_menu_public_viewed');
 	}, { once: true });
 	root.querySelectorAll('[data-event]').forEach(link => link.addEventListener('click', () => send(link.dataset.event)));
+	const filter = root.querySelector('[data-stock-filter]');
+	if (filter) filter.addEventListener('click', () => {
+		const active = filter.getAttribute('aria-pressed') !== 'true';
+		filter.setAttribute('aria-pressed', String(active));
+		filter.textContent = active ? 'نمایش همه محصولات' : 'فقط موجودها';
+		root.querySelectorAll('[data-in-stock]').forEach(card => { card.hidden = active && card.dataset.inStock !== '1'; });
+		root.querySelectorAll('.sm-list section').forEach(section => { section.hidden = active && !section.querySelector('[data-in-stock="1"]'); });
+		root.querySelectorAll('.sm-cats a').forEach(link => {
+			const section = document.getElementById(link.hash.slice(1));
+			link.hidden = !!section?.hidden;
+		});
+		root.querySelector('[data-no-stock]').hidden = !active || !!root.querySelector('[data-in-stock="1"]');
+	});
 	const url = document.querySelector('link[rel=canonical]').href;
 	const share = root.querySelector('[data-share]');
 	const status = root.querySelector('[role=status]');

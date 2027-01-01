@@ -1,0 +1,43 @@
+<?php
+// Standalone regression test, no WordPress or customer data needed.
+define( 'ABSPATH', __DIR__ );
+define( 'SP_URI', 'https://example.test/theme' );
+function add_action(...$args) {}
+class WP_Error {
+	public $message;
+	function __construct($code,$message,$data) {$this->message=$message;}
+}
+function is_wp_error($x) {return $x instanceof WP_Error;}
+function esc_html($x) {return htmlspecialchars((string)$x, ENT_QUOTES, 'UTF-8');}
+function esc_attr($x) {return esc_html($x);}
+function esc_url($x) {return esc_html($x);}
+function home_url($path) {return 'https://example.test'.$path;}
+function add_query_arg($k,$v,$u) {return $u.'?'.$k.'='.$v;}
+function sp_fa($v) {return strtr((string)$v,['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹']);}
+function sp_icon(...$args) {return '';}
+require __DIR__.'/../theme/inc/sales-menu.php';
+function check($ok,$msg) {if (!$ok) throw new RuntimeException($msg);echo "PASS $msg\n";}
+check(count(sp_sm_themes())===20,'20 allowlisted themes');
+foreach(sp_sm_themes() as $k=>$t) {
+	check(sp_sm_theme_key($k)===$k && preg_match('/^#[0-9A-F]{6}$/',$t['ink']) && preg_match('/^#[0-9A-F]{6}$/',$t['wash']) && preg_match('/^#[0-9A-F]{6}$/',$t['accent']),'palette '.$k.' safe');
+}
+check(sp_sm_theme_key('x";alert(1)')==='classic' && sp_sm_theme_key([])==='classic','invalid theme defaults safely');
+check(sp_sm_stock(['available'=>true])===['available'=>true,'stock'=>null],'legacy available preserved');
+check(sp_sm_stock(['available'=>false])===['available'=>false,'stock'=>null],'legacy unavailable preserved');
+check(sp_sm_stock(['available'=>true,'stock'=>5])===['available'=>true,'stock'=>5],'five units available');
+check(sp_sm_stock(['available'=>true,'stock'=>0])===['available'=>false,'stock'=>0],'zero forces unavailable');
+check(sp_sm_stock(['available'=>false,'stock'=>4])===['available'=>false,'stock'=>0],'unavailable with quantity normalized');
+foreach([-1,100000,2.5,'3',[],false] as $invalid) check(is_wp_error(sp_sm_stock(['available'=>true,'stock'=>$invalid])),'invalid stock rejected');
+$p=['name'=>'کیک شکلاتی','description'=>'کیک تازه','category'=>'کیک','image'=>'','price'=>400000,'unit'=>'عدد','available'=>true,'stock'=>5,'hidden'=>false,'recipe'=>'private-recipe'];
+$draft=['name'=>'شیرینی خانه','bio'=>'سفارش خانگی','city'=>'تهران','terms'=>'','cover'=>'','logo'=>'','slug'=>'shop-test','theme'=>'berry','phone'=>'','channel'=>'tel','instagram'=>'shop','showPhone'=>false,'showInstagram'=>true,'products'=>[$p,array_merge($p,['name'=>'کوکی','available'=>false,'stock'=>0]),array_merge($p,['name'=>'private hidden','hidden'=>true])]];
+$public=sp_sm_snapshot($draft);
+check($public['theme']==='berry' && count($public['products'])===2 && $public['products'][0]['stock']===5 && !isset($public['products'][0]['recipe']),'snapshot includes only public theme and visible stock');
+$public['logo']='1234567890abcdef1234567890abcdef';
+ob_start();sp_sm_render($public);$html=ob_get_clean();
+check(strpos($html,'--sm-ink:#9E2F45')!==false && strpos($html,'۵ عدد موجود')!==false && strpos($html,'ناموجود')!==false,'live rendered selected style and quantities');
+check(strpos($html,'data-stock-filter')!==false && strpos($html,'data-in-stock="0"')!==false && strpos($html,'data-in-stock="1"')!==false,'customer filter gets both statuses');
+check(strpos($html,'private-recipe')===false && strpos($html,'private hidden')===false,'no hidden or private recipe data');
+unset($public['theme'],$public['products'][0]['stock']);
+ob_start();sp_sm_render($public,true);$legacy=ob_get_clean();
+check(strpos($legacy,'--sm-ink:#70412D')!==false && strpos($legacy,'>موجود<')!==false,'legacy menu defaults without republishing');
+echo "All sales-menu theme and stock checks passed.\n";

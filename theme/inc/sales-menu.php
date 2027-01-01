@@ -59,6 +59,47 @@ function sp_sm_recipes( $uid ) {
 	return $result;
 }
 
+/** Presets only: no user-supplied CSS or markup. */
+function sp_sm_themes() {
+	return array(
+		'classic'=>array( 'label'=>'کلاسیک', 'ink'=>'#70412D', 'wash'=>'#FFF7ED', 'accent'=>'#E7B68E' ),
+		'berry'=>array( 'label'=>'تمشکی', 'ink'=>'#9E2F45', 'wash'=>'#FFF3F6', 'accent'=>'#F0BACB' ),
+		'blush'=>array( 'label'=>'صورتی ملایم', 'ink'=>'#A74A6D', 'wash'=>'#FFF2F6', 'accent'=>'#F5CDD9' ),
+		'chocolate'=>array( 'label'=>'شکلاتی', 'ink'=>'#563326', 'wash'=>'#F9F1E9', 'accent'=>'#D3A879' ),
+		'caramel'=>array( 'label'=>'کاراملی', 'ink'=>'#91541F', 'wash'=>'#FFF5E1', 'accent'=>'#EDBA78' ),
+		'saffron'=>array( 'label'=>'زعفرانی', 'ink'=>'#855100', 'wash'=>'#FFF8DF', 'accent'=>'#F5CF67' ),
+		'terracotta'=>array( 'label'=>'آجری', 'ink'=>'#A43E2A', 'wash'=>'#FFF0E9', 'accent'=>'#F1B29D' ),
+		'cherry'=>array( 'label'=>'آلبالویی', 'ink'=>'#81243B', 'wash'=>'#FFF2F1', 'accent'=>'#E8A2AC' ),
+		'olive'=>array( 'label'=>'زیتونی', 'ink'=>'#59632D', 'wash'=>'#F5F6E7', 'accent'=>'#CCD397' ),
+		'sage'=>array( 'label'=>'مریم‌گلی', 'ink'=>'#35634E', 'wash'=>'#EDF5ED', 'accent'=>'#A9C8AB' ),
+		'pistachio'=>array( 'label'=>'پسته‌ای', 'ink'=>'#45662D', 'wash'=>'#F3F8E8', 'accent'=>'#C8D99B' ),
+		'forest'=>array( 'label'=>'سبز جنگلی', 'ink'=>'#236044', 'wash'=>'#EAF5EC', 'accent'=>'#92BEA0' ),
+		'mint'=>array( 'label'=>'نعنایی', 'ink'=>'#146D63', 'wash'=>'#EAF9F5', 'accent'=>'#9CDCDA' ),
+		'teal'=>array( 'label'=>'فیروزه‌ای', 'ink'=>'#14647A', 'wash'=>'#EDF9FB', 'accent'=>'#8FD4DF' ),
+		'navy'=>array( 'label'=>'سرمه‌ای', 'ink'=>'#304F7C', 'wash'=>'#EFF3FB', 'accent'=>'#A7B9DE' ),
+		'sky'=>array( 'label'=>'آبی آسمانی', 'ink'=>'#346D9C', 'wash'=>'#EDF7FF', 'accent'=>'#AAD2F0' ),
+		'lavender'=>array( 'label'=>'بنفش یاسی', 'ink'=>'#6A4C95', 'wash'=>'#F5F0FB', 'accent'=>'#CCB9E9' ),
+		'plum'=>array( 'label'=>'آلویی', 'ink'=>'#693F65', 'wash'=>'#F7EFF5', 'accent'=>'#D4B6D1' ),
+		'sand'=>array( 'label'=>'شنی', 'ink'=>'#71604F', 'wash'=>'#F8F5ED', 'accent'=>'#D3C3A9' ),
+		'mono'=>array( 'label'=>'مینیمال', 'ink'=>'#34383E', 'wash'=>'#F4F5F6', 'accent'=>'#BFC5CD' ),
+	);
+}
+function sp_sm_theme_key( $value ) {
+	return is_string( $value ) && isset( sp_sm_themes()[ $value ] ) ? $value : 'classic';
+}
+/** Old menus have no quantity; null means stock is not counted. */
+function sp_sm_stock( $item ) {
+	$quantity = $item['stock'] ?? null;
+	if ( null !== $quantity && ( ! is_int( $quantity ) || $quantity < 0 || $quantity > 99999 ) )
+		return sp_sm_error( 'تعداد موجودی باید عدد صحیح بین صفر تا ۹۹٬۹۹۹ باشه.' );
+	$available = true === ( $item['available'] ?? false );
+	if ( null !== $quantity ) {
+		$quantity = $available ? $quantity : 0;
+		$available = $quantity > 0;
+	}
+	return array( 'available'=>$available, 'stock'=>$quantity );
+}
+
 /** Validate a full draft, including the ownership of each reference. */
 function sp_sm_clean( $data, $row, $uid, $recipes ) {
 	if ( ! is_array( $data ) || ! is_array( $data['products'] ?? null ) ) return sp_sm_error( 'فرم ناقصه.' );
@@ -92,6 +133,7 @@ function sp_sm_clean( $data, $row, $uid, $recipes ) {
 	if ( ! $d['phone'] && ! $d['instagram'] ) return sp_sm_error( 'برای سفارش، نمایش حداقل یک راه ارتباطی رو تأیید کن.' );
 	$d['cover'] = sp_sm_text( $data['cover'] ?? '' );
 	$d['logo'] = sp_sm_text( $data['logo'] ?? '' );
+	$d['theme'] = sp_sm_theme_key( $data['theme'] ?? null );
 	if ( count( $data['products'] ) > sp_sm_config()['limit'] ) return sp_sm_error( 'تعداد محصول‌ها از سقف مجاز بیشتره.' );
 	$d['products'] = array();
 	$old = $row ? json_decode( $row['draft'], true ) : array();
@@ -114,7 +156,9 @@ function sp_sm_clean( $data, $row, $uid, $recipes ) {
 			if ( isset( $recipes[ $id ] ) && $recipes[ $id ]['unit'] !== $p['unit'] ) return sp_sm_error( 'واحد فروش باید با دستور یکسان باشه. واحد دستور رو بررسی کن یا اتصال رو بردار.' );
 		}
 		$p['hidden'] = true === ( $item['hidden'] ?? false );
-		$p['available'] = true === ( $item['available'] ?? false );
+		$stock = sp_sm_stock( $item );
+		if ( is_wp_error( $stock ) ) return $stock;
+		$p += $stock;
 		$d['products'][] = $p;
 	}
 	if ( ! sp_sm_owns_images( $uid, $d ) ) return sp_sm_error( 'تصویر در دسترس نیست. دوباره بارگذاری کن.' );
@@ -123,14 +167,14 @@ function sp_sm_clean( $data, $row, $uid, $recipes ) {
 
 /** Explicit allowlist, separated from the private baseline and recipes. */
 function sp_sm_snapshot( $draft ) {
-	$public = array_intersect_key( $draft, array_flip( array( 'name','bio','city','terms','cover','logo','slug' ) ) );
+	$public = array_intersect_key( $draft, array_flip( array( 'name','bio','city','terms','cover','logo','slug','theme' ) ) );
 	$public['phone'] = $draft['showPhone'] ? $draft['phone'] : '';
 	$public['channel'] = $draft['channel'];
 	$public['instagram'] = $draft['showInstagram'] ? $draft['instagram'] : '';
 	$public['products'] = array();
 	foreach ( $draft['products'] as $p ) {
 		if ( $p['hidden'] ) continue;
-		$public['products'][] = array_intersect_key( $p, array_flip( array( 'name','description','category','image','price','unit','available' ) ) );
+		$public['products'][] = array_intersect_key( $p, array_flip( array( 'name','description','category','image','price','unit','available','stock' ) ) );
 	}
 	return $public;
 }
@@ -252,7 +296,7 @@ function sp_sm_dashboard( $uid ) {
 		'unpublished'=>$published && $published !== sp_sm_snapshot( json_decode( $row['draft'], true ) ),
 		'draft'=>json_decode( $row['draft'] ?? 'null', true ), 'active'=>! empty( $row['active'] ),
 		'revision'=>(int) ( $row['revision'] ?? 0 ), 'blocked'=>! empty( $row['blocked'] ),
-		'recipes'=>(object) $recipes, 'units'=>sp_sm_units(), 'limit'=>sp_sm_config()['limit'],
+		'themes'=>sp_sm_themes(), 'recipes'=>(object) $recipes, 'units'=>sp_sm_units(), 'limit'=>sp_sm_config()['limit'],
 		'nonce'=>wp_create_nonce( 'wp_rest' ), 'api'=>rest_url( 'soodpaz/v1/sales-menu/' ),
 		'root'=>sp_sm_url(), 'rating'=>(int) ( $row['rating'] ?? 0 ), 'feedback'=>$row['feedback'] ?? '',
 	);

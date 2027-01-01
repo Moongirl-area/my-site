@@ -7,9 +7,9 @@
 	const panel = root.closest('[data-panel]');
 	const fa = n => Number(n).toLocaleString('fa-IR', { maximumFractionDigits: 1 });
 	const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
-	const url = () => c.root + draft.slug + '/';
+	const url = () => c.root + (draft.slug || '') + '/';
 	const recipe = id => Object.prototype.hasOwnProperty.call(c.recipes, id) ? c.recipes[id] : null;
-	let draft = c.draft || { products: [], channel: 'tel' };
+	let draft = c.draft || { products: [], channel: 'tel', theme: 'classic' };
 	let step = 0, opened = -1, preview = '', busy = false, viewed = false;
 	const say = (text, bad = false) => {
 		const box = root.querySelector('[role=status]');
@@ -37,13 +37,20 @@
 		(obj[key] ? '<img alt="" src="' + esc(c.root + 'image/' + obj[key] + '.jpg') + '">' : '') +
 		'<label>' + label + '<span class="sm-pick">' + (obj[key] ? 'تغییر عکس' : 'انتخاب عکس') + '<input type="file" data-photo="' + key + '" accept="image/jpeg,image/png,image/webp"></span></label>' +
 		(obj[key] ? button('remove-photo','حذف عکس','sm-link','data-photo-key="' + key + '"') : '') + '</div>';
-	const steps = ['کسب‌وکار', 'محصولات', 'انتشار'];
+	const steps = ['کسب‌وکار و ظاهر', 'محصولات و موجودی', 'انتشار'];
+	function themes() {
+		const selected = draft.theme && c.themes[draft.theme] ? draft.theme : 'classic';
+		const t = c.themes[selected];
+		return '<div class="sm-wide sm-theme-panel"><div class="sm-theme-heading"><div><h3>استایل ویترینت رو انتخاب کن</h3><p>۲۰ تم رنگی هماهنگ با لوگو و برندت</p></div><span id="sm-theme-name">' + esc(c.themes[selected]?.label || 'کلاسیک') + '</span></div><div class="sm-theme-mini" style="--mini-ink:' + esc(t.ink) + ';--mini-wash:' + esc(t.wash) + ';--mini-accent:' + esc(t.accent) + '"><div class="sm-mini-cover"></div><div class="sm-mini-body"><span class="sm-mini-logo">' + (draft.logo ? '<img alt="" src="' + esc(c.root + 'image/' + draft.logo + '.jpg') + '">' : esc((draft.name || 'م').slice(0,1))) + '</span><b>' + esc(draft.name || 'نام کسب‌وکار تو') + '</b><span class="sm-mini-cta">سفارش محصول</span></div></div><div class="sm-theme-grid">' +
+			Object.entries(c.themes).map(([key,t]) => '<label class="sm-theme-option" style="--swatch-ink:' + esc(t.ink) + ';--swatch-wash:' + esc(t.wash) + ';--swatch-accent:' + esc(t.accent) + '"><input type="radio" name="sm-theme" data-key="theme" value="' + esc(key) + '" ' + (selected === key ? 'checked' : '') + '><span class="sm-theme-swatch"><i></i><i></i><i></i></span><span>' + esc(t.label) + '</span></label>').join('') +
+			'</div></div>';
+	}
 	function business() {
 		return '<div class="sm-form">' +
 			field(draft,'name','نام کسب‌وکار',70,'required placeholder="مثلاً شیرینی‌خانه نازنین"') +
 			field(draft,'slug','نام لینک اختصاصی',48,'required dir="ltr" placeholder="nazanin-cake" ' + (c.revision ? 'readonly' : '')) +
 			'<small class="sm-wide">لینک بعد از ذخیره پیش‌نویس ثابت می‌مونه. <bdi dir="ltr" id="sm-url">' + esc(url()) + '</bdi></small>' +
-			photo(draft,'logo','لوگو یا عکس پروفایل') + photo(draft,'cover','عکس کاور (اختیاری)') +
+			'<div class="sm-wide sm-brand-editor"><h3>هویت بصری کسب‌وکارت</h3><p>عکس پروفایل اینستاگرام یا لوگو (مربع) و بنر دلخواه (افقی) رو بارگذاری کن.</p><div class="sm-brand-photos">' + photo(draft,'logo','لوگو / عکس پروفایل') + photo(draft,'cover','بنر افقی (اختیاری)') + '</div></div>' + themes() +
 			field(draft,'bio','معرفی کوتاه',220) + field(draft,'city','شهر یا محدوده (اختیاری)',60) +
 			'<h3 class="sm-wide">مشتری چطور سفارش بده؟</h3>' +
 			'<div>' + field(draft,'phone','موبایل سفارش',20,'dir="ltr" inputmode="tel" placeholder="09…"') +
@@ -59,27 +66,32 @@
 		const r = recipe(p.recipe);
 		const options = c.units.map(u => '<option ' + (p.unit === u ? 'selected' : '') + '>' + esc(u) + '</option>').join('');
 		return '<div class="sm-product" data-index="' + i + '"><div class="sm-line">' +
-			button('toggle',esc(p.name || 'محصول جدید') + (p.hidden ? ' · مخفی' : '') + (p.available ? '' : ' · ناموجود'),'sm-link') +
+			button('toggle',esc(p.name || 'محصول جدید') + (p.hidden ? ' · مخفی' : ''),'sm-link') +
 			'<small>' + (p.price ? fa(p.price) + ' تومان' : esc(p.unit)) + '</small>' +
 			button('up','↑','sm-light','aria-label="بالاتر" ' + (i ? '' : 'disabled')) +
 			button('down','↓','sm-light','aria-label="پایین‌تر" ' + (i === draft.products.length - 1 ? 'disabled' : '')) +
 			button('toggle',opened === i ? 'بستن' : 'ویرایش') + '</div>' +
+			'<div class="sm-inventory">' + check(p,'available','موجود برای فروش') + field(p,'stock','موجودی به واحد فروش (اختیاری)',5,'inputmode="numeric" placeholder="بدون شمارش"') + '<small data-stock-status>' + esc(stockLabel(p)) + '</small></div>' +
 			(opened === i ? '<div class="sm-form">' +
 				field(p,'name','نام محصول',80,'required') + field(p,'category','دسته‌بندی',40,'list="sm-groups" placeholder="مثلاً کیک"') +
 				field(p,'description','توضیح کوتاه',180) + photo(p,'image','عکس محصول') +
 				field(p,'price','قیمت قابل نمایش به مشتری (تومان)',15,'inputmode="numeric" ' + (p.unit === 'قیمت توافقی' ? 'disabled' : 'required')) +
 				'<label>واحد فروش<select data-key="unit" ' + (p.recipe ? 'disabled' : '') + '>' + options + '</select></label>' +
-				check(p,'available','موجوده') + check(p,'hidden','در منو مخفی باشه') +
+				check(p,'hidden','در منو مخفی باشه') +
 				(p.recipe ? '<div class="sm-wide sm-advice">' +
 					(r ? 'متصل به «' + esc(r.name) + '» · ' + (r.current > 0 ? 'قیمت فروش خودت: ' + fa(r.current) + ' تومان · ' : '') + 'پیشنهاد سودپز: ' + fa(r.price) + ' تومان ' +
 					(r.unit === p.unit ? button('suggest','استفاده از پیشنهاد') : 'واحد دستور عوض شده') : 'دستور حذف شده، ناقصه یا در پلن فعلی در دسترس نیست.') +
 					button('unlink','قطع اتصال','sm-link') + '</div>' : '') +
 				'<div class="sm-actions sm-wide">' + button('toggle','انجام شد','') + button('delete','حذف محصول','sm-link sm-error') + '</div></div>' : '') + '</div>';
 	}
+	function stockLabel(p) {
+		if (!p.available || p.stock === 0) return 'ناموجود';
+		return p.stock != null && p.stock !== '' ? fa(p.stock) + ' موجود' : 'موجود (بدون تعداد)';
+	}
 	function products() {
 		const entries = Object.entries(c.recipes).filter(([id]) => !draft.products.some(p => p.recipe === id));
 		return '<h3>محصولات من · ' + fa(draft.products.length) + ' از ' + fa(c.limit) + '</h3>' +
-			'<p>محصول‌های هر دسته کنار هم نمایش داده می‌شن. ترتیب دسته‌ها با اولین محصولشون مشخص می‌شه.</p>' +
+			'<p>محصول‌های هر دسته کنار هم نمایش داده می‌شن. ترتیب دسته‌ها با اولین محصولشون مشخص می‌شه. موجودی رو مستقیم همین‌جا تغییر بده. اگر تعداد نمی‌خوای، خالی بذار؛ صفر یعنی ناموجود. پس از تأیید انتشار، مشتری‌ها آخرین موجودی رو می‌بینن.</p>' +
 			'<datalist id="sm-groups">' + [...new Set(draft.products.map(p => p.category).filter(Boolean))].map(s => '<option value="' + esc(s) + '"></option>').join('') + '</datalist>' +
 			draft.products.map(product).join('') +
 			'<div class="sm-actions">' + (entries.length ? '<select id="sm-source" aria-label="دستور ذخیره‌شده"><option value="">انتخاب دستور قیمت‌گذاری‌شده</option>' +
@@ -99,7 +111,7 @@
 			'<div class="sm-actions">' + button('copy','کپی لینک','') + (navigator.share ? button('share','اشتراک‌گذاری') : '') +
 			'<a class="sm-btn sm-light" href="' + esc(url()) + '" target="_blank" rel="noopener">مشاهده منوی عمومی</a></div>' +
 			'<details><summary>لینک رو چطور در بیوی اینستاگرام بذارم؟</summary>لینک رو کپی کن. توی پروفایل، «ویرایش نمایه» و بعد «پیوندها» رو بزن. «افزودن پیوند خارجی» رو انتخاب کن، لینک رو بچسبون و ذخیره کن.</details>' : '<p>پیش‌نویست ذخیره شده. برای انتشار، پیش‌نمایش رو بررسی کن.</p>') +
-			'<div class="sm-actions">' + button('business','ویرایش منو') + (c.active ? button('disable','غیرفعال کردن','sm-link sm-error') : '') + '</div>' +
+			'<div class="sm-actions">' + button('business','ویرایش ظاهر و اطلاعات') + button('inventory','مدیریت محصولات و موجودی','') + (c.active ? button('disable','غیرفعال کردن','sm-link sm-error') : '') + '</div>' +
 			linked.map(([id,r]) => '<div class="sm-advice ' + (r.warn ? 'sm-warning' : '') + '"><strong>' + esc(r.name) + '</strong>' +
 				(r.warn ? '<p>هزینه درست کردن این محصول بیشتر شده و سودت کاهش پیدا کرده. بهتره قیمت فروشش رو دوباره بررسی کنی.</p>' : '') +
 				'<p>هزینه هر ' + esc(r.unit) + ' ' + fa(r.cost) + ' · قیمت منوی آنلاین ' + fa(r.live) + ' تومان · حاشیه سود ' + fa(r.margin) + '٪</p>' +
@@ -142,6 +154,27 @@
 		if (!key) return;
 		const obj = item(el);
 		obj[key] = el.type === 'checkbox' ? el.checked : el.value;
+		if (key === 'theme') {
+			const t = c.themes[obj.theme];
+			root.querySelector('#sm-theme-name').textContent = t.label;
+			const mini = root.querySelector('.sm-theme-mini');
+			['ink','wash','accent'].forEach(k => mini.style.setProperty('--mini-' + k,t[k]));
+		}
+		if (key === 'stock') {
+			const raw = el.value.replace(/[۰-۹٠-٩]/g, d => d.charCodeAt(0) & 15).trim();
+			obj.stock = raw === '' ? null : /^\d{1,5}$/.test(raw) ? Number(raw) : raw;
+			if (typeof obj.stock === 'number') obj.available = obj.stock > 0;
+			const row = el.closest('[data-index]');
+			row.querySelector('[data-key="available"]').checked = !!obj.available;
+			row.querySelector('[data-stock-status]').textContent = stockLabel(obj);
+		}
+		if (key === 'available') {
+			if (!obj.available && obj.stock != null) obj.stock = 0;
+			else if (obj.available && obj.stock === 0) obj.stock = null;
+			const row = el.closest('[data-index]');
+			row.querySelector('[data-key="stock"]').value = obj.stock ?? '';
+			row.querySelector('[data-stock-status]').textContent = stockLabel(obj);
+		}
 		if (key === 'price') {
 			const raw = el.value.replace(/[۰-۹٠-٩]/g, d => d.charCodeAt(0) & 15).replace(/[,٬ ]/g,'');
 			obj.price = /^\d+$/.test(raw) ? Number(raw) : '';
@@ -183,6 +216,7 @@
 				if (c.revision) { location.reload(); return; }
 				step = 0; break;
 			case 'business': step = 1; break;
+			case 'inventory': step = 2; opened = -1; break;
 			case 'products':
 				if (!draft.name?.trim() || !/^(?=.{3,48}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/i.test(draft.slug || ''))
 					return say('نام کسب‌وکار و لینک ۳ تا ۴۸ حرفی انگلیسی رو کامل کن.', true);
@@ -229,7 +263,7 @@
 					location.reload();
 				},'در حال ذخیره…');
 		}
-		render(['start','business','products','close'].includes(cmd));
+		render(['start','business','products','inventory','close'].includes(cmd));
 	});
 	document.querySelectorAll('[data-add-recipe]').forEach(b => b.onclick = () => {
 		tab.click(); if (!c.blocked) add({ recipe:b.dataset.addRecipe });

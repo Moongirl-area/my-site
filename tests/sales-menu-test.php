@@ -47,10 +47,10 @@ try {
 	update_user_meta( $a, 'sp_free_recipe', 'private-id' );
 	$recipes = sp_sm_recipes( $a );
 	menu_check( count( $recipes ) === 1 && $recipes['private-id']['price'] == 100000 && $recipes['private-id']['current'] == 87000, 'free plan limits, recommendation and private user sale price' );
-	$product = array( 'name'=>'Cake', 'price'=>100000,'unit'=>'عدد','recipe'=>'private-id','available'=>true,'cost'=>75000 );
+	$product = array( 'name'=>'Cake', 'price'=>100000,'unit'=>'عدد','recipe'=>'private-id','available'=>true,'stock'=>5,'cost'=>75000 );
 	$hidden = array( 'name'=>'HiddenMarker','unit'=>'قیمت توافقی','hidden'=>true );
 	$d = array( 'slug'=>$tag, 'name'=>'<b>Shop</b>', 'bio'=>'<script>alert(1)</script>', 'phone'=>'09121234567',
-		'showInstagram'=>true,'instagram'=>'@shop_name','products'=>array( $product,$hidden ) );
+		'showInstagram'=>true,'instagram'=>'@shop_name','theme'=>'sage','products'=>array( $product,$hidden ) );
 	$preview = function ( $draft, $rev = 0 ) {
 		return menu_request( 'preview', array( 'revision'=>$rev,'draft'=>$draft ) );
 	};
@@ -63,12 +63,14 @@ try {
 	menu_check( $preview( array( 'products'=>array( $hidden ) )+$d )->get_status() === 400, 'empty menu blocked' );
 	menu_check( $preview( array( 'products'=>array( $product,$hidden,$hidden ) )+$d )->get_status() === 400, 'configurable cap includes hidden products' );
 	menu_check( $preview( array( 'products'=>array( array( 'recipe'=>'locked' )+$product ) )+$d )->get_status() === 403, 'no locked recipe import' );
+	menu_check( $preview( array( 'products'=>array( array( 'stock'=>-1 )+$product ) )+$d )->get_status() === 400, 'negative stock rejected' );
 	$res = $preview( $d );
 	menu_check( 200 === $res->get_status() && ! sp_sm_live( $tag ), 'draft private' );
 	menu_check( false === strpos( $res->get_data()['html'], '<script>' ), 'preview escaped' );
 	menu_check( menu_request( 'publish', array( 'revision'=>0 ) )->get_status() === 409, 'stale revision rejected' );
 	menu_check( menu_request( 'publish', array( 'revision'=>1 ) )->get_status() === 200, 'publish confirmed revision' );
 	$live = sp_sm_live( $tag );
+	menu_check( $live['theme'] === 'sage' && $live['products'][0]['stock'] === 5, 'theme and stock published with revision' );
 	menu_check( $live && ! $live['indexable'] && ! preg_match( '/private-id|HiddenMarker|PrivateMarker|09121234567|cost|75000|87000|current|recipe|<script>/i', wp_json_encode( $live ) ), 'public allowlist and default noindex' );
 	wp_set_current_user( $b );
 	menu_check( $preview( $d )->get_status() === 403, 'cannot link a different owner’s recipe' );
@@ -82,8 +84,11 @@ try {
 	list( $state, $warnings ) = sp_sm_dashboard( $a );
 	menu_check( count( $warnings ) === 1 && $state['recipes']->{'private-id'}['margin'] == 10 && sp_sm_live( $tag )['products'][0]['price'] === 100000, 'ingredient increase changes private margin only' );
 	$d['products'][0]['price'] = 120000;
+	$d['products'][0]['stock'] = 0;
+	$d['theme'] = 'berry';
 	menu_check( 200 === $preview( $d,2 )->get_status() && sp_sm_live( $tag )['products'][0]['price'] === 100000, 'preview price stays private' );
 	menu_check( 200 === menu_request( 'publish', array( 'revision'=>3 ) )->get_status() && sp_sm_live( $tag )['products'][0]['price'] === 120000, 'explicit price confirmation' );
+	menu_check( sp_sm_live( $tag )['theme'] === 'berry' && sp_sm_live( $tag )['products'][0]['stock'] === 0 && ! sp_sm_live( $tag )['products'][0]['available'], 'zero stock and theme update published' );
 	update_option( 'sp_sm_config', array( 'mode'=>'pilot','owners'=>array( $b ) ) );
 	menu_check( ! sp_sm_live( $tag ) && menu_request( 'disable', array( 'revision'=>4 ) )->get_status() === 403, 'pilot group gates both routes' );
 	update_option( 'sp_sm_config', array( 'mode'=>'off' ) );

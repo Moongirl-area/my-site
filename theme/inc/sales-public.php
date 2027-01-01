@@ -78,8 +78,11 @@ function sp_sm_render( $m, $preview = false ) {
 	$groups = array();
 	foreach ( $m['products'] as $p ) $groups[ $p['category'] ?: 'محصولات' ][] = $p;
 	$landing = add_query_arg( 'via','menu', sp_sm_url() );
+	$theme = sp_sm_themes()[ sp_sm_theme_key( $m['theme'] ?? null ) ];
+	$style = '--sm-ink:'.$theme['ink'].';--sm-wash:'.$theme['wash'].';--sm-accent:'.$theme['accent'];
+	$available = count( array_filter( $m['products'], function ( $p ) { return ! empty( $p['available'] ) && ( $p['stock'] ?? null ) !== 0; } ) );
 	?>
-	<div class="sm-book">
+	<div class="sm-book sm-store" style="<?php echo esc_attr( $style ); ?>">
 		<header>
 			<div class="sm-cover">
 				<?php if ( $m['cover'] ) : ?><img alt="" fetchpriority="high" src="<?php echo esc_url( sp_sm_image_url( $m['cover'] ) ); ?>"><?php endif; ?>
@@ -95,7 +98,7 @@ function sp_sm_render( $m, $preview = false ) {
 				<div class="sm-logo"><?php if ( $m['logo'] ) : ?><img alt="" src="<?php echo esc_url( sp_sm_image_url( $m['logo'] ) ); ?>"><?php else : echo esc_html( mb_substr( $m['name'], 0, 1 ) ); endif; ?></div>
 				<?php if ( $m['city'] ) : ?><span class="sm-city"><svg viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><?php echo esc_html( $m['city'] ); ?></span><?php endif; ?>
 				<div class="sm-intro">
-					<div><h1><?php echo esc_html( $m['name'] ); ?></h1><p><?php echo esc_html( $m['bio'] ); ?></p></div>
+					<div><span class="sm-overline">منوی فروش</span><h1><?php echo esc_html( $m['name'] ); ?></h1><p><?php echo esc_html( $m['bio'] ); ?></p></div>
 					<div class="sm-contact">
 						<?php if ( $m['phone'] ) :
 							$wa = 'whatsapp' === $m['channel'];
@@ -113,15 +116,19 @@ function sp_sm_render( $m, $preview = false ) {
 		<nav class="sm-cats" aria-label="دسته‌بندی محصولات"><?php foreach ( array_keys( $groups ) as $i=>$name ) : ?><a href="#menu-<?php echo (int) $i; ?>"><?php echo esc_html( $name ); ?></a><?php endforeach; ?></nav>
 		<?php endif; ?>
 		<div class="sm-list">
+			<div class="sm-store-bar"><div><h2>محصولات</h2><p><?php echo esc_html( sp_fa( count( $m['products'] ) ) ); ?> محصول · <?php echo esc_html( sp_fa( $available ) ); ?> موجود</p></div><?php if ( ! $preview ) : ?><button type="button" class="sm-stock-filter" data-stock-filter aria-pressed="false">فقط موجودها</button><?php endif; ?></div>
+			<p class="sm-no-stock" data-no-stock hidden>در حال حاضر محصول آماده فروش نداریم.</p>
 			<?php $i=0; foreach ( $groups as $name=>$items ) : ?>
 			<section id="menu-<?php echo $i++; ?>">
 				<h2><?php echo esc_html( $name ); ?></h2>
 				<div class="sm-items">
 				<?php foreach ( $items as $p ) : ?>
-					<article class="<?php echo $p['available'] ? '' : 'sm-out'; ?>">
+					<?php $in_stock = ! empty( $p['available'] ) && ( $p['stock'] ?? null ) !== 0; ?>
+					<article class="sm-card <?php echo $in_stock ? '' : 'sm-out'; ?><?php echo empty( $p['image'] ) ? ' sm-no-image' : ''; ?>" data-in-stock="<?php echo $in_stock ? '1' : '0'; ?>">
 						<?php if ( $p['image'] ) : ?><img loading="lazy" width="112" height="112" alt="<?php echo esc_attr( $p['name'] ); ?>" src="<?php echo esc_url( sp_sm_image_url( $p['image'] ) ); ?>"><?php endif; ?>
-						<div>
-							<h3><?php echo esc_html( $p['name'] ); ?><?php if ( ! $p['available'] ) : ?> <small>ناموجود</small><?php endif; ?></h3>
+						<div class="sm-card-body">
+							<span class="sm-stock-badge <?php echo $in_stock ? 'is-available' : 'is-out'; ?>"><?php if ( ! $in_stock ) : ?>ناموجود<?php elseif ( isset( $p['stock'] ) ) : ?><?php echo esc_html( sp_fa( $p['stock'] ) ); ?> <?php echo esc_html( 'قیمت توافقی' === $p['unit'] ? 'عدد' : $p['unit'] ); ?> موجود<?php else : ?>موجود<?php endif; ?></span>
+							<h3><?php echo esc_html( $p['name'] ); ?></h3>
 							<p><?php echo esc_html( $p['description'] ); ?></p>
 							<b><?php echo $p['price'] ? esc_html( sp_fa( $p['price'] ) ) . ' <span>تومان</span>' : 'قیمت توافقی'; ?></b>
 							<?php if ( $p['price'] ) : ?><span> / هر <?php echo esc_html( $p['unit'] ); ?></span><?php endif; ?>
