@@ -104,6 +104,78 @@ function sp_sm_stock( $item ) {
 	return array( 'available'=>$available, 'stock'=>$quantity );
 }
 
+/** Independent opt-in ordering methods. The JSON format needs no schema migration. */
+function sp_sm_contact_keys() {
+	return array( 'instagram'=>'showInstagram', 'phone'=>'showPhone', 'telegram'=>'showTelegram', 'bale'=>'showBale', 'whatsapp'=>'showWhatsapp', 'other'=>'showOther' );
+}
+function sp_sm_contact_draft( $draft ) {
+	if ( ! is_array( $draft ) ) return $draft;
+	// Old drafts stored either telephone OR WhatsApp in the phone field.
+	// Keep that exact intent rather than accidentally publishing a phone link.
+	if ( ! array_key_exists( 'showWhatsapp', $draft ) && 'whatsapp' === ( $draft['channel'] ?? '' ) ) {
+		$draft['showWhatsapp'] = true === ( $draft['showPhone'] ?? false );
+		$draft['whatsapp'] = $draft['showWhatsapp'] ? ( $draft['phone'] ?? '' ) : '';
+		$draft['showPhone'] = false;
+		$draft['phone'] = '';
+	}
+	foreach ( sp_sm_contact_keys() as $key=>$flag ) {
+		$draft[$flag] = true === ( $draft[$flag] ?? false );
+		$draft[$key] = $draft[$flag] && is_string( $draft[$key] ?? null ) ? $draft[$key] : '';
+	}
+	$draft['channel'] = 'tel';
+	return $draft;
+}
+function sp_sm_clean_contacts( $data ) {
+	$data = sp_sm_contact_draft( $data );
+	$d = array( 'channel'=>'tel' );
+	foreach ( sp_sm_contact_keys() as $key=>$flag ) {
+		$d[$key] = '';
+		$d[$flag] = false;
+		if ( ! $data[$flag] ) continue; // Never store or publish an unchecked method.
+		$value = sp_sm_text( $data[$key], 'other' === $key ? 180 : 120 );
+		if ( 'instagram' === $key ) {
+			$value = rtrim( preg_replace( '~^(?:https://(?:www\.)?instagram\.com/|@)~i', '', $value ), '/' );
+			if ( ! preg_match( '/^(?!.*\.\.)[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?$/iD', $value ) )
+				return sp_sm_error( 'شناسه اینستاگرام معتبر نیست.' );
+		} elseif ( 'phone' === $key || 'whatsapp' === $key ) {
+			$value = sp_en_digits( $value );
+			if ( ! preg_match( '/^\+?[0-9 -]+$/D', $value ) || ! ( $value = sp_norm_mobile( $value ) ) )
+				return sp_sm_error( 'whatsapp' === $key ? 'شماره واتساپ رو بررسی کن.' : 'شماره موبایل رو بررسی کن.' );
+		} elseif ( 'telegram' === $key || 'bale' === $key ) {
+			$domain = 'telegram' === $key ? 't\.me|telegram\.me' : 'ble\.ir';
+			$value = rtrim( preg_replace( '~^(?:https://(?:www\.)?(?:'.$domain.')/|@)~i', '', $value ), '/' );
+			if ( ! preg_match( '/^[a-z0-9_]{3,64}$/iD', $value ) )
+				return sp_sm_error( 'telegram' === $key ? 'شناسه تلگرام رو با حروف انگلیسی، عدد یا زیرخط وارد کن.' : 'شناسه بله رو با حروف انگلیسی، عدد یا زیرخط وارد کن.' );
+		} elseif ( '' === $value ) {
+			return sp_sm_error( 'راه سفارش سایر رو وارد کن.' );
+		}
+		$d[$key] = $value;
+		$d[$flag] = true;
+	}
+	foreach ( sp_sm_contact_keys() as $flag ) if ( $d[$flag] ) return $d;
+	return sp_sm_error( 'حداقل یک راه سفارش رو انتخاب کن.' );
+}
+
+/** Read a published snapshot, including the old mutually-exclusive phone/WhatsApp format. */
+function sp_sm_public_contacts( $m ) {
+	$contacts = array();
+	foreach ( sp_sm_contact_keys() as $key=>$flag ) {
+		$contacts[$key] = is_string( $m[$key] ?? null ) ? $m[$key] : '';
+	}
+	if ( ! array_key_exists( 'whatsapp', $m ) && 'whatsapp' === ( $m['channel'] ?? '' ) ) {
+		$contacts['whatsapp'] = $contacts['phone'];
+		$contacts['phone'] = '';
+	}
+	return $contacts;
+}
+function sp_sm_normalize_snapshot( $m ) {
+	if ( ! is_array( $m ) ) return $m;
+	$contacts = sp_sm_public_contacts( $m );
+	unset( $m['channel'] );
+	foreach ( sp_sm_contact_keys() as $key=>$flag ) unset( $m[$key] );
+	return array_merge( $m, $contacts );
+}
+
 /** Validate a full draft, including the ownership of each reference. */
 function sp_sm_clean( $data, $row, $uid, $recipes ) {
 	if ( ! is_array( $data ) || ! is_array( $data['products'] ?? null ) ) return sp_sm_error( 'فرم ناقصه.' );
@@ -116,25 +188,9 @@ function sp_sm_clean( $data, $row, $uid, $recipes ) {
 		$d[ $key ] = sp_sm_text( $data[ $key ] ?? '', $length );
 	}
 	if ( ! $d['name'] ) return sp_sm_error( 'نام کسب‌وکار رو وارد کن.' );
-	// Do not even store contact data unless the matching opt-in was checked.
-	$d['instagram'] = '';
-	$d['phone'] = '';
-	$d['channel'] = 'tel';
-	if ( true === ( $data['showInstagram'] ?? false ) ) {
-		$handle = preg_replace( '~^(?:https://(?:www\.)?instagram\.com/|@)~i', '', sp_sm_text( $data['instagram'] ?? '' ) );
-		$d['instagram'] = rtrim( $handle, '/' );
-		if ( ! preg_match( '/^(?!.*\.\.)[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?$/iD', $d['instagram'] ) )
-			return sp_sm_error( 'شناسه اینستاگرام معتبر نیست.' );
-	}
-	if ( true === ( $data['showPhone'] ?? false ) ) {
-		$phone = sp_en_digits( sp_sm_text( $data['phone'] ?? '' ) );
-		if ( ! preg_match( '/^\+?[0-9 -]+$/D', $phone ) || ! ( $d['phone'] = sp_norm_mobile( $phone ) ) )
-			return sp_sm_error( 'شماره موبایل رو بررسی کن.' );
-		$d['channel'] = 'whatsapp' === ( $data['channel'] ?? '' ) ? 'whatsapp' : 'tel';
-	}
-	$d['showPhone'] = (bool) $d['phone'];
-	$d['showInstagram'] = (bool) $d['instagram'];
-	if ( ! $d['phone'] && ! $d['instagram'] ) return sp_sm_error( 'برای سفارش، نمایش حداقل یک راه ارتباطی رو تأیید کن.' );
+	$contacts = sp_sm_clean_contacts( $data );
+	if ( is_wp_error( $contacts ) ) return $contacts;
+	$d += $contacts;
 	$d['cover'] = sp_sm_text( $data['cover'] ?? '' );
 	$d['logo'] = sp_sm_text( $data['logo'] ?? '' );
 	$d['theme'] = sp_sm_theme_key( $data['theme'] ?? null );
@@ -142,6 +198,7 @@ function sp_sm_clean( $data, $row, $uid, $recipes ) {
 	$d['products'] = array();
 	$old = $row ? json_decode( $row['draft'], true ) : array();
 	$existing = array_column( $old['products'] ?? array(), 'recipe' );
+	$old_units = array_column( $old['products'] ?? array(), 'unit', 'recipe' );
 	foreach ( $data['products'] as $item ) {
 		if ( ! is_array( $item ) ) return sp_sm_error( 'محصول نامعتبره.' );
 		$p = array();
@@ -157,9 +214,22 @@ function sp_sm_clean( $data, $row, $uid, $recipes ) {
 		if ( '' !== $id ) {
 			if ( in_array( $id, array_column( $d['products'], 'recipe' ), true ) ) return sp_sm_error( 'این دستور قبلاً به منو اضافه شده.' );
 			if ( ! isset( $recipes[ $id ] ) && ! in_array( $id, $existing, true ) ) return sp_sm_error( 'دستور در دسترس نیست.', 403 );
-			if ( isset( $recipes[ $id ] ) && $recipes[ $id ]['unit'] !== $p['unit'] ) return sp_sm_error( 'واحد فروش باید با دستور یکسان باشه. واحد دستور رو بررسی کن یا اتصال رو بردار.' );
+			$linked_unit = $recipes[ $id ]['unit'] ?? ( $old_units[ $id ] ?? null );
+			if ( $linked_unit !== $p['unit'] ) return sp_sm_error( 'اگه واحد فروش رو تغییر می‌دی، اول اتصال این محصول به دستور رو بردار.' );
 		}
+		// Preserve a legacy hidden product if an older client omits the visibility flag.
+		// Explicit false is permitted only as an intentional editor change.
 		$p['hidden'] = true === ( $item['hidden'] ?? false );
+		if ( ! array_key_exists( 'hidden', $item ) ) {
+			foreach ( $old['products'] ?? array() as $prior ) {
+				if ( empty( $prior['hidden'] ) ) continue;
+				if ( ( '' !== $id && $id === ( $prior['recipe'] ?? '' ) ) ||
+					( '' === $id && $p['name'] === ( $prior['name'] ?? '' ) && $p['category'] === ( $prior['category'] ?? '' ) ) ) {
+					$p['hidden'] = true;
+					break;
+				}
+			}
+		}
 		$stock = sp_sm_stock( $item );
 		if ( is_wp_error( $stock ) ) return $stock;
 		$p += $stock;
@@ -172,9 +242,8 @@ function sp_sm_clean( $data, $row, $uid, $recipes ) {
 /** Explicit allowlist, separated from the private baseline and recipes. */
 function sp_sm_snapshot( $draft ) {
 	$public = array_intersect_key( $draft, array_flip( array( 'name','bio','city','terms','cover','logo','slug','theme' ) ) );
-	$public['phone'] = $draft['showPhone'] ? $draft['phone'] : '';
-	$public['channel'] = $draft['channel'];
-	$public['instagram'] = $draft['showInstagram'] ? $draft['instagram'] : '';
+	$draft = sp_sm_contact_draft( $draft );
+	foreach ( sp_sm_contact_keys() as $key=>$flag ) $public[$key] = $draft[$key];
 	$public['products'] = array();
 	foreach ( $draft['products'] as $p ) {
 		if ( $p['hidden'] ) continue;
@@ -219,7 +288,7 @@ function sp_sm_save( $body, $row, $uid, $action ) {
 				if ( ! $id || $p['hidden'] ) continue;
 				// Unrelated edits must not reset a cost increase warning.
 				$base[ $id ] = array( 'price'=>$p['price'], 'unit'=>$p['unit'],
-					'cost'=>( $before[ $id ]['price'] ?? null ) === $p['price'] ? $before[ $id ]['cost'] : ( $recipes[ $id ]['cost'] ?? null ) );
+					'cost'=>( $before[ $id ]['price'] ?? null ) === $p['price'] && ( $before[ $id ]['unit'] ?? null ) === $p['unit'] ? ( $before[ $id ]['cost'] ?? null ) : ( $recipes[ $id ]['cost'] ?? null ) );
 			}
 			$update['baseline'] = wp_json_encode( $base );
 			$update['snapshot'] = wp_json_encode( $public );
@@ -297,8 +366,8 @@ function sp_sm_dashboard( $uid ) {
 	$published = json_decode( $row['snapshot'] ?? 'null', true );
 	$state = array(
 		'liveName'=>$published['name'] ?? '',
-		'unpublished'=>$published && $published !== sp_sm_snapshot( json_decode( $row['draft'], true ) ),
-		'draft'=>json_decode( $row['draft'] ?? 'null', true ), 'active'=>! empty( $row['active'] ),
+		'unpublished'=>$published && sp_sm_normalize_snapshot( $published ) !== sp_sm_normalize_snapshot( sp_sm_snapshot( json_decode( $row['draft'], true ) ) ),
+		'draft'=>sp_sm_contact_draft( json_decode( $row['draft'] ?? 'null', true ) ), 'active'=>! empty( $row['active'] ),
 		'revision'=>(int) ( $row['revision'] ?? 0 ), 'blocked'=>! empty( $row['blocked'] ),
 		'themes'=>sp_sm_themes(), 'recipes'=>(object) $recipes, 'units'=>sp_sm_units(), 'limit'=>sp_sm_config()['limit'],
 		'nonce'=>wp_create_nonce( 'wp_rest' ), 'api'=>rest_url( 'soodpaz/v1/sales-menu/' ),

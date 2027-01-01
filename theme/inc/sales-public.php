@@ -99,14 +99,25 @@ function sp_sm_render( $m, $preview = false ) {
 				<?php if ( $m['city'] ) : ?><span class="sm-city"><svg viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><?php echo esc_html( $m['city'] ); ?></span><?php endif; ?>
 				<div class="sm-intro">
 					<div><span class="sm-overline">منوی فروش</span><h1><?php echo esc_html( $m['name'] ); ?></h1><p><?php echo esc_html( $m['bio'] ); ?></p></div>
-					<div class="sm-contact">
-						<?php if ( $m['phone'] ) :
-							$wa = 'whatsapp' === $m['channel'];
-							$link = $wa ? 'https://wa.me/98'.substr( $m['phone'], 1 ) : 'tel:'.$m['phone']; ?>
-							<a class="sm-btn" rel="nofollow ugc noreferrer" data-event="seller_contact_clicked" href="<?php echo esc_url( $link ); ?>"><?php echo sp_icon( 'phone', 19 ); echo $wa ? 'سفارش در واتساپ' : 'تماس برای سفارش'; ?></a>
-						<?php endif; ?>
-						<?php if ( $m['instagram'] ) : ?>
-							<a class="sm-btn <?php echo $m['phone'] ? 'sm-light' : ''; ?>" rel="nofollow ugc noreferrer" data-event="seller_contact_clicked" href="<?php echo esc_url( 'https://www.instagram.com/'.$m['instagram'].'/' ); ?>"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.1"/></svg><?php echo $m['phone'] ? 'اینستاگرام' : 'سفارش در اینستاگرام'; ?></a>
+					<div class="sm-contact" aria-label="راه‌های سفارش">
+						<?php
+						$contacts = sp_sm_public_contacts( $m );
+						$links = array(
+							'instagram'=>array( 'label'=>'سفارش در اینستاگرام', 'href'=>'https://www.instagram.com/'.rawurlencode( $contacts['instagram'] ).'/' ),
+							'phone'=>array( 'label'=>'تماس برای سفارش', 'href'=>'tel:'.$contacts['phone'] ),
+							'telegram'=>array( 'label'=>'سفارش در تلگرام', 'href'=>'https://t.me/'.rawurlencode( $contacts['telegram'] ) ),
+							'bale'=>array( 'label'=>'سفارش در بله', 'href'=>'https://ble.ir/'.rawurlencode( $contacts['bale'] ) ),
+							'whatsapp'=>array( 'label'=>'سفارش در واتساپ', 'href'=>'https://wa.me/98'.substr( $contacts['whatsapp'], 1 ) ),
+						);
+						$first = true;
+						foreach ( $links as $key=>$link ) :
+							if ( ! $contacts[$key] ) continue;
+							?>
+							<a class="sm-btn<?php echo $first ? '' : ' sm-light'; ?>" rel="nofollow ugc noreferrer" data-event="seller_contact_clicked" href="<?php echo esc_url( $link['href'] ); ?>"><?php if ( 'instagram' === $key ) : ?><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.1"/></svg><?php elseif ( 'phone' === $key ) : echo sp_icon( 'phone', 19 ); endif; echo esc_html( $link['label'] ); ?></a>
+							<?php $first = false;
+						endforeach;
+						if ( $contacts['other'] ) : ?>
+							<p class="sm-contact-other"><strong>راه دیگر سفارش:</strong> <?php echo esc_html( $contacts['other'] ); ?></p>
 						<?php endif; ?>
 					</div>
 				</div>
