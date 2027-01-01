@@ -222,6 +222,29 @@ add_action( 'admin_post_sp_save_settings', function () {
 	exit;
 } );
 
+/** Separate nonce/lock: changing the reference type cannot also approve prices
+ * from a previous policy or modify unrelated settings. */
+add_action( 'admin_post_sp_save_reference_types', function () {
+	if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'دسترسی ندارید.' ); }
+	check_admin_referer( 'sp_save_reference_types' );
+	$policy = sp_retail_reference_validate( wp_unslash( $_POST['reference_type'] ?? array() ) );
+	if ( null === $policy ) { wp_die( 'نوع مرجع معتبر نیست.' ); }
+	$lock = sp_retail_engine_lock();
+	if ( ! $lock ) { wp_die( 'بررسی قیمت در حال اجرا است. دوباره تلاش کن.' ); }
+	$ok = false;
+	try {
+		if ( ! get_option( 'sp_retail_job' ) ) {
+			$ok = sp_retail_store_option( 'sp_retail_reference_policy', $policy );
+		}
+	} finally {
+		sp_retail_engine_unlock( $lock );
+	}
+	if ( ! $ok ) { wp_die( 'ذخیره انجام نشد یا یک بررسی در حال اجرا است.' ); }
+	if ( function_exists( 'sp_flush_all_caches' ) ) { sp_flush_all_caches(); }
+	wp_safe_redirect( admin_url( 'admin.php?page=soodpaz&saved=1' ) );
+	exit;
+} );
+
 function sp_admin_page() {
 	$info  = sp_price_info();
 	$props = sp_price_proposals();
@@ -264,6 +287,27 @@ function sp_admin_page() {
 		<?php if ( ! empty( $last['errors'] ) ) : ?>
 			<div class="notice notice-warning"><p>خطای آخرین بررسی فروشگاه · <?php echo esc_html( implode( '، ', $last['errors'] ) ); ?></p></div>
 		<?php endif; ?>
+
+		<h2>نوع مرجع مواد</h2>
+		<p>برای هر ماده فقط برندهای نوع انتخاب‌شده مقایسه می‌شوند. اگر نمونه معتبر نباشد، قیمت قبلی حفظ می‌شود. تغییر نوع مرجع، پیشنهادهای قبلی را تا بررسی دوباره غیرفعال می‌کند.</p>
+		<?php $reference_policy = sp_retail_reference_policy(); ?>
+		<?php if ( null === $reference_policy ) : ?><p>پیکربندی نوع مرجع معتبر نیست؛ دوباره نوع‌ها را انتخاب و ذخیره کن.</p><?php endif; ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="sp_save_reference_types">
+			<?php wp_nonce_field( 'sp_save_reference_types' ); ?>
+			<table class="form-table" role="presentation">
+				<?php foreach ( sp_retail_reference_options() as $key => $choices ) : ?>
+					<tr><th><?php echo esc_html( sp_ingredients()[ $key ]['name'] ); ?></th><td>
+						<select name="reference_type[<?php echo esc_attr( $key ); ?>]" <?php echo $job ? 'disabled' : ''; ?>>
+							<?php foreach ( $choices as $id => $label ) : ?>
+								<option value="<?php echo esc_attr( $id ); ?>" <?php echo ( $reference_policy[ $key ] ?? '' ) === $id ? 'selected' : ''; ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</td></tr>
+				<?php endforeach; ?>
+			</table>
+			<?php if ( ! $job ) : ?><button class="button button-secondary">ذخیره نوع مرجع</button><?php endif; ?>
+		</form>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="sp_save_settings">
