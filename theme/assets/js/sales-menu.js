@@ -101,9 +101,20 @@
 	}
 	function overview() {
 		if (c.blocked) return '<p>مدیریت نمایش این منو رو متوقف کرده. برای پیگیری با پشتیبانی تماس بگیر.</p>';
-		if (!c.revision) return '<div class="sm-empty"><div><h2>از قیمت‌گذاری تا اولین سفارش</h2>' +
-			'<p>محصولاتت رو قیمت‌گذاری کردی؟ حالا منوی فروش اختصاصی خودت رو بساز و لینکش رو برای مشتری‌هات بفرست.</p>' +
-			button('start','ساخت رایگان منوی فروش','') + '</div></div>';
+		if (!c.revision) return '<section class="sm-launch" aria-label="ساخت منوی فروش">' +
+			'<div class="sm-launch-copy"><span class="sm-launch-kicker"><span></span> ویترین آنلاین کسب‌وکار تو</span>' +
+			'<h2>منوی فروشت،<br><em>به سبک خودت!</em></h2>' +
+			'<p>محصولاتت رو با عکس، قیمت و موجودی به مشتری‌هات نشون بده. منوت رو بساز، با برند خودت شخصی‌سازی کن و لینکش رو توی بیو یا دایرکت بذار.</p>' +
+			'<div class="sm-launch-perks"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>۲۰ تم رنگی</span><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m8 12 2 2 6-6"/></svg>مدیریت موجودی</span><span><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>لینک اختصاصی</span></div>' +
+			button('start','ساخت رایگان منوی فروش <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6M8 12h13"/></svg>','sm-launch-cta') +
+			'<small class="sm-launch-note">بدون نیاز به ساخت سایت یا طراحی جداگانه</small></div>' +
+			'<div class="sm-launch-art" aria-label="نمونه نمایشی منوی فروش"><div class="sm-launch-decoration" aria-hidden="true"></div><div class="sm-launch-demo">' +
+			'<div class="sm-demo-banner"><span>نمونه ویترین</span></div>' +
+			'<div class="sm-demo-profile"><span class="sm-demo-avatar" aria-hidden="true">ن</span><div><b>آشپزخانه نازنین</b><small>خونگی، تازه، با عشق</small></div><span class="sm-demo-link" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 15l6-6M8 11l-2 2a4 4 0 0 0 6 6l2-2M10 7l2-2a4 4 0 0 1 6 6l-2 2"/></svg></span></div>' +
+			'<div class="sm-demo-heading"><b>محصولات من</b><small>فقط موجودها</small></div>' +
+			'<div class="sm-demo-products"><div class="sm-demo-product"><div class="sm-demo-photo sm-demo-cake"></div><div><span class="sm-demo-stock">۳ عدد موجود</span><b>چیزکیک آلبالویی</b><small>۴۸۰٬۰۰۰ تومان</small></div></div><div class="sm-demo-product"><div class="sm-demo-photo sm-demo-food"></div><div><span class="sm-demo-stock">۵ پرس موجود</span><b>ته‌چین مرغ</b><small>۲۵۰٬۰۰۰ تومان</small></div></div></div>' +
+			'<div class="sm-demo-footer"><span>رنگ برند تو</span><div class="sm-demo-swatches" aria-label="نمونه رنگ‌ها"><i></i><i></i><i></i><i></i><i></i></div><span class="sm-demo-choose">۲۰ تم</span></div>' +
+			'</div></div></section>';
 		const linked = Object.entries(c.recipes).filter(([,r]) => r.live);
 		return '<h2>' + esc(c.active ? c.liveName : draft.name) + ' · ' + (c.active ? 'منتشر شده' : 'غیرفعال') + '</h2>' +
 			(c.active && c.unpublished ? '<p>تغییرات پیش‌نویس هنوز عمومی نشده. برای انتشار، ویرایش منو رو باز کن.</p>' : '') +

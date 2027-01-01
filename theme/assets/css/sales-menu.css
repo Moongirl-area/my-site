@@ -236,3 +236,52 @@
 .sm-mini-logo{width:42px;height:42px;flex:none;margin-top:-28px;display:grid;place-items:center;overflow:hidden;background:var(--mini-ink);color:white;border:3px solid white;border-radius:50%;font-weight:800}
 .sm-mini-logo img{width:100%;height:100%}
 .sm-mini-cta{margin-inline-start:auto;border-radius:8px;color:white;background:var(--mini-ink);padding:5px 9px;font-size:10px;white-space:nowrap}
+
+/* Empty dashboard state: a genuine storefront preview, instead of a generic food photo. */
+.sm-launch{margin-top:22px;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;gap:clamp(22px,4vw,52px);padding:clamp(24px,4vw,48px);border:1px solid #f0e0cf;border-radius:26px;background:linear-gradient(125deg,#fffaf3 3%,#fff7ec 54%,#f9dfca 100%);overflow:hidden}
+.sm-launch-copy{position:relative;z-index:1;min-width:0}
+.sm-launch-kicker{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:100px;background:#fae5d5;color:#984523;font-size:12px;font-weight:800}
+.sm-launch-kicker>span{width:7px;height:7px;border-radius:50%;background:#e46135;box-shadow:0 0 0 3px #f3c7b4}
+.sm-launch .sm-launch-copy h2{font-size:clamp(28px,3.3vw,47px);line-height:1.37;letter-spacing:-.025em;margin:17px 0 13px;color:#33241e;font-weight:800}
+.sm-launch-copy h2 em{color:#a93f2c;font-style:normal}
+.sm-launch .sm-launch-copy p{font-size:clamp(14px,1.4vw,16px);line-height:1.95;color:#6a5348;max-width:490px}
+.sm-launch-perks{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+.sm-launch-perks>span{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #e8d7c7;background:#ffffffb5;border-radius:9px;font-size:12px;font-weight:700;color:#67452f;white-space:nowrap}
+.sm-launch-perks svg{width:15px;height:15px;color:#a85031}
+.sm .sm-launch-cta{background:linear-gradient(180deg,#f5794b,#dc512d);border:1px solid #d95c37;color:#fff;box-shadow:0 7px 16px #d95a3133,inset 0 1px 0 #ffffff64;min-height:53px;gap:10px;padding:13px 21px;border-radius:13px;font-size:15px;font-weight:800}
+.sm .sm-launch-cta:hover{filter:none;background:#ca4a2b;transform:translateY(-1px)}
+.sm-launch-note{display:block;margin-top:11px;color:#856e60;font-size:11px}
+.sm-launch-art{min-width:0;position:relative;display:grid;place-items:center;padding:12px 2px 12px;isolation:isolate}
+.sm-launch-decoration{position:absolute;z-index:-1;width:94%;aspect-ratio:1;max-height:340px;border-radius:50%;background:radial-gradient(ellipse,#f2ac87 0%,#f9d4b9 53%,#f9d4b900 72%);opacity:.76;filter:blur(12px)}
+.sm-launch-demo{position:relative;isolation:isolate;width:100%;max-width:390px;border:1px solid #fff;overflow:hidden;border-radius:21px;background:#fff;box-shadow:0 18px 38px #71402d24,0 3px 8px #71402d0c;transform:rotate(-2deg)}
+.sm-demo-banner{height:94px;position:relative;background:linear-gradient(100deg,#3b241866 0%,#3b241822 100%),url(../img/baking-hands.webp) center 50%/cover}
+.sm-demo-banner>span{position:absolute;top:12px;left:12px;background:#fffdf5f2;color:#7a4d36;border-radius:7px;padding:4px 9px;font-size:10px;font-weight:800}
+.sm-demo-profile{display:flex;align-items:center;gap:9px;margin:0 14px 12px;position:relative;padding-top:10px}
+.sm-demo-avatar{width:49px;height:49px;border-radius:50%;background:#9e2f28;color:#fff;display:grid;place-items:center;border:3px solid white;box-shadow:0 2px 8px #38241a24;font-size:24px;font-weight:800;margin-top:-24px;flex:none}
+.sm-demo-profile>div{min-width:0;flex:1}
+.sm-demo-profile b,.sm-demo-profile small{display:block;line-height:1.5}
+.sm-demo-profile b{font-size:14px;font-weight:850;color:#392820}
+.sm-demo-profile small{color:#806e62;font-size:9px;margin-top:3px}
+.sm-demo-link{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#faf0e6;color:#9e2f28;flex:none}
+.sm-demo-link svg{width:15px;height:15px}
+.sm-demo-heading{display:flex;align-items:center;justify-content:space-between;padding:0 14px 7px}
+.sm-demo-heading b{font-size:12px;color:#49362b}
+.sm-demo-heading small{font-size:9px;border-radius:8px;background:#f2f7ee;padding:3px 6px;color:#326344;font-weight:700}
+.sm-demo-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 14px}
+.sm-demo-product{min-width:0;border:1px solid #efe6df;border-radius:11px;overflow:hidden;background:white}
+.sm-demo-photo{aspect-ratio:1.9;background-position:center;background-size:cover}
+.sm-demo-cake{background-image:url(../img/cake-cheesecake.webp)}
+.sm-demo-food{background-image:url(../img/food-tahchin.webp)}
+.sm-demo-product>div:last-child{padding:7px 8px 9px}
+.sm-demo-product b{display:block;font-weight:850;font-size:11px;line-height:1.6;margin:4px 0 2px;color:#3b2418}
+.sm-demo-product small{display:block;color:#9e2f28;font-weight:800;font-size:10px}
+.sm-demo-stock{display:inline-flex;align-items:center;color:#286341;background:#e9f4eb;border-radius:5px;padding:2px 5px;font-size:8px;font-weight:750;line-height:1.5}
+.sm-demo-footer{margin:11px 14px 14px;border-top:1px solid #f0e5dd;padding-top:10px;display:flex;align-items:center;gap:8px;font-size:9px;color:#8c7563}
+.sm-demo-swatches{display:flex;gap:4px;align-items:center}
+.sm-demo-swatches i{width:13px;height:13px;border-radius:50%;background:#9e2f28;box-shadow:0 0 0 1px #fff}
+.sm-demo-swatches i:nth-child(2){background:#df9676}.sm-demo-swatches i:nth-child(3){background:#72935e}.sm-demo-swatches i:nth-child(4){background:#7a659c}.sm-demo-swatches i:nth-child(5){background:#316b77}
+.sm-demo-choose{margin-inline-start:auto;font-weight:800;color:#9e2f28}
+.sm-box:has(.sm-launch){container-type:inline-size}
+@container (max-width:630px){.sm-launch{grid-template-columns:1fr;gap:19px;padding:22px}.sm-launch .sm-launch-copy h2{font-size:32px}.sm-launch-art{padding:3px 7px 8px}.sm-launch-demo{max-width:335px;transform:rotate(-1deg)}.sm-launch-perks{margin:15px 0;gap:6px}.sm-launch-perks>span{padding:6px 8px;font-size:11px}.sm .sm-launch-cta{width:100%}}
+@media(max-width:580px){.sm-launch{grid-template-columns:1fr;gap:16px;padding:17px}.sm-launch .sm-launch-copy h2{font-size:29px}.sm-launch-kicker{font-size:11px}.sm-launch-art{padding:5px 2px 10px}.sm-launch-demo{transform:none}.sm-launch-perks{gap:5px}.sm-launch-perks>span{font-size:10px}.sm-demo-banner{height:80px}.sm-demo-products{gap:6px;padding-inline:10px}.sm-demo-profile,.sm-demo-footer{margin-inline:10px}.sm-demo-heading{padding-inline:10px}.sm-demo-product>div:last-child{padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){.sm .sm-launch-cta:hover{transform:none}}
