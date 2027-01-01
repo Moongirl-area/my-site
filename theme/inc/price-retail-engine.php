@@ -131,6 +131,52 @@ function sp_retail_store_option( $key, $value ) {
 	return get_option( $key ) === $value;
 }
 
+/** Exact compatible types. No prefix matching or automatic cheaper substitutes. */
+function sp_retail_reference_options() {
+	return array(
+		'milk' => array( 'milk_full_fat|fat:full_fat' => 'شیر پرچرب معمولی', 'milk_low_fat|fat:low_fat' => 'شیر کم‌چرب معمولی', 'milk_low_fat|fat:low_fat|processing:uht_sterilized' => 'شیر کم‌چرب استریل' ),
+		'butter' => array( 'butter_animal|origin:animal|salt:unknown|fat_red:unknown' => 'کره حیوانی (نمک مشخص نشده)', 'butter_animal_unsalted|origin:animal|salt:unsalted|fat_red:unknown' => 'کره حیوانی بدون نمک' ),
+		'oil' => array( 'oil_cooking|cat:cooking|state:liquid' => 'روغن مایع پخت‌وپز', 'oil_cooking|cat:cooking|state:liquid|botanical_source:sunflower' => 'روغن آفتابگردان پخت‌وپز', 'oil_frying|cat:frying|state:liquid' => 'روغن مایع سرخ‌کردنی', 'oil_frying|cat:frying|state:liquid|botanical_source:sunflower' => 'روغن آفتابگردان سرخ‌کردنی' ),
+		'rice' => array( 'rice_iranian|origin:iranian|tier:standard|grain:whole_or_unspecified' => 'برنج ایرانی معمولی', 'rice_iranian|origin:iranian|tier:standard|grain:whole_or_unspecified|variety:fajr|varieties:fajr' => 'برنج فجر ایرانی', 'rice_iranian_premium|origin:iranian|tier:premium|grain:whole_or_unspecified|variety:tarom|varieties:tarom' => 'برنج طارم ایرانی', 'rice_iranian_premium|origin:iranian|tier:premium|grain:whole_or_unspecified|variety:hashemi|varieties:hashemi' => 'برنج هاشمی ایرانی' ),
+		'whitecheese' => array( 'cheese_white|type:white_cheese' => 'پنیر سفید معمولی', 'cheese_feta|type:feta' => 'پنیر فتا' ),
+		'yogurt' => array( 'yogurt_full_fat|fat:full_fat|greek:false|strained:false' => 'ماست پرچرب ساده', 'yogurt_full_fat|fat:full_fat|greek:false|strained:false|texture_style:stirred' => 'ماست پرچرب هم‌زده', 'yogurt_full_fat|fat:full_fat|greek:false|strained:false|probiotic' => 'ماست پرچرب پروبیوتیک' ),
+	);
+}
+
+function sp_retail_reference_defaults() {
+	return array_map( 'array_key_first', sp_retail_reference_options() );
+}
+
+/** Return null for corrupt settings; never silently change the selected type. */
+function sp_retail_reference_validate( $policy ) {
+	$options = sp_retail_reference_options();
+	if ( ! is_array( $policy ) || array_diff_key( $options, $policy ) || array_diff_key( $policy, $options ) ) { return null; }
+	$out = array();
+	foreach ( $options as $key => $choices ) {
+		$choice = $policy[ $key ];
+		if ( ! is_string( $choice ) || ! isset( $choices[ $choice ] ) ) { return null; }
+		$out[ $key ] = $choice;
+	}
+	return $out;
+}
+
+function sp_retail_reference_policy() {
+	return sp_retail_reference_validate( get_option( 'sp_retail_reference_policy', sp_retail_reference_defaults() ) );
+}
+
+/** Severe symmetric cross-brand outliers; with only two very different
+ * brands there is no majority, so hold both rather than choose the cheaper. */
+function sp_retail_extreme_brands( array $prices ) {
+	if ( count( $prices ) < 2 ) { return array(); }
+	$values = array_values( $prices );
+	if ( min( $values ) <= 0 ) { return array_keys( $prices ); }
+	if ( count( $values ) === 2 ) { return max( $values ) > 3 * min( $values ) ? array_keys( $prices ) : array(); }
+	$median = sp_agg_median( $values );
+	return array_keys( array_filter( $prices, static function ( $p ) use ( $median ) {
+		return $p > 3 * $median || $p < $median / 3;
+	} ) );
+}
+
 function sp_retail_new_job() {
 	$queue = array();
 	foreach ( sp_retail_map() as $key => $rule ) {
@@ -141,6 +187,7 @@ function sp_retail_new_job() {
 		'run_id' => bin2hex( random_bytes( 16 ) ),
 		'city' => sp_retail_engine_city(),
 		'scope' => null === sp_retail_engine_city() ? 'general' : 'city',
+		'reference_policy' => sp_retail_reference_policy(),
 		'started' => current_datetime()->getTimestamp(),
 		'queue' => $queue,
 		'total' => count( $queue ),
@@ -194,7 +241,7 @@ function sp_retail_bridge_sample( $obs, $audit ) {
  * A conflicting duplicate (including available vs invalid/unavailable) never votes.
  * Compatible variants are isolated; an explicitly requested city is still enforced.
  */
-function sp_retail_build_candidate( $key, array $products, DateTimeInterface $observed, $city ) {
+function sp_retail_build_candidate( $key, array $products, DateTimeInterface $observed, $city, $reference = null ) {
 	sp_retail_engine_load();
 	$diagnostic = array(
 		'observed_at' => $observed->format( DATE_ATOM ), 'raw_count' => count( $products ),
@@ -202,6 +249,10 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 		'status' => 'no_candidate',
 	);
 	$result = array( 'proposal' => null, 'diagnostic' => &$diagnostic );
+	if ( null !== $reference && ! isset( sp_retail_reference_options()[ $key ][ $reference ] ) ) {
+		sp_retail_record_reason( $diagnostic, 'invalid_reference_type' );
+		return $result;
+	}
 	if ( ! isset( sp_ingredients()[ $key ] ) || ( null !== $city && ( ! is_string( $city ) || sp_vagg_canonicalize_city( $city ) !== $city ) ) || count( $products ) > 250 ) {
 		sp_retail_record_reason( $diagnostic, 'invalid_collection_scope' );
 		return $result;
@@ -319,10 +370,29 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 	foreach ( $groups as $compat => $group ) {
 		$rows = array_values( $group['rows'] );
 		$agg = sp_aggregate_ingredient_prices( $key, array_column( $rows, 'obs' ), $options );
+		$extreme = sp_retail_extreme_brands( array_column( $agg['brands'], 'price', 'brand_id' ) );
+		if ( $extreme ) {
+			foreach ( $rows as $record ) {
+				if ( in_array( $record['obs']['brand_id'], $extreme, true ) ) {
+					sp_retail_record_reason( $diagnostic, 'extreme_cross_brand_price_held', $record['obs']['product_id'] );
+				}
+			}
+			// Need at least two agreeing branded price estimates after exclusion.
+			if ( count( $agg['brands'] ) - count( $extreme ) < 2 ) {
+				$diagnostic['variants'][ $compat ] = array( 'name' => $group['desc']['variant_name_fa'], 'price' => null, 'count' => 0, 'reasons' => array( 'unresolved_cross_brand_dispersion' ) );
+				continue;
+			}
+			$rows = array_values( array_filter( $rows, static function ( $record ) use ( $extreme ) {
+				return ! in_array( $record['obs']['brand_id'], $extreme, true );
+			} ) );
+			$agg = sp_aggregate_ingredient_prices( $key, array_column( $rows, 'obs' ), $options );
+			if ( sp_retail_extreme_brands( array_column( $agg['brands'], 'price', 'brand_id' ) ) ) { continue; }
+		}
 		$p = $agg['reference_price'];
 		$used = array();
 		$brands = array();
 		$reasons = $agg['review_reasons'];
+		if ( $extreme ) { $reasons[] = 'extreme_cross_brand_price_held'; }
 		$has_brand = false;
 		foreach ( $rows as $record ) {
 			$has_brand = $has_brand || '' !== $record['obs']['brand_id'];
@@ -394,7 +464,16 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 	}
 	// The catalog has one generic price today. Never choose a competing
 	// variant solely by price, popularity or presence of a known brand.
-	if ( count( $groups ) > 1 ) {
+	if ( null !== $reference ) {
+		$diagnostic['reference_type'] = $reference;
+		$diagnostic['variant_candidates'] = $candidates;
+		if ( isset( $candidates[ $reference ] ) ) {
+			$result['proposal'] = $candidates[ $reference ];
+			$diagnostic['status'] = 'candidate';
+		} else {
+			$diagnostic['status'] = 'configured_reference_type_held';
+		}
+	} elseif ( count( $groups ) > 1 ) {
 		$diagnostic['status'] = 'multiple_variants_held';
 		$diagnostic['variant_candidates'] = $candidates;
 	} elseif ( count( $candidates ) === 1 ) {
@@ -406,11 +485,12 @@ function sp_retail_build_candidate( $key, array $products, DateTimeInterface $ob
 
 /** One successfully parsed query contributes exactly once to this run. */
 function sp_retail_record_query( &$job, $query, array $items, DateTimeInterface $observed ) {
-	if ( ! sp_retail_scope_matches( $job, sp_retail_engine_city() ) || ! isset( $job['queue'][ $query ] ) || ! array_is_list( $items ) || count( $items ) > 250 ) {
+	$policy = sp_retail_reference_policy();
+	if ( null === $policy || ( $job['reference_policy'] ?? null ) !== $policy || ! sp_retail_scope_matches( $job, sp_retail_engine_city() ) || ! isset( $job['queue'][ $query ] ) || ! array_is_list( $items ) || count( $items ) > 250 ) {
 		return false;
 	}
 	foreach ( $job['queue'][ $query ] as $key ) {
-		$result = sp_retail_build_candidate( $key, $items, $observed, $job['city'] );
+		$result = sp_retail_build_candidate( $key, $items, $observed, $job['city'], $policy[ $key ] ?? null );
 		$job['diagnostics'][ $key ] = $result['diagnostic'];
 		if ( null !== $result['proposal'] ) {
 			$result['proposal']['run_id'] = $job['run_id'];
@@ -432,17 +512,19 @@ function sp_retail_reviewable_proposals() {
 	$log = get_option( 'sp_price_fetch_log', array() );
 	$rows = get_option( 'sp_price_proposals', array() );
 	$city = sp_retail_engine_city();
+	$policy = sp_retail_reference_policy();
 	if ( ! is_array( $log ) || ! is_array( $rows ) || 'complete' !== ( $log['status'] ?? '' )
-		|| empty( $log['run_id'] ) || ! sp_retail_scope_matches( $log, $city ) ) {
+		|| null === $policy || ( $log['reference_policy'] ?? null ) !== $policy || empty( $log['run_id'] ) || ! sp_retail_scope_matches( $log, $city ) ) {
 		return array();
 	}
 	$now = current_datetime()->getTimestamp();
 	$catalog = sp_ingredients();
 	$approved = get_option( 'sp_prices', array() );
-	return array_filter( $rows, static function ( $row, $key ) use ( $log, $city, $now, $catalog, $approved ) {
+	return array_filter( $rows, static function ( $row, $key ) use ( $log, $city, $now, $catalog, $approved, $policy ) {
 		if ( ! isset( $catalog[ $key ] ) || ! is_array( $row ) || sp_retail_decided( $row, $approved[ $key ] ?? null ) || 'digikala_fresh' !== ( $row['src'] ?? '' )
 			|| ( $row['run_id'] ?? null ) !== $log['run_id'] || ! sp_retail_scope_matches( $row, $city )
 			|| 'candidate' !== ( $log['diagnostics'][ $key ]['status'] ?? null )
+			|| ( isset( $policy[ $key ] ) && ( $row['compatibility_key'] ?? null ) !== $policy[ $key ] )
 			|| ! is_numeric( $row['p'] ?? null ) || ! is_finite( (float) $row['p'] ) || $row['p'] <= 0
 			|| empty( $row['samples'] ) || ! is_array( $row['samples'] ) ) {
 			return false;
