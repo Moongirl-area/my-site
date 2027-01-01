@@ -8,6 +8,9 @@ $sp_year = $sp_plans['year']['price'];
 $sp_month = $sp_plans['month']['price'];
 $sp_discount = sp_pay_founder_savings();
 $sp_save = sp_pay_year_savings();
+$sp_year_discount = sp_pay_year_discount();
+$sp_founder_save = sp_pay_founder_year_savings();
+$sp_founder_month_discount = sp_pay_founder_month_discount();
 $sp_trial = sp_trial_days();
 $sp_is_f = sp_is_founder();
 $sp_founder_equiv = round( $sp_founder / 12 / 1000 ) * 1000;
@@ -138,13 +141,13 @@ $sp_features = array(
 					<p class="sp-prx-card__for"><?php echo $sp_is_f ? 'قیمت اختصاصی و قفل‌شدهٔ تو' : 'یک سال اشتراک پرو با قیمت اختصاصی و ثابت برای ۵۰ عضو اول'; ?></p>
 					<div class="sp-prx-card__price"><b><bdi dir="ltr"><?php echo esc_html( sp_fa( $sp_founder ) ); ?></bdi></b><small>تومان</small></div>
 					<p class="sp-prx-card__billing">برای یک سال کامل · پرداخت یکجا</p>
-					<div class="sp-prx-card__saving"><b>معادل ماهانه حدود <?php echo esc_html( sp_fa( $sp_founder_equiv ) ); ?> تومان</b><?php if ( $sp_founder < $sp_year ) : ?>قیمت عادی سالانه: <s><?php echo esc_html( sp_fa( $sp_year ) ); ?> تومان</s><?php else : ?>قیمت ثابت برای تمدید اشتراک<?php endif; ?></div>
+					<div class="sp-prx-card__saving"><?php if ( $sp_founder_save > 0 ) : ?><b><?php echo esc_html( sp_fa( $sp_founder_save ) ); ?> تومان کمتر از سالانه</b>قیمت عادی: <s><?php echo esc_html( sp_fa( $sp_year ) ); ?> تومان</s><br><?php endif; ?><?php if ( $sp_founder_month_discount > 0 ) : ?>حدود <?php echo esc_html( sp_fa( $sp_founder_month_discount ) ); ?>٪ کمتر از ۱۲ پرداخت ماهانه<br><?php endif; ?>معادل ماهانه حدود <?php echo esc_html( sp_fa( $sp_founder_equiv ) ); ?> تومان</div>
 					<ul class="sp-prx-card__lines"><li><?php echo sp_icon( 'check', 15 ); ?> همهٔ امکانات پرو به مدت ۳۶۵ روز</li><li><?php echo sp_icon( 'lock', 15 ); ?> قیمت تمدیدت ثابت می‌مونه</li><li><?php echo sp_icon( 'users', 15 ); ?> <?php if ( $sp_is_f ) : ?>ویژه اعضای پرو ویژه<?php elseif ( '' !== $sp_s['founders_left'] ) : ?><?php echo esc_html( sp_fa( $sp_s['founders_left'] ) ); ?> جای باقی‌مانده از ۵۰ نفر<?php else : ?>ویژه ۵۰ عضو اول<?php endif; ?></li></ul>
 					<a class="sp-btn sp-pro-cta sp-btn--block" href="<?php echo esc_url( sp_buy_url( 'founder' ) ); ?>"><?php echo $sp_is_f ? 'تمدید پرو ویژه' : 'خرید پرو ویژه'; ?> <?php echo sp_icon( 'arrow', 17 ); ?></a>
 					<p class="sp-prx-card__note">یک سال کامل، نه پرداخت ماهانه</p>
 				</article>
 				<article class="sp-prx-card sp-prx-card--year">
-					<div class="sp-prx-card__top"><span class="sp-prx-card__ico"><?php echo sp_icon( 'book', 23 ); ?></span><?php if ( $sp_save > 0 ) : ?><span class="sp-prx-card__chip">به‌صرفه‌تر از ماهانه</span><?php endif; ?></div>
+					<div class="sp-prx-card__top"><span class="sp-prx-card__ico"><?php echo sp_icon( 'book', 23 ); ?></span><?php if ( $sp_save > 0 ) : ?><span class="sp-prx-card__chip">حدود <?php echo esc_html( sp_fa( $sp_year_discount ) ); ?>٪ کمتر از ماهانه</span><?php endif; ?></div>
 					<h3>پرو سالانه</h3><p class="sp-prx-card__for">برای کسب‌وکاری که مرتب سفارش داره</p>
 					<div class="sp-prx-card__price"><b><bdi dir="ltr"><?php echo esc_html( sp_fa( $sp_year ) ); ?></bdi></b><small>تومان</small></div>
 					<p class="sp-prx-card__billing">برای یک سال کامل · پرداخت یکجا</p>
