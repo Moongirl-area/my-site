@@ -47,6 +47,11 @@ function testEmptyStorefront() {
   assert.match(root.innerHTML,/روشن و رنگی/);
   assert.match(root.innerHTML,/تیره و لوکس/);
   assert.match(root.innerHTML,/sm-swatch-dark/);
+  const channelOrder=['instagram','phone','telegram','bale','whatsapp','other'].map(k=>root.innerHTML.indexOf('data-contact="'+k+'"'));
+  assert.ok(channelOrder.every((v,i)=>v>=0&&(!i||v>channelOrder[i-1])),'all optional order channels in requested order');
+  assert.match(root.innerHTML,/class="sm-handle" dir="ltr"><span aria-hidden="true">@<\/span><input aria-label="شناسه اینستاگرام"/);
+  assert.match(root.innerHTML,/sm-slug-invalid/);
+  assert.match(root.innerHTML,/a–z · A–Z · 0–9 · -/);
   assert.doesNotMatch(root.innerHTML,/آزمایشی/);
   assert.doesNotMatch(root.innerHTML,/sm-launch-demo/);
 }
@@ -127,3 +132,53 @@ async function testPhotoPickerStaysInPlace() {
   assert.equal(scrolls,before);
 }
 testPhotoPickerStaysInPlace().then(()=>console.log('PASS photo picker, inline upload feedback and stable form')).catch(e=>{console.error(e);process.exitCode=1;});
+
+async function testMobileBuilderFlow() {
+  const panel={hidden:true}, events={}, calls=[], data={};
+  const status={textContent:'',classList:{toggle(){}}};
+  const note={textContent:''}, price={disabled:false,required:true}, advice={remove(){calls.push('unlink-advice')}};
+  const row={dataset:{index:'0'},querySelector:s=>s==='[data-key="price"]'?price:s==='.sm-advice'?advice:s==='.sm-unit-note'?note:null,scrollIntoView(){calls.push('row-scroll')}};
+  const root={innerHTML:'',closest:()=>panel,addEventListener(type,fn){events[type]=fn},scrollIntoView(opts){calls.push(opts.block)},setAttribute(){},removeAttribute(){},
+    querySelector(s){return s==='[role=status]'?status:s==='[data-index="0"]'?row:data[s]||null;}};
+  const config={revision:1,root:'/menu/',api:'/api/',limit:20,units:['عدد','پرس','قیمت توافقی'],
+    themes:{classic:{label:'کلاسیک',ink:'#70412D',wash:'#FFF7ED',accent:'#E7B68E'}},
+    recipes:{r1:{name:'Cake',price:100000,current:95000,unit:'عدد'}},
+    draft:{slug:'my-shop',name:'کیک خانگی',theme:'classic',showTelegram:true,telegram:'@myshop',showBale:true,bale:'myshop',products:[{recipe:'r1',name:'Cake',unit:'عدد',price:95000,available:true}]}};
+  const doc={querySelector:s=>s==='#sm-editor'?root:{click(){}},getElementById:()=>({textContent:JSON.stringify(config)}),querySelectorAll:()=>[]};
+  const history={state:null,replaceState(...args){calls.push(args[2])}};
+  const location={pathname:'/dashboard/',search:'',reload(){calls.push('reload')}};
+  let saved;
+  const ctx={document:doc,navigator:{},MutationObserver:class{observe(){}},FormData:class{},history,location,sessionStorage:{setItem(k,v){saved=v}},
+    fetch:async(url,options)=>{
+      const body=JSON.parse(options.body);
+      if(url.endsWith('preview')){
+        assert.equal(body.draft.telegram,'myshop');
+        assert.equal(body.draft.bale,'myshop');
+        assert.equal(body.draft.products[0].unit,'پرس');
+        assert.equal(body.draft.products[0].recipe,'');
+        return {ok:true,json:async()=>({revision:2,draft:body.draft,html:'<div>preview</div>'})};
+      }
+      return {ok:true,json:async()=>({revision:3})};
+    },console};
+  vm.runInNewContext(source,ctx);
+  const press=(cmd,product=false)=>events.click({target:{closest:()=>({dataset:{do:cmd},closest:()=>product?row:null})}});
+  await press('business');
+  await press('products');
+  await press('toggle',true);
+  assert.match(root.innerHTML,/data-key="unit">/);
+  assert.doesNotMatch(root.innerHTML,/data-key="unit" disabled/);
+  assert.doesNotMatch(root.innerHTML,/در منو مخفی باشه/);
+  assert.match(root.innerHTML,/sm-stock-check/);
+  await events.input({target:{dataset:{key:'unit'},type:'select-one',value:'پرس',closest:()=>row}});
+  assert.equal(note.textContent,'واحد تغییر کرد؛ قیمت و تعداد رو بررسی کن.');
+  assert.ok(calls.includes('unlink-advice'));
+  await press('preview');
+  assert.match(root.innerHTML,/تأیید و انتشار منو/);
+  await press('publish');
+  assert.equal(saved,'publish');
+  assert.equal(history.scrollRestoration,'manual');
+  assert.ok(calls.includes('/dashboard/#sales'));
+  assert.equal(calls.at(-1),'reload');
+  assert.equal(calls.at(-2),'start','scroll to menu before reload, never footer');
+}
+testMobileBuilderFlow().then(()=>console.log('PASS multiple contacts, sale unit change, and publish returns to menu')).catch(e=>{console.error(e);process.exitCode=1;});

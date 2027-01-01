@@ -20,11 +20,30 @@
 	const recipe = id => Object.prototype.hasOwnProperty.call(c.recipes, id) ? c.recipes[id] : null;
 	let draft = c.draft || { products: [], channel: 'tel', theme: 'classic' };
 	let step = 0, opened = -1, preview = '', busy = false, viewed = false;
+	const channels = [
+		['Instagram','instagram','اینستاگرام','nazanin.cake','handle'],
+		['Phone','phone','تماس تلفنی','09123456789','tel'],
+		['Telegram','telegram','تلگرام','nazanin_cake','handle'],
+		['Bale','bale','بله','nazanin_cake','handle'],
+		['Whatsapp','whatsapp','واتساپ','09123456789','tel'],
+		['Other','other','سایر','مثلاً سفارش از طریق ایمیل','text']
+	];
+	if (draft.channel === 'whatsapp' && draft.showPhone && !draft.showWhatsapp) {
+		draft.whatsapp = draft.phone; draft.showWhatsapp = true; draft.phone = ''; draft.showPhone = false;
+	}
+	draft.channel = 'tel';
+	function contactValue(key, value) {
+		let v = String(value ?? '').trim();
+		if (key === 'instagram') v = v.replace(/^https?:\/\/(?:www\.)?instagram\.com\//i,'').replace(/\/+$/,'');
+		if (key === 'telegram') v = v.replace(/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//i,'').replace(/\/+$/,'');
+		if (key === 'bale') v = v.replace(/^https?:\/\/(?:www\.)?ble\.ir\//i,'').replace(/\/+$/,'');
+		return ['instagram','telegram','bale'].includes(key) ? v.replace(/^@+/,'') : v;
+	}
 	const say = (text, bad = false) => {
 		const box = root.querySelector('[role=status]');
 		box.textContent = text;
 		box.classList.toggle('sm-error', bad);
-		if (bad) box.scrollIntoView({ block: 'nearest' });
+		if (bad) root.scrollIntoView({ block:'start', behavior:'instant' });
 	};
 	async function api(op, data) {
 		const form = data instanceof FormData;
@@ -49,7 +68,17 @@
 		'<input type="file" data-photo="' + key + '" accept="image/jpeg,image/png,image/webp" hidden>' +
 		'<small class="sm-photo-status" data-photo-status aria-live="polite"></small></div>' +
 		button('remove-photo','حذف عکس','sm-link','data-photo-key="' + key + '" ' + (obj[key] ? '' : 'hidden')) + '</div>';
-	const steps = ['کسب‌وکار و ظاهر', 'محصولات و موجودی', 'انتشار'];
+	const steps = ['اطلاعات و ظاهر', 'محصولات', 'انتشار'];
+	function contacts() {
+		return '<section class="sm-wide sm-contact-editor"><h3>مشتری چطور سفارش بده؟</h3><p>حداقل یک راه سفارش رو انتخاب کن؛ می‌تونی چندتا یا همه رو فعال کنی.</p><div class="sm-channel-list">' +
+			channels.map(([id,key,label,placeholder,type]) => {
+				const enabled = draft['show'+id];
+				const attrs = 'data-key="' + key + '" maxlength="' + (type === 'text' ? 180 : type === 'tel' ? 20 : 80) + '" value="' + esc(contactValue(key,draft[key])) + '" placeholder="' + esc(placeholder) + '" autocomplete="off"';
+				const input = type === 'handle' ? '<div class="sm-handle" dir="ltr"><span aria-hidden="true">@</span><input aria-label="شناسه ' + label + '" ' + attrs + ' dir="ltr" autocapitalize="none" spellcheck="false"></div>' :
+					'<input aria-label="' + label + '" ' + attrs + (type === 'tel' ? ' dir="ltr" inputmode="tel"' : '') + '>';
+				return '<div class="sm-channel" data-contact="' + key + '"><label class="sm-channel-toggle"><input type="checkbox" data-key="show' + id + '" ' + (enabled ? 'checked' : '') + '><span class="sm-channel-icon sm-channel-' + key + '" aria-hidden="true">' + ({instagram:'◎',phone:'☎',telegram:'➤',bale:'ب',whatsapp:'◉',other:'＋'}[key]) + '</span><b>' + label + '</b><span class="sm-channel-switch" aria-hidden="true"></span></label><div class="sm-channel-field">' + input + '</div></div>';
+			}).join('') + '</div><small>فقط راه‌هایی که فعال می‌کنی برای مشتری‌ها نمایش داده می‌شن.</small></section>';
+	}
 	function themes() {
 		const selected = draft.theme && c.themes[draft.theme] ? draft.theme : 'classic';
 		const t = c.themes[selected];
@@ -61,17 +90,13 @@
 		return '<div class="sm-form">' +
 			field(draft,'name','نام کسب‌وکار',70,'required placeholder="مثلاً شیرینی‌خانه نازنین"') +
 			field(draft,'slug','نام لینک اختصاصی',200,'required dir="ltr" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="nazanin-cake" ' + (c.revision ? 'readonly' : '')) +
-			'<small class="sm-wide">۳ تا ۴۸ کاراکتر؛ با حرف انگلیسی شروع کن. عدد و خط تیره مجازه؛ فاصله و زیرخط به خط تیره تبدیل می‌شن. لینک بعد از ذخیره پیش‌نویس ثابت می‌مونه. <bdi dir="ltr" id="sm-url">' + esc(url()) + '</bdi></small>' +
-			'<div class="sm-wide sm-brand-editor"><h3>هویت بصری کسب‌وکارت</h3><p>عکس پروفایل اینستاگرام یا لوگو (مربع) و بنر دلخواه (افقی) رو بارگذاری کن.</p><div class="sm-brand-photos">' + photo(draft,'logo','لوگو / عکس پروفایل') + photo(draft,'cover','بنر افقی (اختیاری)') + '</div></div>' + themes() +
-			field(draft,'bio','معرفی کوتاه',220) + field(draft,'city','شهر یا محدوده (اختیاری)',60) +
-			'<h3 class="sm-wide">مشتری چطور سفارش بده؟</h3>' +
-			'<div>' + field(draft,'phone','موبایل سفارش',20,'dir="ltr" inputmode="tel" placeholder="09…"') +
-			'<label>راه ارتباطی<select data-key="channel"><option value="tel">تماس تلفنی</option><option value="whatsapp" ' + (draft.channel === 'whatsapp' ? 'selected' : '') + '>واتساپ</option></select></label>' +
-			check(draft,'showPhone','شماره‌ام عمومی باشه') + '</div><div>' +
-			field(draft,'instagram','آدرس اینستاگرام',80,'dir="ltr" placeholder="@nazanin"') +
-			check(draft,'showInstagram','اینستاگرامم عمومی باشه') + '</div>' +
-			'<div class="sm-wide">' + field(draft,'terms','شرایط سفارش (اختیاری)',350,'placeholder="مثلاً دو روز قبل سفارش بده"') +
-			'<small>فقط راه‌های تماس انتخابی ذخیره و منتشر می‌شن. در متن‌ها و عکس‌ها اطلاعات خصوصی نذار.</small></div></div>' +
+			'<div class="sm-wide sm-slug-guide"><div><b>مجاز:</b> <bdi class="sm-code sm-ok" dir="ltr">a–z · A–Z · 0–9 · -</bdi></div><div class="sm-slug-invalid"><b>غیرمجاز:</b> <bdi class="sm-code" dir="ltr">@ # / . ! فارسی</bdi></div><small>۳ تا ۴۸ کاراکتر؛ با حرف انگلیسی شروع کن. فاصله و زیرخط خودکار به «-» تبدیل می‌شن.</small><small>لینک پس از ذخیره ثابت می‌مونه.</small><bdi dir="ltr" id="sm-url">' + esc(url()) + '</bdi></div>' +
+			contacts() +
+			'<div class="sm-wide sm-brand-editor"><h3>ظاهر منوی تو <small>اختیاری</small></h3><p>لوگو و بنرِ برندت رو اضافه کن.</p><div class="sm-brand-photos">' + photo(draft,'logo','لوگو / عکس پروفایل') + photo(draft,'cover','بنر افقی') + '</div></div>' +
+			'<details class="sm-wide sm-theme-picker"><summary><span>تم رنگی منو</span><b>' + esc(c.themes[draft.theme]?.label || 'کلاسیک') + ' · ۲۴ تم</b></summary>' + themes() + '</details>' +
+			'<details class="sm-wide sm-optional"><summary>توضیحات تکمیلی (اختیاری)</summary><div class="sm-form">' +
+			field(draft,'bio','معرفی کوتاه',220) + field(draft,'city','شهر یا محدوده',60) +
+			'<div class="sm-wide">' + field(draft,'terms','شرایط سفارش',350,'placeholder="مثلاً دو روز قبل سفارش بده"') + '</div></div></details></div>' +
 			'<div class="sm-actions">' + button('products','ادامه و افزودن محصول','') + button('close',c.revision ? 'لغو تغییرات ذخیره‌نشده' : 'بازگشت') + '</div>';
 	}
 	function product(p,i) {
@@ -83,13 +108,14 @@
 			button('up','↑','sm-light','aria-label="بالاتر" ' + (i ? '' : 'disabled')) +
 			button('down','↓','sm-light','aria-label="پایین‌تر" ' + (i === draft.products.length - 1 ? 'disabled' : '')) +
 			button('toggle',opened === i ? 'بستن' : 'ویرایش') + '</div>' +
-			'<div class="sm-inventory">' + check(p,'available','موجود برای فروش') + field(p,'stock','موجودی به واحد فروش (اختیاری)',5,'inputmode="numeric" placeholder="بدون شمارش"') + '<small data-stock-status>' + esc(stockLabel(p)) + '</small></div>' +
+			'<div class="sm-inventory"><label class="sm-stock-check"><input type="checkbox" data-key="available" ' + (p.available ? 'checked' : '') + '><span>موجود</span></label><label class="sm-stock-qty"><span>تعداد</span><input aria-label="تعداد موجودی (اختیاری)" data-key="stock" maxlength="5" inputmode="numeric" value="' + esc(p.stock ?? '') + '" placeholder="—"></label><small data-stock-status>' + esc(stockLabel(p)) + '</small></div>' +
+			(p.hidden ? '<div class="sm-legacy-hidden">این محصول قبلاً مخفی شده. ' + button('show-product','نمایش در منو','sm-light') + '</div>' : '') +
 			(opened === i ? '<div class="sm-form">' +
-				field(p,'name','نام محصول',80,'required') + field(p,'category','دسته‌بندی',40,'list="sm-groups" placeholder="مثلاً کیک"') +
-				field(p,'description','توضیح کوتاه',180) + photo(p,'image','عکس محصول') +
-				field(p,'price','قیمت قابل نمایش به مشتری (تومان)',15,'inputmode="numeric" ' + (p.unit === 'قیمت توافقی' ? 'disabled' : 'required')) +
-				'<label>واحد فروش<select data-key="unit" ' + (p.recipe ? 'disabled' : '') + '>' + options + '</select></label>' +
-				check(p,'hidden','در منو مخفی باشه') +
+				field(p,'name','نام محصول',80,'required') +
+				'<div class="sm-price-unit sm-wide">' + field(p,'price','قیمت (تومان)',15,'inputmode="numeric" ' + (p.unit === 'قیمت توافقی' ? 'disabled' : 'required')) +
+				'<label>واحد فروش<select data-key="unit">' + options + '</select><small class="sm-unit-note">' + (p.recipe ? 'تغییر واحد، اتصال قیمت پیشنهادی رو قطع می‌کنه.' : '') + '</small></label></div>' +
+				field(p,'category','دسته‌بندی (اختیاری)',40,'list="sm-groups" placeholder="مثلاً کیک"') +
+				field(p,'description','توضیح کوتاه (اختیاری)',180) + photo(p,'image','عکس محصول') +
 				(p.recipe ? '<div class="sm-wide sm-advice">' +
 					(r ? 'متصل به «' + esc(r.name) + '» · ' + (r.current > 0 ? 'قیمت فروش خودت: ' + fa(r.current) + ' تومان · ' : '') + 'پیشنهاد سودپز: ' + fa(r.price) + ' تومان ' +
 					(r.unit === p.unit ? button('suggest','استفاده از پیشنهاد') : 'واحد دستور عوض شده') : 'دستور حذف شده، ناقصه یا در پلن فعلی در دسترس نیست.') +
@@ -98,12 +124,12 @@
 	}
 	function stockLabel(p) {
 		if (!p.available || p.stock === 0) return 'ناموجود';
-		return p.stock != null && p.stock !== '' ? fa(p.stock) + ' موجود' : 'موجود (بدون تعداد)';
+		return p.stock != null && p.stock !== '' ? fa(p.stock) + ' موجود' : 'بدون تعداد';
 	}
 	function products() {
 		const entries = Object.entries(c.recipes).filter(([id]) => !draft.products.some(p => p.recipe === id));
 		return '<h3>محصولات من · ' + fa(draft.products.length) + ' از ' + fa(c.limit) + '</h3>' +
-			'<p>محصول‌های هر دسته کنار هم نمایش داده می‌شن. ترتیب دسته‌ها با اولین محصولشون مشخص می‌شه. موجودی رو مستقیم همین‌جا تغییر بده. اگر تعداد نمی‌خوای، خالی بذار؛ صفر یعنی ناموجود. پس از تأیید انتشار، مشتری‌ها آخرین موجودی رو می‌بینن.</p>' +
+			'<p class="sm-product-help">تعداد اختیاریه؛ صفر یعنی ناموجود. قیمت و موجودی با انتشار منو به‌روز می‌شن.</p>' +
 			'<datalist id="sm-groups">' + [...new Set(draft.products.map(p => p.category).filter(Boolean))].map(s => '<option value="' + esc(s) + '"></option>').join('') + '</datalist>' +
 			draft.products.map(product).join('') +
 			'<div class="sm-actions">' + (entries.length ? '<select id="sm-source" aria-label="دستور ذخیره‌شده"><option value="">انتخاب دستور قیمت‌گذاری‌شده</option>' +
@@ -144,13 +170,13 @@
 			'</div><label>نظر کوتاه (اختیاری)<input id="sm-feedback" maxlength="350" value="' + esc(c.feedback) + '"></label>' + button('feedback','ثبت بازخورد') + '</details>';
 	}
 	function render(scroll = false) {
-		root.innerHTML = '<div class="sm-box"><div class="sm-line"><h2>منوی فروش من</h2></div>' +
+		root.innerHTML = '<div class="sm-box"><div class="sm-line"><h2>منوی فروش من</h2></div><p role="status" aria-live="polite"></p>' +
 			(step ? '<div class="sm-steps">' + steps.map((s,i) => '<span class="' + (step === i+1 ? 'sm-current' : '') + '">' + fa(i+1) + ' · ' + s + '</span>').join('') + '</div>' : '') +
 			(step === 1 ? business() : step === 2 ? products() : step === 3 ?
 				'<p>این پیش‌نویس هنوز منتشر نشده. با تأیید، قیمت‌ها، عکس‌ها و راه‌های تماس زیر برای همه قابل مشاهده می‌شن.</p><div class="sm-preview" inert>' + preview + '</div>' +
 				'<div class="sm-actions">' + button('publish', c.active ? 'تأیید و انتشار تغییرات' : 'تأیید و انتشار منو','') + button('products','بازگشت به محصولات') + '</div>' : overview()) +
-			'<p role="status" aria-live="polite"></p></div>';
-		if (scroll) root.scrollIntoView({ block:'start' });
+			'</div>';
+		if (scroll) root.scrollIntoView({ block:'start', behavior:'instant' });
 	}
 	function add(data) {
 		if (busy) return;
@@ -176,11 +202,13 @@
 	root.addEventListener('input', e => {
 		const el = e.target, key = el.dataset.key;
 		if (!key) return;
-		const obj = item(el);
+		const obj = item(el), previous = obj[key];
 		obj[key] = el.type === 'checkbox' ? el.checked : el.value;
 		if (key === 'theme') {
 			const t = c.themes[obj.theme];
 			root.querySelector('#sm-theme-name').textContent = t.label;
+			const themeSummary = root.querySelector('.sm-theme-picker summary b');
+			if (themeSummary) themeSummary.textContent = t.label + ' · ۲۴ تم';
 			const mini = root.querySelector('.sm-theme-mini');
 			mini.classList.toggle('sm-mini-dark', !!t.dark);
 			['ink','wash','accent'].forEach(k => mini.style.setProperty('--mini-' + k,t[k]));
@@ -208,17 +236,34 @@
 			obj.slug = normalizeSlug(el.value);
 			root.querySelector('#sm-url').textContent = url();
 		}
-		if (key === 'unit') render();
+		if (key === 'unit' && previous !== obj.unit) {
+			const row = el.closest('[data-index]');
+			const price = row.querySelector('[data-key="price"]');
+			price.disabled = obj.unit === 'قیمت توافقی';
+			price.required = !price.disabled;
+			if (obj.recipe) {
+				obj.recipe = '';
+				row.querySelector('.sm-advice')?.remove();
+			}
+			const note = row.querySelector('.sm-unit-note');
+			if (note) note.textContent = 'واحد تغییر کرد؛ قیمت و تعداد رو بررسی کن.';
+		}
 	});
 	// Some mobile keyboards and autofill change the actual field without firing input.
 	function syncBusiness() {
-		for (const key of ['name','slug','bio','city','phone','channel','showPhone','instagram','showInstagram','terms','theme']) {
+		for (const key of ['name','slug','bio','city','terms','theme',...channels.flatMap(([id,key])=>[key,'show'+id])]) {
 			const el = root.querySelector(key === 'theme' ? '[data-key="theme"]:checked' : '[data-key="' + key + '"]');
 			if (!el) continue;
 			if (key === 'slug' && c.revision) continue;
 			draft[key] = el.type === 'checkbox' ? el.checked : el.value;
 		}
 		draft.name = String(draft.name ?? '').trim();
+		for (const [,key] of channels) {
+			draft[key] = contactValue(key,draft[key]);
+			const el = root.querySelector('[data-key="' + key + '"]');
+			if (el) el.value = draft[key];
+		}
+		draft.channel = 'tel';
 		if (!c.revision) draft.slug = normalizeSlug(draft.slug);
 		const slug = root.querySelector('[data-key="slug"]');
 		if (slug) slug.value = draft.slug || '';
@@ -228,16 +273,19 @@
 	function businessError(key, message) {
 		say(message,true);
 		const field = root.querySelector('[data-key="' + key + '"]');
-		if (field) field.focus();
+		if (field) {
+			field.focus({preventScroll:true});
+			field.scrollIntoView?.({block:'center',behavior:'instant'});
+		}
 	}
 	async function run(fn, message) {
 		if (busy) return;
 		busy = true;
-		root.inert = true;
+		root.setAttribute?.('aria-busy','true');
 		say(message);
 		try { await fn(); }
 		catch (err) { say(err instanceof TypeError || err instanceof SyntaxError ? 'ارتباط برقرار نشد. دوباره امتحان کن.' : err.message, true); }
-		finally { busy = false; root.inert = false; }
+		finally { busy = false; root.removeAttribute?.('aria-busy'); }
 	}
 	// Keep photo feedback and updates next to the picker; replacing the whole form
 	// or making it inert drops focus and can jump the viewport on mobile.
@@ -302,8 +350,18 @@
 				if (!draft.name?.trim()) return businessError('name','نام کسب‌وکارت رو وارد کن؛ فارسی یا انگلیسی فرقی نداره.');
 				if (!slugPattern.test(draft.slug || '')) return businessError('slug','نام لینک باید ۳ تا ۴۸ کاراکتر باشه، با حرف انگلیسی شروع بشه و فقط حرف انگلیسی، عدد یا خط تیره داشته باشه؛ مثلاً nazanin-cake.');
 				if (!c.revision && reservedSlug.test(draft.slug)) return businessError('slug','این نام لینک رزرو شده است. یک نام اختصاصی دیگه انتخاب کن.');
-				if (!(draft.showPhone && draft.phone) && !(draft.showInstagram && draft.instagram))
-					return say('حداقل یک راه سفارش وارد کن و نمایش عمومی اون رو انتخاب کن.', true);
+				const selected = channels.filter(([id])=>draft['show'+id]);
+				if (!selected.length) return businessError('showInstagram','حداقل یکی از راه‌های سفارش رو فعال کن.');
+				for (const [,key,label] of selected) {
+					const value = contactValue(key,draft[key]);
+					if (!value) return businessError(key,'اطلاعات ' + label + ' رو وارد کن.');
+					if (key === 'instagram' && !/^(?!.*\.\.)[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?$/i.test(value))
+						return businessError(key,'شناسه اینستاگرام رو بررسی کن.');
+					if (['telegram','bale'].includes(key) && !/^[a-z0-9_]{3,64}$/i.test(value))
+						return businessError(key,'شناسه ' + label + ' رو با حروف انگلیسی، عدد یا زیرخط وارد کن.');
+					if (['phone','whatsapp'].includes(key) && !/^\+?[0-9۰-۹٠-٩ -]{10,20}$/.test(value))
+						return businessError(key,'شماره ' + label + ' رو بررسی کن.');
+				}
 				step = 2; break;
 			case 'manual': return add({});
 			case 'review': return add({ recipe:b.dataset.id });
@@ -317,6 +375,7 @@
 				photoStatus(box,'عکس حذف شد.');
 				return;
 			}
+			case 'show-product': ps[i].hidden = false; break;
 			case 'toggle': opened = opened === i ? -1 : i; break;
 			case 'delete':
 				if (!confirm('محصول از پیش‌نویس حذف بشه؟')) return;
@@ -341,16 +400,32 @@
 				await api('feedback',{ rating, feedback });
 				Object.assign(c,{ rating, feedback }); say('ممنون، نظرت ثبت شد.');
 			},'در حال ثبت…');
-			case 'preview': return run(async () => {
+			case 'preview': {
+				if (!ps.some(p=>!p.hidden)) return say('حداقل یک محصول برای نمایش اضافه کن.',true);
+				const invalid = ps.findIndex(p=>!String(p.name??'').trim() || (p.unit !== 'قیمت توافقی' && (!Number.isInteger(p.price) || p.price < 1 || p.price > 99999999999)) || (p.stock != null && (!Number.isInteger(p.stock) || p.stock < 0 || p.stock > 99999)));
+				if (invalid >= 0) {
+					opened = invalid; render();
+					const row = root.querySelector('[data-index="' + invalid + '"]');
+					say('نام، قیمت یا تعداد موجودی محصول «' + (ps[invalid].name || 'جدید') + '» رو بررسی کن.',true);
+					row?.scrollIntoView({block:'start',behavior:'instant'});
+					return;
+				}
+				return run(async () => {
 				const result = await api(cmd,{ draft, revision:c.revision });
 				c.revision = result.revision;
 				draft = result.draft; c.unpublished = true; preview = result.html; step = 3; render(true);
 			},'در حال ذخیره پیش‌نویس…');
+			}
 			case 'publish': case 'disable':
 				if (cmd === 'disable' && !confirm('لینک عمومی غیرفعال بشه؟ پیش‌نویست باقی می‌مونه.')) return;
 				return run(async () => {
 					await api(cmd,{ revision:c.revision });
-					try { sessionStorage.setItem('sm-saved',cmd); } catch { /* Storage is optional. */ }
+					try {
+						sessionStorage.setItem('sm-saved',cmd);
+						history.scrollRestoration = 'manual';
+						history.replaceState(history.state,'',location.pathname + location.search + '#sales');
+					} catch { /* Storage is optional. */ }
+					root.scrollIntoView({block:'start',behavior:'instant'});
 					location.reload();
 				},'در حال ذخیره…');
 		}
@@ -369,7 +444,14 @@
 			if (pending && Date.now() - pending.at < 30 * 60000) add(pending.product);
 			const saved = sessionStorage.getItem('sm-saved');
 			sessionStorage.removeItem('sm-saved');
-			if (saved) say(saved === 'publish' ? 'منوت منتشر شد.' : 'لینک غیرفعال شد.');
+			if (saved) {
+				say(saved === 'publish' ? 'منوت منتشر شد.' : 'لینک غیرفعال شد.');
+				const focusMenu = () => { if (!panel.hidden) root.scrollIntoView({block:'start',behavior:'instant'}); };
+				history.scrollRestoration = 'manual';
+				focusMenu();
+				requestAnimationFrame(()=>requestAnimationFrame(focusMenu));
+				window.addEventListener('pageshow',focusMenu,{once:true});
+			}
 		} catch { /* The editor also works when browser storage is disabled. */ }
 	}
 	render();
