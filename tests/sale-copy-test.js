@@ -52,3 +52,33 @@ function testEmptyStorefront() {
 }
 testEmptyStorefront();
 console.log('PASS storefront empty state and creation entry point');
+
+async function testBusinessValidation() {
+  const panel={hidden:true};
+  const status={textContent:'',classList:{toggle(){}},scrollIntoView(){}};
+  const fields={}; let focused='', click;
+  const set=(key,value,type='text')=>fields[key]={value,type,checked:value===true,focus(){focused=key}};
+  const link={textContent:''};
+  const root={innerHTML:'',closest:()=>panel,addEventListener(type,fn){if(type==='click')click=fn},scrollIntoView(){},
+    querySelector(s){
+      if(s==='[role=status]')return status;
+      if(s==='#sm-url')return link;
+      const match=s.match(/data-key="([^"]+)"/);
+      return match?fields[match[1]]||null:null;
+    }};
+  const config={revision:0,root:'/menu/',api:'/api/',limit:20,units:['عدد'],recipes:{},
+    themes:{classic:{label:'کلاسیک',ink:'#70412D',wash:'#FFF7ED',accent:'#E7B68E'}}};
+  const doc={querySelector:s=>s==='#sm-editor'?root:{click(){}},getElementById:()=>({textContent:JSON.stringify(config)}),querySelectorAll:()=>[]};
+  vm.runInNewContext(source,{document:doc,navigator:{},MutationObserver:class{observe(){}},console});
+  const press=async cmd=>click({target:{closest:()=>({dataset:{do:cmd},closest:()=>null})}});
+  await press('start');
+  // Simulate autofill without an input event; verify each error targets its own field.
+  set('name',''); set('slug','valid-shop'); set('showPhone',true,'checkbox');set('phone','09123456789');
+  await press('products'); assert.equal(focused,'name');assert.match(status.textContent,/نام کسب‌وکارت/);
+  set('name',' شیرینی خانه ');set('slug','ab');await press('products');assert.equal(focused,'slug');assert.match(status.textContent,/۳ تا ۴۸/);
+  set('slug','admin');await press('products');assert.match(status.textContent,/رزرو/);
+  set('slug','https://soodpaz.com/menu/Nazanin_cake۰۲/  ');await press('products');
+  assert.match(root.innerHTML,/افزودن دستی محصول/,'autofilled values proceed to products');
+  assert.equal(fields.slug.value,'nazanin-cake02');assert.equal(link.textContent,'/menu/nazanin-cake02/');
+}
+testBusinessValidation().then(()=>console.log('PASS mobile autofill, normalized menu links and clear field errors')).catch(e=>{console.error(e);process.exitCode=1;});
