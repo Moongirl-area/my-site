@@ -133,4 +133,34 @@ $saved = get_option( 'sp_prices' );
 $job = sp_retail_new_job(); $job['errors'][] = 'synthetic failure'; update_option( 'sp_retail_job', $job );
 check( sp_retail_finish( $job ) && get_option( 'sp_prices' ) === $saved, 'incomplete refresh preserves prior prices' );
 check( sp_retail_public_snapshot( 'egg', sp_price_info()['egg'] )['status'] === 'previous', 'stale reference retained but not a new offer' );
+$policy = sp_retail_reference_defaults();
+check( sp_retail_reference_validate( $policy ) === $policy, 'all default reference types valid' );
+$bad_policy = $policy; $bad_policy['milk'] = 'arbitrary_group';
+check( null === sp_retail_reference_validate( $bad_policy ), 'unrecognized type rejected' );
+$milks = array(
+	product( 201, 'شیر پرچرب کاله ۱ لیتری', 2000000, null, 'کاله', null ),
+	product( 202, 'شیر پرچرب پگاه ۱ لیتری', 2200000, null, 'پگاه', null ),
+	product( 203, 'شیر پرچرب میهن ۱ لیتری', 2400000, null, 'میهن', null ),
+	product( 204, 'شیر پرچرب هراز ۱ لیتری', 26000000, null, 'هراز', null ),
+	product( 205, 'شیر کم چرب دومینو ۱ لیتری', 1700000, null, 'دومینو', null ),
+);
+$selected = sp_retail_build_candidate( 'milk', $milks, current_datetime(), null, $policy['milk'] );
+$proposal = $selected['proposal'];
+check( is_array( $proposal ) && $proposal['compatibility_key'] === $policy['milk'] && $proposal['p'] === 220000, 'configured type selected without combining fat levels' );
+check( count( $proposal['brands'] ) === 3 && isset( $selected['diagnostic']['reasons']['extreme_cross_brand_price_held'] ) && ! in_array( 204, array_column( $proposal['samples'], 'id' ), true ), 'extreme brand held and remaining median recomputed' );
+$proposal['run_id'] = 'policy-test';
+check( null !== sp_retail_validate_candidate( 'milk', $proposal ), 'selected candidate independently validated' );
+$missing = sp_retail_build_candidate( 'milk', array( $milks[4] ), current_datetime(), null, $policy['milk'] );
+check( null === $missing['proposal'] && 'configured_reference_type_held' === $missing['diagnostic']['status'], 'no substitution when default type missing' );
+$pair = sp_retail_build_candidate( 'milk', array( $milks[0], $milks[3] ), current_datetime(), null, $policy['milk'] );
+check( null === $pair['proposal'], 'two extremely different brands held without choosing cheapest' );
+check( array( 'too_low' ) === sp_retail_extreme_brands( array( 'typical1' => 100, 'typical2' => 110, 'too_low' => 10 ) ), 'symmetric low-price outlier held' );
+$props = complete_general_run( array( $egg, $other ) );
+check( isset( $props['egg'] ), 'new policy run completed' );
+$changed = $policy; $changed['milk'] = 'milk_low_fat|fat:low_fat';
+update_option( 'sp_retail_reference_policy', $changed );
+check( array() === sp_retail_reviewable_proposals(), 'policy change invalidates old proposals' );
+$job = sp_retail_new_job();
+update_option( 'sp_retail_reference_policy', $policy );
+check( ! sp_retail_record_query( $job, array_key_first( $job['queue'] ), array(), current_datetime() ), 'policy change during job blocks collection' );
 echo "PASS: $n checks (general scope synthetic integration, no network)\n";
