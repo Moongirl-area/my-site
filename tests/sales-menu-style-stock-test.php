@@ -61,4 +61,26 @@ check(strpos($darkHtml,'sm-store sm-dark')!==false && strpos($darkHtml,'--sm-was
 unset($public['theme'],$public['products'][0]['stock']);
 ob_start();sp_sm_render($public,true);$legacy=ob_get_clean();
 check(strpos($legacy,'--sm-ink:#70412D')!==false && strpos($legacy,'>موجود<')!==false,'legacy menu defaults without republishing');
-echo "All sales-menu theme and stock checks passed.\n";
+// Published legacy WhatsApp menus remain WhatsApp-only, not a phone link.
+$legacyDraft=array_merge($draft,['showInstagram'=>false,'showPhone'=>true,'phone'=>'09121234567','channel'=>'whatsapp']);
+$legacyPublic=sp_sm_snapshot($legacyDraft);
+check($legacyPublic['phone']==='' && $legacyPublic['whatsapp']==='09121234567' && $legacyPublic['instagram']==='','legacy WhatsApp consent preserved');
+$legacySnapshot=$legacyPublic;
+unset($legacySnapshot['whatsapp'],$legacySnapshot['telegram'],$legacySnapshot['bale'],$legacySnapshot['other']);
+$legacySnapshot['phone']='09121234567';$legacySnapshot['channel']='whatsapp';
+check(sp_sm_normalize_snapshot($legacySnapshot)===sp_sm_normalize_snapshot($legacyPublic),'legacy published state compares identically');
+$legacySnapshot['logo']='1234567890abcdef1234567890abcdef';
+ob_start();sp_sm_render($legacySnapshot);$legacyWa=ob_get_clean();
+check(strpos($legacyWa,'https://wa.me/989121234567')!==false && strpos($legacyWa,'href="tel:')===false,'legacy live menu keeps WhatsApp only');
+$multi=array_merge($draft,['showPhone'=>true,'phone'=>'09121234567','showTelegram'=>true,'telegram'=>'shop_tg','showBale'=>true,'bale'=>'shop_bale','showWhatsapp'=>true,'whatsapp'=>'09129876543','showOther'=>true,'other'=>'<unsafe>& متن']);
+$multiPublic=sp_sm_snapshot($multi);
+$multiPublic['logo']='1234567890abcdef1234567890abcdef';
+ob_start();sp_sm_render($multiPublic);$contactsHtml=ob_get_clean();
+$links=['https://www.instagram.com/shop/','tel:09121234567','https://t.me/shop_tg','https://ble.ir/shop_bale','https://wa.me/989129876543'];
+$position=-1;
+foreach($links as $href){$next=strpos($contactsHtml,'href="'.$href.'"');check($next!==false && $next>$position,'ordered contact link '.$href);$position=$next;}
+check(strpos($contactsHtml,'&lt;unsafe&gt;&amp;')!==false && strpos($contactsHtml,'<unsafe>')===false,'other method is escaped as plain text');
+$multi['showPhone']=false;$multi['showWhatsapp']=false;$multi['showTelegram']=false;$multi['showBale']=false;$multi['showOther']=false;
+$privatePublic=sp_sm_snapshot($multi);
+check($privatePublic['phone']==='' && $privatePublic['whatsapp']==='' && $privatePublic['telegram']==='' && $privatePublic['bale']==='' && $privatePublic['other']==='','unchecked methods never included in public snapshot');
+echo "All sales-menu theme, stock and contact checks passed.\n";

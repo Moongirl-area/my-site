@@ -51,6 +51,30 @@ try {
 	$hidden = array( 'name'=>'HiddenMarker','unit'=>'قیمت توافقی','hidden'=>true );
 	$d = array( 'slug'=>$tag, 'name'=>'<b>Shop</b>', 'bio'=>'<script>alert(1)</script>', 'phone'=>'09121234567',
 		'showInstagram'=>true,'instagram'=>'@shop_name','theme'=>'sage','products'=>array( $product,$hidden ) );
+	$multi_contacts = array( 'showPhone'=>true,'phone'=>'09121234567',
+		'showTelegram'=>true,'telegram'=>'@shop_tg','showBale'=>true,'bale'=>'https://ble.ir/shop_bale',
+		'showWhatsapp'=>true,'whatsapp'=>'09129876543','showOther'=>true,'other'=>'سفارش حضوری' ) + $d;
+	$clean_multi = sp_sm_clean( $multi_contacts, null, $a, $recipes );
+	menu_check( ! is_wp_error( $clean_multi ) && $clean_multi['instagram'] === 'shop_name' &&
+		$clean_multi['phone'] === '09121234567' && $clean_multi['telegram'] === 'shop_tg' &&
+		$clean_multi['bale'] === 'shop_bale' && $clean_multi['whatsapp'] === '09129876543' &&
+		$clean_multi['other'] === 'سفارش حضوری', 'multiple independent order methods cleaned' );
+	foreach ( array( 'instagram','telegram','bale' ) as $contact_key ) {
+		menu_check( is_wp_error( sp_sm_clean( array( $contact_key=>'https://example.org/shop' ) + $multi_contacts, null, $a, $recipes ) ), 'reject unexpected external URL for '.$contact_key );
+	}
+	$other_only = array( 'showInstagram'=>false, 'showPhone'=>false, 'showOther'=>true, 'other'=>'سفارش حضوری' ) + $d;
+	$clean_other = sp_sm_clean( $other_only, null, $a, $recipes );
+	menu_check( ! is_wp_error( $clean_other ) && '' === $clean_other['instagram'] && '' === $clean_other['phone'] &&
+		'سفارش حضوری' === $clean_other['other'], 'other method alone works with consent' );
+	$legacy_wa = sp_sm_clean( array( 'showPhone'=>true, 'channel'=>'whatsapp' ) + $d, null, $a, $recipes );
+	menu_check( ! is_wp_error( $legacy_wa ) && ! $legacy_wa['showPhone'] && $legacy_wa['showWhatsapp'] &&
+		$legacy_wa['whatsapp'] === '09121234567', 'legacy WhatsApp draft migrated without enabling telephone' );
+	$new_unit = array( 'unit'=>'پرس' ) + $product;
+	menu_check( is_wp_error( sp_sm_clean( array( 'products'=>array( $new_unit ) ) + $d, null, $a, $recipes ) ), 'linked unit cannot disagree with recipe' );
+	$new_unit['recipe']='';
+	$unlinked = sp_sm_clean( array( 'products'=>array( $new_unit ) ) + $d, null, $a, $recipes );
+	menu_check( ! is_wp_error( $unlinked ) && 'پرس' === $unlinked['products'][0]['unit'] &&
+		'' === $unlinked['products'][0]['recipe'] && 100000 === $unlinked['products'][0]['price'], 'unit selection after explicit unlink preserves chosen price' );
 	$preview = function ( $draft, $rev = 0 ) {
 		return menu_request( 'preview', array( 'revision'=>$rev,'draft'=>$draft ) );
 	};
