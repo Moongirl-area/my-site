@@ -25,3 +25,26 @@ assert.match(calculator,/id="sp-current"[^>]*aria-describedby="r-current-help"/)
 assert.match(calculator,/id="sp-use-suggested" hidden/);
 assert.match(calculator,/نه تعداد فروش/);
 console.log('PASS sale-price labels and draft price selection');
+
+function testEmptyStorefront() {
+  const panel={hidden:true};
+  const status={textContent:'',classList:{toggle(){}}};
+  let handler;
+  const root={innerHTML:'',closest:()=>panel,addEventListener(type,fn){if(type==='click')handler=fn},scrollIntoView(){},
+    querySelector:s=>s==='[role=status]'?status:null};
+  const config={revision:0,root:'/menu/',api:'/api/',limit:20,units:['عدد'],recipes:{},
+    themes:{classic:{label:'کلاسیک',ink:'#70412D',wash:'#FFF7ED',accent:'#E7B68E'}}};
+  const doc={querySelector:s=>s==='#sm-editor'?root:{click(){}},getElementById:()=>({textContent:JSON.stringify(config)}),querySelectorAll:()=>[]};
+  vm.runInNewContext(source,{document:doc,navigator:{},MutationObserver:class{observe(){}},console});
+  assert.match(root.innerHTML,/sm-launch-demo/,'new seller gets a storefront visual');
+  assert.match(root.innerHTML,/data-do="start"/,'free creation button preserved');
+  assert.match(root.innerHTML,/۲۰ تم رنگی/);
+  assert.match(root.innerHTML,/مدیریت موجودی/);
+  assert.match(root.innerHTML,/نمونه ویترین/,'example stays explicitly a sample');
+  const button={dataset:{do:'start'},closest:()=>null};
+  handler({target:{closest:()=>button}});
+  assert.match(root.innerHTML,/data-key="name"/,'start action opens actual business editor');
+  assert.doesNotMatch(root.innerHTML,/sm-launch-demo/);
+}
+testEmptyStorefront();
+console.log('PASS storefront empty state and creation entry point');
