@@ -13,16 +13,16 @@ const egg = { name: 'تخم مرغ', unit: 'عدد', date: '۱۴۰۵/۱۰/۰۷',
 let current = egg, editable = true, factor = 1, now = time;
 const events = {}, calls = [];
 const select = { value:'', classList:{contains: c=>c==='sp-retail-choice__select'} };
-const button = { disabled:true };
+let selectedLine = null;
 const item = { k:'egg', u:'عدد', q:2 };
-const row = { dataset:{i:0}, querySelector: c=>c.endsWith('__select')?select:button };
-const ilist = {addEventListener:(name, fn)=>{events[name]=fn;}};
+const row = { dataset:{i:0}, querySelector: c=>c.endsWith('__select')?select:null };
+const ilist = {addEventListener:(name, fn)=>{events[name]=fn;},querySelectorAll:()=>[row]};
 const ctx = vm.createContext({
   Date: class extends Date { static now(){return now*1000;} },
   Intl, ingOf:()=>current, rowPriceFactor:()=>factor, canEdit:()=>editable,
   esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
   rowPriceText:p=>String(Math.round(p)), personalRates:{}, priceEdits:{}, R:{items:[item]},
-  $:()=>ilist, setPersonal:(...a)=>calls.push(['set',...a]), touch:()=>calls.push(['touch']),
+  $:()=>ilist, personalLine:()=>selectedLine, setPersonal:(...a)=>{calls.push(['set',...a]);selectedLine={p:a[1],retail_choice:a[2]};}, touch:()=>calls.push(['touch']), updateRow:()=>calls.push(['update']),
   renderItems:()=>calls.push(['render']), calc:()=>calls.push(['calc']), status:()=>calls.push(['status'])
 });
 const part = (start,end) => {
@@ -41,7 +41,7 @@ const choice=ctx.resolveRetailChoice(egg,'telavang',time);
 check(choice.p===35500 && choice.u==='عدد' && choice.retail_choice.version==='v1','approved purchase-unit snapshot');
 check(ctx.retailChoiceMarkup(item).includes('35500 تومان / عدد'),'correct displayed purchase rate');
 check(ctx.retailChoiceMarkup(item).includes('محدوده: تهران'),'geographic scope');
-check(ctx.retailChoiceMarkup(item).includes('disabled>استفاده در این دستور'),'choice not applied by default');
+check(ctx.retailChoiceMarkup(item).includes('disabled selected')&&!ctx.retailChoiceMarkup(item).includes('sp-retail-choice__apply'),'unselected placeholder; no separate apply button');
 factor=.001; check(ctx.retailChoiceMarkup({...item,u:'گرم'}).includes('36 تومان / گرم'),'consumption-unit display conversion'); factor=1;
 current={...egg,retail:{...egg.retail,options:[{id:'general',name:'<script>"',p:100}]}};
 check(ctx.retailChoiceMarkup(item).includes('&lt;script>&quot;')&&!ctx.retailChoiceMarkup(item).includes('<script>'),'text escaped');
@@ -49,18 +49,18 @@ check(!ctx.retailChoiceMarkup(item).includes('تلاونگ'),'no invented brands
 current=egg; editable=false; check(ctx.retailChoiceMarkup(item)==='','locked recipe no selector'); editable=true;
 now=time+11; check(ctx.retailChoiceMarkup(item)==='','expired snapshot no selector'); now=time;
 select.closest=c=>c==='.sp-irow'?row:null;
-select.value='telavang'; events.input({target:select}); events.change({target:select});
-check(calls.length===0 && button.disabled===false,'select events only preview, do not persist');
-select.value=''; events.change({target:select});
-check(button.disabled===true && calls.length===0,'empty selection disables apply');
-select.value='telavang';
-const target={closest:c=>c==='.sp-retail-choice__apply'?button:c==='.sp-irow'?row:null};
-events.click({target});
-check(calls.length===4 && calls[0][0]==='set' && calls[0][1]==='egg' && calls[0][2]===35500 && calls[0][3].id==='telavang','explicit click applies only selected ingredient');
-calls.length=0; editable=false; events.click({target});
-check(calls.length===0,'locked apply cannot change rate'); editable=true;
-now=time+11; events.click({target});
-check(calls.length===2 && calls[0][0]==='status' && calls[1][0]==='render','expired click refuses and refreshes view'); now=time;
+select.value='telavang'; events.input({target:select});
+check(calls.length===0,'input event alone never changes price');
+events.change({target:select});
+check(calls.length===4 && calls[0][0]==='set' && calls[0][1]==='egg' && calls[0][2]===35500 && calls[0][3].id==='telavang','committed selection applies only selected ingredient');
+check(calls[2][0]==='update','related row updated without rebuilding the entire list');
+check(ctx.retailChoiceMarkup(item).includes('value="telavang" selected'),'chosen option stays visibly selected');
+calls.length=0; select.value=''; events.change({target:select});
+check(calls.length===0,'empty selection does not apply anything');
+select.value='telavang'; editable=false; events.change({target:select});
+check(calls.length===0,'locked change cannot update rate'); editable=true;
+now=time+11; events.change({target:select});
+check(calls.length===2 && calls[0][0]==='status' && calls[1][0]==='render','expired choice refuses and refreshes view'); now=time;
 calls.length=0;
 editable=false; events.click({target:{closest:c=>c==='.sp-src__reset'?{dataset:{reset:'egg'}}:null}});
 check(calls.length===0,'locked reset cannot change rate'); editable=true;
