@@ -267,33 +267,30 @@ add_action( 'rest_api_init', function () {
 			$uid = get_current_user_id();
 			$old_store = sp_user_store( $uid );
 			$body = $r->get_json_params();
+			$lease = sp_review_check_store_version( $body, $old_store );
+			if ( is_wp_error( $lease ) ) { return $lease; }
 			$keep = array();
 			foreach ( array( 'recipes', 'prices', 'ings', 'prefs', 'last' ) as $k ) {
 				$keep[ $k ] = isset( $body[ $k ] ) && is_array( $body[ $k ] ) ? $body[ $k ] : array();
 			}
 			$legacy_prices = (array) ( $old_store['prices'] ?? array() );
-			// Old calculator tabs must not silently write a new account-wide price.
-			if ( ( $body['price_mode'] ?? '' ) !== 'per_recipe' ) {
-				if ( $keep['prices'] != $legacy_prices ) {
-					return new WP_Error( 'price_editor_refresh', 'برای ثبت قیمت، صفحهٔ ماشین‌حساب را تازه کن.', array( 'status' => 409 ) );
-				}
-				foreach ( $keep['ings'] as $id => $ing ) {
-					if ( (float) ( $ing['p'] ?? 0 ) !== (float) ( $old_store['ings'][ $id ]['p'] ?? 0 ) ) {
-						return new WP_Error( 'price_editor_refresh', 'برای ثبت قیمت، صفحهٔ ماشین‌حساب را تازه کن.', array( 'status' => 409 ) );
-					}
-				}
-			}
 			$keep['prices'] = $legacy_prices;
 			$deleted = (array) ( $old_store['deleted_recipes'] ?? array() );
 			foreach ( $deleted as $id => $ts ) {
-				unset( $keep['recipes'][ $id ] );
+				if ( isset( $keep['recipes'][ $id ] ) ) {
+					return new WP_Error( 'recipe_store_conflict', 'یکی از دستورهای این تب قبلاً حذف شده است.', array( 'status' => 409 ) );
+				}
 			}
 			foreach ( $keep['last'] as $key => $ref ) {
 				if ( is_string( $ref ) && 0 === strpos( $ref, 'my:' ) && isset( $deleted[ substr( $ref, 3 ) ] ) ) {
 					unset( $keep['last'][ $key ] );
 				}
 			}
+			$requested_recipes = $keep['recipes'];
 			$keep = apply_filters( 'sp_store_before_save', $keep, $uid );
+			if ( $keep['recipes'] != $requested_recipes ) {
+				return new WP_Error( 'recipe_store_conflict', 'بعضی دستورها در پلن فعلی قابل ویرایش نیستند؛ نسخهٔ حساب را بررسی کن.', array( 'status' => 409 ) );
+			}
 			foreach ( $keep['recipes'] as &$saved_recipe ) {
 				if ( is_array( $saved_recipe ) ) { unset( $saved_recipe['manualDraft'] ); }
 			}
@@ -301,13 +298,19 @@ add_action( 'rest_api_init', function () {
 			if ( strlen( wp_json_encode( $keep ) ) > 400000 ) {
 				return new WP_Error( 'too_big', 'حجم دستورها زیاده.', array( 'status' => 413 ) );
 			}
-			list( , , , $ingredients, , $cutover ) = sp_v1_cost_context( $uid, $old_store );
-			$keep['recipe_reference'] = sp_review_rate_map( $keep['recipes'], $old_store, sp_current_prices(), $ingredients, $cutover );
+			list( , $old_context, , $ingredients, , $cutover ) = sp_v1_cost_context( $uid, $old_store );
+			$market = sp_current_prices();
+			$map = sp_review_rate_map( $keep['recipes'], $old_store, $market, $ingredients, $cutover );
+			$map = sp_review_copy_references( $map, $keep['recipes'], $old_context, $body['recipe_copies'] ?? array() );
+			if ( is_wp_error( $map ) ) { return $map; }
+			$keep['recipe_reference'] = $map;
 			$edits = is_array( $body['price_edits'] ?? null ) ? $body['price_edits'] : array();
 			if ( strlen( wp_json_encode( $edits ) ) > 100000 ) {
 				return new WP_Error( 'too_big', 'حجم تغییر قیمت‌ها زیاده.', array( 'status' => 413 ) );
 			}
-			$keep = sp_review_store_personal( $uid, $keep, $old_store, $edits, sp_current_prices(), $ingredients );
+			$old_personal = sp_review_copy_personal( $old_store, $body['recipe_copies'] ?? array() );
+			$keep = sp_review_store_personal( $uid, $keep, $old_personal, $edits, $market, $ingredients );
+			if ( is_wp_error( $keep ) ) { return $keep; }
 			if ( function_exists( 'sp_dash_price_baselines' ) ) {
 				$keep['price_baselines'] = sp_dash_price_baselines( $uid, $keep, $old_store );
 			}
@@ -317,8 +320,13 @@ add_action( 'rest_api_init', function () {
 			if ( strlen( wp_json_encode( $keep ) ) > 600000 ) {
 				return new WP_Error( 'too_big', 'حجم دستورها زیاده.', array( 'status' => 413 ) );
 			}
-			if ( $keep !== $old_store && ! update_user_meta( $uid, 'sp_calc_store', $keep, $old_store ) && $keep !== sp_user_store( $uid ) ) {
-				return new WP_Error( 'recipe_store_conflict', 'دستورها تغییر کرده‌اند؛ صفحه را دوباره باز کن.', array( 'status' => 409 ) );
+			if ( ! sp_review_write_store( $uid, $old_store, $keep ) ) {
+				return new WP_Error( 'recipe_store_conflict', 'دستورها تغییر کرده‌اند؛ نسخهٔ حساب را بررسی کن.', array( 'status' => 409 ) );
+			}
+			if ( 'free' === sp_user_plan( $uid ) ) {
+				$created = array_diff_key( $keep['recipes'], $old_store['recipes'] ?? array() );
+				if ( 1 === count( $created ) ) { update_user_meta( $uid, 'sp_free_recipe', (string) key( $created ) ); }
+				sp_free_setup( $uid );
 			}
 			if ( function_exists( 'soodpaz_ua_log_event' ) ) {
 				$old_recipes = isset( $old_store['recipes'] ) && is_array( $old_store['recipes'] ) ? $old_store['recipes'] : array();
@@ -344,7 +352,12 @@ add_action( 'rest_api_init', function () {
 					}
 				}
 			}
-			return array( 'ok' => true );
+			return array(
+				'ok' => true,
+				'store_version' => sp_review_store_version( $keep ),
+				'recipe_reference' => (object) $keep['recipe_reference'],
+				'recipe_personal' => (object) $keep['recipe_personal'],
+			);
 		},
 	) );
 } );
@@ -360,7 +373,9 @@ function sp_calc_user_data() {
 	if ( $d['in'] ) {
 		$u          = wp_get_current_user();
 		$d['name']  = $u->display_name;
-		list( , $store ) = sp_v1_cost_context( $u->ID );
+		$raw_store = sp_user_store( $u->ID );
+		$d['store_version'] = sp_review_store_version( $raw_store );
+		list( , $store ) = sp_v1_cost_context( $u->ID, $raw_store );
 		$store['recipe_reference'] = (object) $store['recipe_reference'];
 		unset( $store['price_baselines'], $store['deleted_recipes'], $store['manual_offers'], $store['ignored_manual'] ); // دادهٔ مقایسه فقط روی سرور می‌ماند.
 		$d['store'] = (object) $store;
@@ -589,15 +604,16 @@ add_filter( 'sp_store_before_save', function ( $keep, $uid ) {
 	$new = $keep['recipes'];
 	$out = array();
 	foreach ( $old as $id => $r ) {
-		if ( isset( $new[ $id ] ) ) {
-			$out[ $id ] = (string) $id === $fid ? $new[ $id ] : $r; // بقیه فقط‌خواندنی
+		if ( (string) $id !== $fid ) {
+			$out[ $id ] = $r; // دستور قفل‌شده حتی در صورت حذف از درخواست محفوظ است.
+		} elseif ( isset( $new[ $id ] ) ) {
+			$out[ $id ] = $new[ $id ];
 		}
 	}
 	foreach ( $new as $id => $r ) {
 		if ( ! isset( $old[ $id ] ) && ( ! $fid || ! isset( $out[ $fid ] ) ) ) {
 			$out[ $id ] = $r;
 			$fid        = (string) $id;
-			update_user_meta( $uid, 'sp_free_recipe', $fid );
 		}
 	}
 	$keep['recipes'] = $out;

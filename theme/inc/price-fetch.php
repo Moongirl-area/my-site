@@ -163,6 +163,43 @@ function sp_retail_quantity( $title, $ing ) {
 	return $qty / $b['f'];
 }
 
+/** Reject conflicting explicit package counts for items purchased by number. */
+function sp_retail_count_evidence_is_consistent( $product, $ing, $qty ) {
+    $units = sp_units();
+    $unit = $units[ $ing['unit'] ?? '' ] ?? null;
+    if ( ! is_array( $unit ) || 'n' !== ( $unit['d'] ?? null ) ) {
+        return true;
+    }
+    $expected = $qty * $unit['f'];
+    $sources = array( $product );
+    if ( isset( $product['properties'] ) && is_array( $product['properties'] ) ) {
+        $sources[] = $product['properties'];
+    }
+    foreach ( $sources as $fields ) {
+        if ( ! array_key_exists( 'package_count', $fields ) ) {
+            continue;
+        }
+        $raw = $fields['package_count'];
+        if ( is_string( $raw ) ) {
+            $raw = trim( sp_en_digits( $raw ) );
+            if ( 1 !== preg_match( '/\A[0-9]{1,3}\z/D', $raw ) ) {
+                return false;
+            }
+            $count = (int) $raw;
+        } elseif ( is_int( $raw ) ) {
+            $count = $raw;
+        } elseif ( is_float( $raw ) && is_finite( $raw ) && floor( $raw ) === $raw && $raw <= 100 ) {
+            $count = (int) $raw;
+        } else {
+            return false;
+        }
+        if ( $count < 1 || $count > 100 || (float) $count !== (float) $expected ) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /** مبلغ‌ها در پاسخ فروشگاه ریال‌اند. قیمت فروش فقط برای تشخیص تخفیف به کار می‌رود. */
 function sp_retail_offer( $p, $rule, $ing ) {
 	$v = $p['default_variant'] ?? array();
@@ -179,7 +216,7 @@ function sp_retail_offer( $p, $rule, $ing ) {
 		return null;
 	}
 	$category = $p['data_layer']['category'] ?? '';
-	if ( ! is_string( $category ) || ( $category && ! preg_match( '/^\[(FF|DF),/', $category ) ) ) {
+	if ( ! is_string( $category ) || ! preg_match( '/^\[(FF|DF),/', $category ) ) {
 		return null;
 	}
 	if ( '@vegetables' === $rule[0] && '[FF,صیفی و سبزیجات]' !== $category ) {
@@ -191,7 +228,7 @@ function sp_retail_offer( $p, $rule, $ing ) {
 		return null;
 	}
 	$qty = sp_retail_quantity( $t, $ing );
-	if ( ! $qty || ! is_finite( $qty ) ) {
+	if ( ! $qty || ! is_finite( $qty ) || ! sp_retail_count_evidence_is_consistent( $p, $ing, $qty ) ) {
 		return null;
 	}
 	$total = $r['rrp_price'] / 10;
@@ -251,139 +288,179 @@ function sp_retail_quote( $key, $products ) {
 
 /** نشانی فقط از فهرست ثابت مواد ساخته می‌شود. هیچ داده‌ای از کاربران ارسال نمی‌شود. */
 function sp_retail_products( $query ) {
-	static $cookies = array();
 	$path = '@' === $query[0] ? 'categories/' . rawurlencode( substr( $query, 1 ) ) . '/search/' : 'search/?q=' . rawurlencode( $query );
 	$url  = 'https://api.digikala.com/fresh/v1/' . $path;
-	for ( $i = 0; $i < 2; $i++ ) {
-		$res = wp_remote_get( $url, array(
-			'timeout' => 8, 'redirection' => 0, 'limit_response_size' => 1500000,
-			'user-agent' => 'SoodpazPriceBot/2.0 (+https://soodpaz.com)',
-			'headers' => array( 'Accept' => 'application/json', 'Accept-Language' => 'fa-IR' ),
-			'cookies' => $cookies,
-		) );
-		if ( is_wp_error( $res ) ) {
-			return new WP_Error( 'network', 'خطای ارتباط با فروشگاه' );
-		}
-		$status = (int) wp_remote_retrieve_response_code( $res );
-		// در اولین درخواست، CDN کوکی می‌دهد و همان نشانی را برمی‌گرداند.
-		if ( 307 === $status && 0 === $i && wp_remote_retrieve_cookies( $res ) ) {
-			$cookies = wp_remote_retrieve_cookies( $res );
-			continue;
-		}
-		break;
+	$res = wp_remote_get( $url, array(
+		'timeout' => 8, 'redirection' => 0, 'limit_response_size' => 1500000,
+		'user-agent' => 'SoodpazPriceBot/2.0 (+https://soodpaz.com)',
+		'headers' => array( 'Accept' => 'application/json', 'Accept-Language' => 'fa-IR' ),
+	) );
+	if ( is_wp_error( $res ) ) {
+		return new WP_Error( 'network', 'خطای ارتباط با فروشگاه' );
 	}
+	$status = (int) wp_remote_retrieve_response_code( $res );
 	if ( 200 !== $status ) {
 		return new WP_Error( 'http_' . $status, 'پاسخ فروشگاه ' . $status );
 	}
-	$json = json_decode( wp_remote_retrieve_body( $res ), true );
-	if ( 200 !== ( $json['status'] ?? null ) || ! is_array( $json['data']['products'] ?? null ) ) {
+	$body = wp_remote_retrieve_body( $res );
+	$json = json_decode( $body, true );
+	$products = $json['data']['products'] ?? null;
+	if ( strlen( $body ) > 1500000 || 200 !== ( $json['status'] ?? null ) || ! is_array( $products ) || ! array_is_list( $products ) || count( $products ) > 250 ) {
 		return new WP_Error( 'format', 'ساختار پاسخ فروشگاه قابل خواندن نیست' );
 	}
-	return $json['data']['products'];
+	return $products;
 }
 
-/** یک صف برای اجرای دستی و هفتگی. درخواست‌های یکسان فقط یک بار انجام می‌شوند. */
+require_once __DIR__ . '/price-retail-engine.php';
+
+/** One explicit job; no requests when the A2 release gate is closed. */
 function sp_fetch_prices() {
-	$queue = array();
-	foreach ( sp_retail_map() as $key => $rule ) {
-		$queue[ $rule[0] ][] = $key;
+	if ( ! sp_retail_engine_enabled() || null === sp_retail_reference_policy() ) {
+		return;
 	}
-	$job = array(
-		'started' => time(), 'queue' => $queue, 'total' => count( $queue ),
-		'found' => array(), 'errors' => array(), 'failures' => 0,
-	);
-	if ( add_option( 'sp_retail_job', $job, '', false ) ) {
-		update_option( 'sp_retail_active', 1, true );
+	$lock = sp_retail_engine_lock();
+	if ( ! $lock ) {
+		return;
+	}
+	$started = false;
+	try {
+		if ( sp_retail_engine_enabled() && ! get_option( 'sp_retail_job' ) ) {
+			$started = add_option( 'sp_retail_job', sp_retail_new_job(), '', false );
+			if ( $started ) {
+				update_option( 'sp_retail_active', 1, false );
+			}
+		}
+	} finally {
+		sp_retail_engine_unlock( $lock );
+	}
+	if ( $started ) {
 		sp_retail_batch();
 	}
 }
 
+/** Finish under the collection mutex; a partial run never replaces proposals.
+ * Old rows for missing ingredients remain held, not approvable as fresh data.
+ */
 function sp_retail_finish( $job ) {
-	$info  = sp_price_info();
-	$props = array();
-	foreach ( $job['found'] as $key => $row ) {
-		if ( ! isset( $info[ $key ] ) ) {
-			continue;
-		}
-		$cur = $info[ $key ];
-		// منبع قدیمی حتی با قیمت برابر باید امکان جایگزینی داشته باشد.
-		if ( 'digikala_fresh' === $cur['src'] && $cur['p'] && abs( $row['p'] - $cur['p'] ) / $cur['p'] < 0.01 ) {
-			continue;
-		}
-		$props[ $key ] = $row;
+	$stored = get_option( 'sp_retail_job' );
+	if ( ! is_array( $stored ) || $stored !== $job ) {
+		return false;
 	}
-	$missing = array_diff( array_keys( $info ), array_keys( $job['found'] ) );
-	update_option( 'sp_price_proposals', $props, false );
-	update_option( 'sp_price_fetch_log', array(
-		'source'  => 'digikala_fresh',
-		'time'    => current_time( 'Y-m-d H:i' ),
-		'summary' => count( $job['found'] ) . ' ماده از ' . count( $info ) . ' پیدا شد، ' . count( $props ) . ' پیشنهاد تازه',
-		'missing' => array_values( $missing ),
-		'errors'  => $job['errors'],
-	), false );
+	$info = sp_price_info();
+	$diagnostics = is_array( $job['diagnostics'] ?? null ) ? $job['diagnostics'] : array();
+	$found = is_array( $job['found'] ?? null ) ? $job['found'] : array();
+	$errors = is_array( $job['errors'] ?? null ) ? $job['errors'] : array( 'invalid_job' );
+	$run_id = $job['run_id'] ?? '';
+	$city = $job['city'] ?? null;
+	$complete = sp_retail_engine_enabled() && 1 === ( $job['version'] ?? null ) && is_string( $run_id ) && '' !== $run_id
+		&& null !== sp_retail_reference_policy() && ( $job['reference_policy'] ?? null ) === sp_retail_reference_policy()
+		&& sp_retail_activation_matches( $job ) && sp_retail_scope_matches( $job, sp_retail_engine_city() ) && ! $errors && empty( $job['queue'] )
+		&& ( $job['processed'] ?? -1 ) === ( $job['total'] ?? null )
+		&& ( $job['total'] ?? null ) === count( array_unique( array_column( sp_retail_map(), 0 ) ) )
+		&& ! array_diff_key( sp_retail_map(), $diagnostics ) && ! array_diff_key( $diagnostics, sp_retail_map() );
+	$previous = get_option( 'sp_price_proposals', array() );
+	$previous = is_array( $previous ) ? $previous : array();
+	$next = $previous;
+	if ( $complete ) {
+		foreach ( $found as $key => $row ) {
+			if ( ! isset( $info[ $key ] ) || ! sp_retail_scope_matches( $row, $city ) || $run_id !== ( $row['run_id'] ?? null ) || 'candidate' !== ( $diagnostics[ $key ]['status'] ?? null ) ) {
+				$complete = false;
+				$errors[] = 'invalid_candidate';
+				break;
+			}
+			$next[ $key ] = $row;
+		}
+	}
+	if ( ! $complete && ! $errors ) {
+		$errors[] = 'دریافت کامل و معتبر نبود.';
+	}
+	$log = array(
+		'source' => 'digikala_fresh', 'status' => $complete ? 'complete' : 'incomplete',
+		'run_id' => $run_id, 'activation_id' => $job['activation_id'] ?? null, 'city' => $city, 'scope' => $job['scope'] ?? ( is_string( $city ) ? 'city' : null ), 'started' => $job['started'] ?? null,
+		'reference_policy' => $job['reference_policy'] ?? null,
+		'time' => current_time( 'Y-m-d H:i' ),
+		'processed' => $job['processed'] ?? 0, 'total' => $job['total'] ?? 0,
+		'summary' => ( $complete ? 'دریافت کامل' : 'دریافت ناقص؛ پیشنهادهای قبلی متوقف شدند' ) . ' · ' . count( $found ) . ' ماده از ' . count( $info ),
+		'missing' => array_values( array_diff( array_keys( $info ), array_keys( $found ) ) ),
+		'errors' => $errors, 'diagnostics' => $diagnostics,
+		'held_previous' => $complete ? count( array_diff_key( $previous, $found ) ) : count( $previous ),
+	);
+	// The review reader requires both a matching complete log and no job.
+	// Write the terminal log FIRST, while the job blocks all approvals. If it
+	// fails, no pending proposal has been replaced. If proposals fail to save,
+	// downgrade the log before removing the blocking job.
+	if ( ! sp_retail_store_option( 'sp_price_fetch_log', $log ) ) {
+		return false;
+	}
+	if ( $complete && ! sp_retail_store_option( 'sp_price_proposals', $next ) ) {
+		$log['status'] = 'incomplete';
+		$log['errors'][] = 'ذخیره پیشنهادها ناموفق بود.';
+		$log['summary'] = 'ذخیره ناموفق؛ پیشنهادهای قبلی متوقف شدند.';
+		$log['held_previous'] = count( $previous );
+		if ( ! sp_retail_store_option( 'sp_price_fetch_log', $log ) ) {
+			return false;
+		}
+	}
 	delete_option( 'sp_retail_job' );
 	delete_option( 'sp_retail_active' );
+	return ! get_option( 'sp_retail_job' );
 }
 
-/** هر اجرا کوتاه است تا هاست اشتراکی وسط دریافت قیمت‌ها متوقف نشود. */
+/** Bounded batches; no network calls in front-end visit handlers. */
 function sp_retail_batch() {
-	$start = time();
-	if ( get_option( 'sp_retail_lock', 0 ) && (int) get_option( 'sp_retail_lock' ) < $start - 90 ) {
-		delete_option( 'sp_retail_lock' );
+	if ( ! sp_retail_engine_enabled() ) {
+		return;
 	}
-	if ( ! add_option( 'sp_retail_lock', $start, '', false ) ) {
+	$lock = sp_retail_engine_lock();
+	if ( ! $lock ) {
 		return;
 	}
 	try {
 		$job = get_option( 'sp_retail_job' );
-		if ( ! $job ) {
+		if ( ! sp_retail_engine_enabled() || ! is_array( $job ) || ! $job ) {
 			return;
 		}
-		if ( $job['started'] < $start - DAY_IN_SECONDS ) {
-			$job['errors'][] = 'دریافت بیش از یک روز طول کشید. دوباره اجرا کن.';
-			$job['found'] = array();
-			sp_retail_finish( $job );
-			return;
+		$start = time();
+		if ( 1 !== ( $job['version'] ?? null ) || ! sp_retail_activation_matches( $job ) || ! sp_retail_scope_matches( $job, sp_retail_engine_city() )
+			|| null === sp_retail_reference_policy() || ( $job['reference_policy'] ?? null ) !== sp_retail_reference_policy()
+			|| ( $job['started'] ?? 0 ) < current_datetime()->getTimestamp() - DAY_IN_SECONDS ) {
+			$job['errors'][] = 'اجرای قبلی منقضی یا ناسازگار است.';
 		}
-		for ( $i = 0; $i < 5 && $job['queue'] && time() - $start < 12; $i++ ) {
+		for ( $i = 0; $i < 5 && empty( $job['errors'] ) && ! empty( $job['queue'] ) && time() - $start < 12; $i++ ) {
 			if ( $i ) {
 				usleep( 1100000 );
 			}
 			$query = array_key_first( $job['queue'] );
-			$keys  = $job['queue'][ $query ];
 			$items = sp_retail_products( $query );
-			unset( $job['queue'][ $query ] );
 			if ( is_wp_error( $items ) ) {
-				$job['errors'][] = $items->get_error_message() . ' (' . $query . ')';
-				$job['failures']++;
-				if ( $job['failures'] >= 3 || in_array( $items->get_error_code(), array( 'http_403', 'http_429' ), true ) ) {
-					$job['errors'][] = 'دریافت متوقف شد. بعداً دوباره اجرا کن.';
-					$job['queue'] = array();
-				}
-				break;
+				$job['errors'][] = $items->get_error_code() . ': ' . $items->get_error_message() . ' (' . $query . ')';
+				break; // Stop on any failure, including 403, 429, 307 and malformed response.
 			}
-			$job['failures'] = 0;
-			foreach ( $keys as $key ) {
-				$row = sp_retail_quote( $key, $items );
-				if ( $row ) {
-					$row['date'] = current_time( 'Y-m-d' );
-					$job['found'][ $key ] = $row;
+			try {
+				if ( ! sp_retail_record_query( $job, $query, $items, current_datetime() ) ) {
+					$job['errors'][] = 'invalid_response';
 				}
+			} catch ( Throwable $e ) {
+				$job['errors'][] = 'adapter_error (' . $query . ')';
 			}
 		}
-		if ( $job['queue'] ) {
-			update_option( 'sp_retail_job', $job, false );
-			wp_schedule_single_event( time() + 10, 'sp_retail_batch' );
-		} else {
+		if ( ! sp_retail_store_option( 'sp_retail_job', $job ) ) {
+			return; // Existing job blocks approval; no partial commit.
+		}
+		if ( ! empty( $job['errors'] ) || empty( $job['queue'] ) ) {
 			sp_retail_finish( $job );
+		} else {
+			wp_schedule_single_event( time() + 10, 'sp_retail_batch' );
 		}
 	} finally {
-		delete_option( 'sp_retail_lock' );
+		sp_retail_engine_unlock( $lock );
 	}
 }
 
 add_action( 'init', function () {
-	// نخستین دریافت پس از نصب نسخهٔ فروشگاهی نیز صرفاً برای بررسی مدیر است.
+	if ( ! sp_retail_engine_enabled() ) {
+		return;
+	}
 	if ( ! get_option( 'sp_retail_installed' ) && wp_schedule_single_event( time() + 5, 'sp_retail_first_run' ) ) {
 		add_option( 'sp_retail_installed', 1, '', true );
 	}
@@ -391,8 +468,7 @@ add_action( 'init', function () {
 		$next = strtotime( 'next saturday 06:30', current_time( 'timestamp' ) ) - (int) ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
 		wp_schedule_event( $next, 'weekly', 'sp_weekly_prices' );
 	}
-	// ادامه‌ی صف در صورت قطع اجرای قبلی، بدون تماس فروشگاهی در درخواست بازدیدکننده.
-	if ( get_option( 'sp_retail_active' ) && ! wp_next_scheduled( 'sp_retail_batch' ) && (int) get_option( 'sp_retail_lock' ) < time() - 90 ) {
+	if ( get_option( 'sp_retail_job' ) && ! wp_next_scheduled( 'sp_retail_batch' ) && ! get_option( 'sp_retail_lock' ) ) {
 		wp_schedule_single_event( time() + 1, 'sp_retail_batch' );
 	}
 } );
@@ -405,6 +481,9 @@ add_action( 'admin_post_sp_fetch_prices', function () {
 		wp_die( 'دسترسی ندارید.' );
 	}
 	check_admin_referer( 'sp_fetch_prices' );
+	if ( ! sp_retail_engine_enabled() ) {
+		wp_die( 'دریافت خودکار تا تأیید منبع خرده‌فروشی غیرفعال است.' );
+	}
 	sp_fetch_prices();
 	wp_safe_redirect( admin_url( 'admin.php?page=soodpaz&fetched=1' ) );
 	exit;

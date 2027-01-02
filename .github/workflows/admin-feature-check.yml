@@ -33,3 +33,13 @@ jobs:
 
       - name: بررسی تم و موجودی منوی فروش
         run: php tests/sales-menu-style-stock-test.php
+
+      - name: Retail reference regression checks
+        run: |
+          set -e
+          for test in retail-engine-integration retail-approval-integration retail-general-scope retail-activation retail-recipe-store retail-category-consistency retail-count-consistency retail-prices retail-pilot price-review; do
+            php "tests/$test-test.php"
+          done
+          node tests/retail-choice-test.js
+          node tests/retail-save-queue-test.js
+          python3 tests/retail-snapshot-preflight-test.py

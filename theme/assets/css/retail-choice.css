@@ -1,0 +1,35 @@
+/* Approved price options use the calculator's existing typography and palette. */
+.sp-retail-choice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem .7rem;
+    margin-block-start: .45rem;
+    width: 100%;
+    min-width: 0;
+}
+.sp-retail-choice__select {
+    flex: 1 1 13rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: .45rem .55rem;
+    background: #fff;
+    color: #3b2418;
+    border: 1px solid #e4d7c9;
+    border-radius: .5rem;
+    font: inherit;
+    font-size: .86rem;
+}
+.sp-retail-choice__apply {
+    white-space: normal;
+    text-align: start;
+}
+.sp-retail-choice__apply:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+}
+.sp-retail-choice__scope {
+    flex: 1 1 100%;
+    color: #726159;
+    overflow-wrap: anywhere;
+}
