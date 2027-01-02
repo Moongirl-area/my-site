@@ -324,7 +324,7 @@ function sp_fetch_prices() {
 	}
 	$started = false;
 	try {
-		if ( ! get_option( 'sp_retail_job' ) ) {
+		if ( sp_retail_engine_enabled() && ! get_option( 'sp_retail_job' ) ) {
 			$started = add_option( 'sp_retail_job', sp_retail_new_job(), '', false );
 			if ( $started ) {
 				update_option( 'sp_retail_active', 1, false );
@@ -354,7 +354,7 @@ function sp_retail_finish( $job ) {
 	$city = $job['city'] ?? null;
 	$complete = sp_retail_engine_enabled() && 1 === ( $job['version'] ?? null ) && is_string( $run_id ) && '' !== $run_id
 		&& null !== sp_retail_reference_policy() && ( $job['reference_policy'] ?? null ) === sp_retail_reference_policy()
-		&& sp_retail_scope_matches( $job, sp_retail_engine_city() ) && ! $errors && empty( $job['queue'] )
+		&& sp_retail_activation_matches( $job ) && sp_retail_scope_matches( $job, sp_retail_engine_city() ) && ! $errors && empty( $job['queue'] )
 		&& ( $job['processed'] ?? -1 ) === ( $job['total'] ?? null )
 		&& ( $job['total'] ?? null ) === count( array_unique( array_column( sp_retail_map(), 0 ) ) )
 		&& ! array_diff_key( sp_retail_map(), $diagnostics ) && ! array_diff_key( $diagnostics, sp_retail_map() );
@@ -376,7 +376,7 @@ function sp_retail_finish( $job ) {
 	}
 	$log = array(
 		'source' => 'digikala_fresh', 'status' => $complete ? 'complete' : 'incomplete',
-		'run_id' => $run_id, 'city' => $city, 'scope' => $job['scope'] ?? ( is_string( $city ) ? 'city' : null ), 'started' => $job['started'] ?? null,
+		'run_id' => $run_id, 'activation_id' => $job['activation_id'] ?? null, 'city' => $city, 'scope' => $job['scope'] ?? ( is_string( $city ) ? 'city' : null ), 'started' => $job['started'] ?? null,
 		'reference_policy' => $job['reference_policy'] ?? null,
 		'time' => current_time( 'Y-m-d H:i' ),
 		'processed' => $job['processed'] ?? 0, 'total' => $job['total'] ?? 0,
@@ -417,11 +417,11 @@ function sp_retail_batch() {
 	}
 	try {
 		$job = get_option( 'sp_retail_job' );
-		if ( ! is_array( $job ) || ! $job ) {
+		if ( ! sp_retail_engine_enabled() || ! is_array( $job ) || ! $job ) {
 			return;
 		}
 		$start = time();
-		if ( 1 !== ( $job['version'] ?? null ) || ! sp_retail_scope_matches( $job, sp_retail_engine_city() )
+		if ( 1 !== ( $job['version'] ?? null ) || ! sp_retail_activation_matches( $job ) || ! sp_retail_scope_matches( $job, sp_retail_engine_city() )
 			|| null === sp_retail_reference_policy() || ( $job['reference_policy'] ?? null ) !== sp_retail_reference_policy()
 			|| ( $job['started'] ?? 0 ) < current_datetime()->getTimestamp() - DAY_IN_SECONDS ) {
 			$job['errors'][] = 'اجرای قبلی منقضی یا ناسازگار است.';

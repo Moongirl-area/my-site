@@ -245,6 +245,20 @@ add_action( 'admin_post_sp_save_reference_types', function () {
 	exit;
 } );
 
+/** Source activation is independent of price/settings writes. */
+add_action( 'admin_post_sp_retail_activation', function () {
+	if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'دسترسی ندارید.' ); }
+	check_admin_referer( 'sp_retail_activation' );
+	$post = wp_unslash( $_POST );
+	if ( ! sp_retail_set_activation( $post['retail_action'] ?? '', '1' === ( $post['source_verified'] ?? '' ),
+		'1' === ( $post['currency_verified'] ?? '' ), (int) get_current_user_id(), $post['activation_version'] ?? '' ) ) {
+		wp_die( 'تغییر وضعیت انجام نشد. تأییدها یا وضعیت بررسی را کنترل کن و صفحه را تازه کن.' );
+	}
+	if ( function_exists( 'sp_flush_all_caches' ) ) { sp_flush_all_caches(); }
+	wp_safe_redirect( admin_url( 'admin.php?page=soodpaz&saved=1' ) );
+	exit;
+} );
+
 function sp_admin_page() {
 	$info  = sp_price_info();
 	$props = sp_price_proposals();
@@ -278,7 +292,7 @@ function sp_admin_page() {
 		<?php elseif ( isset( $_GET['fetched'] ) && empty( $last['errors'] ) ) : ?>
 			<div class="notice notice-info"><p>بررسی فروشگاه تمام شد.</p></div>
 		<?php endif; ?>
-		<?php if ( $enabled && ! ( defined( 'SP_RETAIL_FRESH_IRR_CONFIRMED' ) && true === SP_RETAIL_FRESH_IRR_CONFIRMED ) ) : ?>
+		<?php if ( $enabled && ! sp_retail_fresh_currency_confirmed() ) : ?>
 			<div class="notice notice-info"><p>قیمت‌های بدون واحد پول صریح، تا تأیید مستقل قرارداد ریالی منبع برای تصویب مدیر نگه داشته می‌شوند. قیمت‌های قبلی تغییر نمی‌کنند.</p></div>
 		<?php endif; ?>
 		<?php if ( $worker_lock && ( is_array( $worker_lock ) ? ( $worker_lock['started'] ?? time() ) : (int) $worker_lock ) < time() - 90 ) : ?>
@@ -286,6 +300,25 @@ function sp_admin_page() {
 		<?php endif; ?>
 		<?php if ( ! empty( $last['errors'] ) ) : ?>
 			<div class="notice notice-warning"><p>خطای آخرین بررسی فروشگاه · <?php echo esc_html( implode( '، ', $last['errors'] ) ); ?></p></div>
+		<?php endif; ?>
+
+		<h2>وضعیت دریافت قیمت فروشگاهی</h2>
+		<?php if ( sp_retail_activation_managed() ) : ?>
+			<p>وضعیت: <strong><?php echo $enabled ? 'فعال' : 'غیرفعال'; ?></strong>. فعال‌سازی فقط اجازهٔ دریافت و ساخت پیشنهاد می‌دهد؛ قیمت سایت بدون تأیید جداگانه عوض نمی‌شود.</p>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="sp_retail_activation">
+				<input type="hidden" name="activation_version" value="<?php echo esc_attr( sp_retail_fingerprint( get_option( 'sp_retail_activation', array() ) ) ); ?>">
+				<?php wp_nonce_field( 'sp_retail_activation' ); ?>
+				<?php if ( $enabled ) : ?>
+					<button class="button button-secondary" name="retail_action" value="disable">توقف دریافت خودکار</button>
+				<?php else : ?>
+					<p><label><input type="checkbox" name="source_verified" value="1" required> دسترسی پایدار و مجاز به منبع فروشگاهی را بررسی کرده‌ام.</label></p>
+					<p><label><input type="checkbox" name="currency_verified" value="1" required> قیمت عادی در دادهٔ منبع به ریال و نمایش فروشگاه به تومان را تطبیق داده‌ام.</label></p>
+					<p><button class="button button-primary" name="retail_action" value="enable">فعال‌سازی دریافت قیمت</button></p>
+				<?php endif; ?>
+			</form>
+		<?php else : ?>
+			<p>وضعیت دریافت از تنظیمات فنی هاست کنترل می‌شود.</p>
 		<?php endif; ?>
 
 		<h2>نوع مرجع مواد</h2>

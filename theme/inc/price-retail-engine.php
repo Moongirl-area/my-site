@@ -31,13 +31,66 @@ function sp_retail_scope_config_valid() {
 	return is_string( SP_RETAIL_REFERENCE_CITY ) && null !== sp_retail_engine_city();
 }
 
-/** Explicit deployment gate, off by default until the A2 source is verified. */
+/** Deployment constants take precedence. With neither constant set, the
+ * administrator can explicitly activate a verified source in the price panel.
+ * Missing, malformed or disabled state always fails closed.
+ */
+function sp_retail_activation_managed() {
+	return ! defined( 'SP_RETAIL_ENGINE_ENABLED' ) && ! defined( 'SP_RETAIL_FRESH_IRR_CONFIRMED' );
+}
+
+function sp_retail_activation_id() {
+	if ( ! sp_retail_activation_managed() ) { return null; }
+	$state = get_option( 'sp_retail_activation', array() );
+	return is_array( $state ) && 1 === ( $state['version'] ?? null )
+		&& true === ( $state['enabled'] ?? null ) && 'digikala_fresh' === ( $state['source'] ?? null )
+		&& true === ( $state['source_verified'] ?? null ) && true === ( $state['currency_verified'] ?? null )
+		&& is_int( $state['by'] ?? null ) && $state['by'] > 0
+		&& is_int( $state['at'] ?? null ) && $state['at'] > 0 && $state['at'] <= current_datetime()->getTimestamp()
+		&& is_string( $state['id'] ?? null ) && preg_match( '/^[a-f0-9]{32}$/D', $state['id'] )
+		? $state['id'] : null;
+}
+
+function sp_retail_activation_matches( $record ) {
+	if ( defined( 'SP_RETAIL_ENGINE_ENABLED' ) ) { return true === SP_RETAIL_ENGINE_ENABLED; }
+	$id = sp_retail_activation_id();
+	return null !== $id && is_array( $record ) && ( $record['activation_id'] ?? null ) === $id;
+}
+
+function sp_retail_fresh_currency_confirmed() {
+	return defined( 'SP_RETAIL_FRESH_IRR_CONFIRMED' ) ? true === SP_RETAIL_FRESH_IRR_CONFIRMED : null !== sp_retail_activation_id();
+}
+
 function sp_retail_engine_enabled() {
-	if ( ! defined( 'SP_RETAIL_ENGINE_ENABLED' ) || true !== SP_RETAIL_ENGINE_ENABLED || ! sp_retail_scope_config_valid() ) {
-		return false;
-	}
+	$enabled = defined( 'SP_RETAIL_ENGINE_ENABLED' ) ? true === SP_RETAIL_ENGINE_ENABLED : null !== sp_retail_activation_id();
+	if ( ! $enabled || ! sp_retail_scope_config_valid() ) { return false; }
 	sp_retail_engine_load();
 	return true;
+}
+
+/** State transition only. No fetching, price writes, or proposal approval.
+ * Use the shared mutex so a worker cannot run across the transition.
+ */
+function sp_retail_set_activation( $action, $source_verified, $currency_verified, $by, $expected ) {
+	if ( ! sp_retail_activation_managed() || ! in_array( $action, array( 'enable', 'disable' ), true )
+		|| ! is_int( $by ) || $by < 1 || ! is_string( $expected ) ) { return false; }
+	if ( 'enable' === $action && ( true !== $source_verified || true !== $currency_verified
+		|| ! sp_retail_scope_config_valid() || null === sp_retail_reference_policy() ) ) { return false; }
+	$lock = sp_retail_engine_lock();
+	if ( ! $lock ) { return false; }
+	try {
+		$old = get_option( 'sp_retail_activation', array() );
+		if ( ! hash_equals( sp_retail_fingerprint( $old ), $expected ) ) { return false; }
+		$enable = 'enable' === $action;
+		// Idempotent enable must not invalidate an already active collection.
+		if ( $enable && null !== sp_retail_activation_id() ) { return true; }
+		$state = array( 'version' => 1, 'source' => 'digikala_fresh', 'enabled' => $enable,
+			'source_verified' => $enable, 'currency_verified' => $enable,
+			'id' => bin2hex( random_bytes( 16 ) ), 'by' => $by, 'at' => current_datetime()->getTimestamp() );
+		return sp_retail_store_option( 'sp_retail_activation', $state );
+	} finally {
+		sp_retail_engine_unlock( $lock );
+	}
 }
 
 /** A null city is not a verified city. Only an explicit general-scope record may use it.
@@ -109,7 +162,7 @@ function sp_retail_sample_currency_valid( $sample, $city ) {
 	if ( 'source_convention_irr' !== $basis && ! ( null !== $city && null === $basis ) ) {
 		return false;
 	}
-	return defined( 'SP_RETAIL_FRESH_IRR_CONFIRMED' ) && true === SP_RETAIL_FRESH_IRR_CONFIRMED;
+	return sp_retail_fresh_currency_confirmed();
 }
 
 /** One shared mutex for start, collection, and the admin's price decision.
@@ -185,6 +238,7 @@ function sp_retail_new_job() {
 	return array(
 		'version' => 1,
 		'run_id' => bin2hex( random_bytes( 16 ) ),
+		'activation_id' => sp_retail_activation_id(),
 		'city' => sp_retail_engine_city(),
 		'scope' => null === sp_retail_engine_city() ? 'general' : 'city',
 		'reference_policy' => sp_retail_reference_policy(),
@@ -514,7 +568,7 @@ function sp_retail_reviewable_proposals() {
 	$city = sp_retail_engine_city();
 	$policy = sp_retail_reference_policy();
 	if ( ! is_array( $log ) || ! is_array( $rows ) || 'complete' !== ( $log['status'] ?? '' )
-		|| null === $policy || ( $log['reference_policy'] ?? null ) !== $policy || empty( $log['run_id'] ) || ! sp_retail_scope_matches( $log, $city ) ) {
+		|| ! sp_retail_activation_matches( $log ) || null === $policy || ( $log['reference_policy'] ?? null ) !== $policy || empty( $log['run_id'] ) || ! sp_retail_scope_matches( $log, $city ) ) {
 		return array();
 	}
 	$now = current_datetime()->getTimestamp();

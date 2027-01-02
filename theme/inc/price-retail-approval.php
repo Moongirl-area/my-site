@@ -243,7 +243,7 @@ function sp_retail_public_snapshot( $key, $info ) {
 	$log = get_option( 'sp_price_fetch_log', array() );
 	$policy = sp_retail_reference_policy();
 	if ( ! sp_retail_engine_enabled() || get_option( 'sp_retail_job' ) || ! $ts || $ts > $now || $now - $ts > 7 * 86400
-		|| null === $policy || ( $log['reference_policy'] ?? null ) !== $policy
+		|| ! sp_retail_activation_matches( $log ) || null === $policy || ( $log['reference_policy'] ?? null ) !== $policy
 		|| ( isset( $policy[ $key ] ) && ( $a['compatibility_key'] ?? null ) !== $policy[ $key ] )
 		|| 'complete' !== ( $log['status'] ?? null ) || ( $a['run_id'] ?? null ) !== ( $log['run_id'] ?? null )
 		|| ! sp_retail_scope_matches( $a, sp_retail_engine_city() ) || ! sp_retail_scope_matches( $log, $a['city'] )
