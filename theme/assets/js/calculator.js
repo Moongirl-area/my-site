@@ -61,50 +61,161 @@
 	function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 	function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 	function mergeIn(src, keys) { keys.forEach(function (k) { var o = src && src[k]; if (o && typeof o === 'object') for (var id in o) if (!(id in store[k])) store[k][id] = o[id]; }); }
-	var personalRates = Object.assign(Object.create(null), ME.store && ME.store.recipe_personal);
-	var priceEdits = Object.create(null);
+	var confirmedPersonal = clone(ME.store && ME.store.recipe_personal || {});
+	var personalRates = Object.assign(Object.create(null), clone(confirmedPersonal));
+	var priceEdits = Object.create(null), recipeCopies = Object.create(null);
+	var storeVersion = ME.store_version || '', guestResume = null, migrated = false;
 	function rememberRate(id, k, line, quiet) {
 		if (!personalRates[id]) personalRates[id] = Object.create(null);
-		personalRates[id][k] = line;
+		// Copy/migration preserves the numeric snapshot quietly, not a new,
+		// possibly expired offer. An explicit selection carries its version.
+		var saved = { p: line.p, u: line.u };
+		if (!quiet && line.retail_choice) saved.retail_choice = line.retail_choice;
+		personalRates[id][k] = saved;
 		if (!priceEdits[id]) priceEdits[id] = Object.create(null);
-		priceEdits[id][k] = { p: line.p, u: line.u, quiet: !!quiet };
+		var edit = { p: saved.p, u: saved.u, quiet: !!quiet };
+		if (saved.retail_choice) edit.retail_choice = { id: saved.retail_choice.id, version: saved.retail_choice.version };
+		priceEdits[id][k] = edit;
 	}
 	function carryDraft(r) {
 		Object.keys(r.manualDraft || {}).forEach(function (k) { rememberRate(r.id, k, r.manualDraft[k]); });
 		delete r.manualDraft;
 	}
-	function setPersonal(k, p) {
+	function setPersonal(k, p, choice) {
 		var line = { p: p, u: ingOf(k).unit };
+		if (choice) line.retail_choice = choice;
 		if (ME.in && R.id && canEdit()) rememberRate(R.id, k, line);
 		else {
 			if (!R.manualDraft) R.manualDraft = Object.create(null);
 			R.manualDraft[k] = line;
 		}
 	}
-	var saving = Promise.resolve(), saveTimer = 0, savePending = false, saveFail = false;
+
+	/* ---------- Versioned save queue and explicit expired-offer recovery ---------- */
+	var saving = Promise.resolve(), saveTimer = 0, savePending = false, saveFail = false, saveBusy = false, saveIssue = null;
+	function issueEdit() {
+		return saveIssue && priceEdits[saveIssue.recipe_id] && priceEdits[saveIssue.recipe_id][saveIssue.ingredient_key];
+	}
+	function sameOffer(a, b) {
+		return !!(a && b && a.retail_choice && b.retail_choice && a.p === b.p && a.u === b.u &&
+			a.retail_choice.id === b.retail_choice.id && a.retail_choice.version === b.retail_choice.version);
+	}
 	function persist() {
-		if (!ME.in) return; // مهمان: چیزی نگه داشته نمی‌شود
-		savePending = true; saveFail = false; renderCta();
+		if (!ME.in) return;
+		savePending = true;
+		// If the user manually resets/edits the particular rejected rate, resume.
+		if (saveIssue && saveIssue.code === 'retail_offer_changed' && !sameOffer(issueEdit(), saveIssue.edit)) saveIssue = null;
+		renderCta();
 		clearTimeout(saveTimer);
-		saveTimer = setTimeout(doSave, 700);
+		if (!saveIssue) saveTimer = setTimeout(doSave, 700);
+	}
+	function mergeFailedSave(edits, copies) {
+		Object.keys(edits).forEach(function (id) {
+			if (store.recipes[id]) priceEdits[id] = Object.assign(Object.create(null), edits[id], priceEdits[id]);
+		});
+		Object.keys(copies).forEach(function (id) {
+			if (store.recipes[id] && !recipeCopies[id]) recipeCopies[id] = copies[id];
+		});
+	}
+	function syncSavedRates(receipt) {
+		// Replace the server-owned snapshot; overlay only edits made during the request.
+		var local = personalRates, before = R && R.items.map(function (it) { return JSON.stringify([priceOf(it.k), personalLine(it.k)]); });
+		confirmedPersonal = clone(receipt.recipe_personal || {});
+		personalRates = Object.assign(Object.create(null), clone(confirmedPersonal));
+		Object.keys(priceEdits).forEach(function (id) {
+			Object.keys(priceEdits[id]).forEach(function (k) {
+				if (local[id] && local[id][k]) {
+					if (!personalRates[id]) personalRates[id] = Object.create(null);
+					personalRates[id][k] = local[id][k];
+				}
+			});
+		});
+		ME.store = ME.store || {};
+		ME.store.recipe_reference = clone(receipt.recipe_reference || {});
+		// An optimistic copied reference for a not-yet-saved duplicate is still needed.
+		Object.keys(recipeCopies).forEach(function (id) {
+			var source = recipeCopies[id];
+			if (ME.store.recipe_reference[source]) ME.store.recipe_reference[id] = clone(ME.store.recipe_reference[source]);
+			if (local[id]) personalRates[id] = clone(local[id]);
+		});
+		if (R && before && R.items.some(function (it, i) { return before[i] !== JSON.stringify([priceOf(it.k), personalLine(it.k)]); })) {
+			// Update costs without rebuilding inputs or stealing focus.
+			Array.prototype.forEach.call($('sp-ilist').querySelectorAll('.sp-irow'), function (row) {
+				var it = R.items[+row.dataset.i];
+				if (it) updateRow(row, it, document.activeElement === row.querySelector('.sp-irow__p'));
+			});
+			calc();
+		}
 	}
 	function doSave() {
 		clearTimeout(saveTimer);
-		if (!ME.in || !savePending) return saving;
-		savePending = false;
-		return saving = saving.then(function () {
-			var edits = priceEdits;
-			priceEdits = Object.create(null);
-			return fetch(ME.rest, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': ME.nonce },
-				body: JSON.stringify({ recipes: store.recipes, prices: store.prices, ings: store.ings, prefs: store.prefs, last: store.last, price_edits: edits, price_mode: 'per_recipe' }) })
-				.then(function (r) { if (!r.ok) throw r.status; saveFail = false; renderCta(); })
-				.catch(function (error) {
-					Object.keys(edits).forEach(function (id) { priceEdits[id] = Object.assign(Object.create(null), edits[id], priceEdits[id]); });
-					saveFail = true; renderCta(); status(error === 409 ? 'ذخیره نشد؛ صفحه رو تازه کن' : 'ذخیره نشد؛ دوباره امتحان کن');
+		if (!ME.in || saveIssue || !savePending) return saving;
+		// One in-flight request. Do not mark the UI saved until its response arrives.
+		if (saveBusy) return saving;
+		saveBusy = true; savePending = false; renderCta();
+		var edits = priceEdits, copies = recipeCopies;
+		priceEdits = Object.create(null); recipeCopies = Object.create(null);
+		var payload = JSON.stringify({ recipes: store.recipes, prices: store.prices, ings: store.ings, prefs: store.prefs, last: store.last,
+			price_edits: edits, recipe_copies: copies, price_mode: 'per_recipe', store_version: storeVersion });
+		saving = fetch(ME.rest, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': ME.nonce }, body: payload })
+			.then(function (r) {
+				return r.json().then(function (data) {
+					if (!r.ok) throw { code: data.code || 'save_failed', data: data.data || {}, http: r.status };
+					if (!data.ok || typeof data.store_version !== 'string' || !data.recipe_reference || !data.recipe_personal) throw { code: 'save_failed' };
+					return data;
 				});
-		});
+			})
+			.then(function (data) {
+				storeVersion = data.store_version;
+				syncSavedRates(data);
+				saveFail = false; saveIssue = null;
+				if (guestResume && JSON.parse(payload).recipes[guestResume.id]) {
+					var cached = lsGet(PEND);
+					if (cached && cached.resumeId === guestResume.id) lsDel(PEND);
+					guestResume = null;
+				}
+				if (migrated) { lsDel(KEY); migrated = false; }
+				if (!savePending) status('ذخیره شد ✓');
+			})
+			.catch(function (error) {
+				mergeFailedSave(edits, copies);
+				saveFail = true; savePending = true;
+				var data = error.data || {}, failed = edits[data.recipe_id] && edits[data.recipe_id][data.ingredient_key];
+				var current = priceEdits[data.recipe_id] && priceEdits[data.recipe_id][data.ingredient_key];
+				if (error.code === 'retail_offer_changed' && sameOffer(failed, current)) {
+					saveIssue = { code: error.code, recipe_id: data.recipe_id, ingredient_key: data.ingredient_key, edit: failed };
+				} else if (error.http === 409 && error.code !== 'retail_offer_changed') {
+					saveIssue = { code: error.code }; // full-store conflict: never force overwrite
+				}
+				status(saveIssue ? 'ذخیره نشد؛ تغییر قیمت یا دستور رو بررسی کن.' : 'ذخیره نشد؛ دوباره امتحان کن');
+			})
+			.finally(function () {
+				saveBusy = false; renderCta();
+				// Only a successful save may automatically flush queued changes.
+				if (!saveFail && savePending && !saveIssue) { clearTimeout(saveTimer); saveTimer = setTimeout(doSave, 0); }
+			});
+		return saving;
 	}
-	var migrated = false;
+	function resolveExpiredChoice(keepAmount) {
+		var issue = saveIssue, edit = issueEdit();
+		if (!issue || issue.code !== 'retail_offer_changed' || !sameOffer(edit, issue.edit)) return;
+		var id = issue.recipe_id, k = issue.ingredient_key;
+		if (keepAmount && (!ingOf(k) || ingOf(k).unit !== edit.u)) { status('واحد خرید عوض شده؛ به قیمت ذخیره‌شده برگرد.'); return; }
+		if (keepAmount) {
+			// Explicit user decision, numeric personal rate only; never claim it is a current brand price.
+			rememberRate(id, k, { p: edit.p, u: edit.u }, true);
+		} else {
+			delete priceEdits[id][k];
+			if (personalRates[id]) {
+				var saved = confirmedPersonal[id] && confirmedPersonal[id][k];
+				if (saved) personalRates[id][k] = clone(saved);
+				else delete personalRates[id][k];
+			}
+		}
+		saveIssue = null; saveFail = false; persist();
+		if (R && R.id === id) { renderItems(); calc(); }
+	}
+	/* ---------- End versioned save queue ---------- */
 	if (ME.in) {
 		var srv = ME.store || {};
 		for (var sk in store) if (srv[sk] && typeof srv[sk] === 'object' && !Array.isArray(srv[sk])) store[sk] = srv[sk];
@@ -117,15 +228,18 @@
 					var ing = D.ingredients[it.k];
 					if (ing && old.prices && old.prices[it.k] > 0) rememberRate(id, it.k, {p: old.prices[it.k], u: ing.unit}, true);
 				});
-			}); lsDel(KEY); migrated = true; }
+			}); migrated = true; }
 	}
 	/* مهمان «ذخیره» زد: دستور موقتاً نگه داشته می‌شود تا بعد از عضویت/ورود در حسابش ذخیره شود */
 	function needAccount() {
-		try { localStorage.setItem(PEND, JSON.stringify({ r: R, ings: store.ings, prices: store.prices, t: Date.now() })); } catch (e) {}
-		var h = $('sp-hint');
-		h.innerHTML = 'برای ذخیره‌ی دستورت <a href="' + esc(ME.register) + '">عضو شو</a> (رایگانه) یا <a href="' + esc(ME.login) + '">وارد شو</a>. دستوری که نوشتی گم نمی‌شه.';
+		var h = $('sp-hint'), stored = false;
+		try { localStorage.setItem(PEND, JSON.stringify({ r: R, ings: store.ings, prices: store.prices, t: Date.now() })); stored = true; } catch (e) {}
+		h.innerHTML = 'برای ذخیره‌ی دستورت <a href="' + esc(ME.register) + '">عضو شو</a> (رایگانه) یا <a href="' + esc(ME.login) + '">وارد شو</a>. ' +
+			(stored ? 'دستوری که نوشتی گم نمی‌شه.' : 'مرورگر اجازه ذخیره موقت نداد؛ قبل از خروج، مقدارها رو یادداشت کن.');
 		h.classList.add('is-gate');
+		return stored;
 	}
+
 	/* ---------- پلن: trial / free / pro ---------- */
 	var PLAN = ME.in ? (ME.plan || 'trial') : 'guest', todayView = false;
 	function isFree() { return PLAN === 'free'; }
@@ -146,7 +260,21 @@
 		box.hidden = false;
 		if (!ME.in) {
 			note.textContent = 'دستورت رو ذخیره کن تا گم نشه و هفته‌ی بعد که مواد گرون شد، از اول ننویسیش.';
-			btn.textContent = 'عضو شو، رایگانه'; btn.href = ME.register; btn.removeAttribute('data-act');
+			btn.textContent = 'عضو شو، رایگانه'; btn.href = ME.register; btn.setAttribute('data-act', 'guest-save');
+			return;
+		}
+		if (saveIssue) {
+			btn.href = '#'; ctaStyle(1);
+			if (saveIssue.code === 'retail_offer_changed') {
+				var failedRecipe = store.recipes[saveIssue.recipe_id], failedIng = ingOf(saveIssue.ingredient_key);
+				note.textContent = 'پیشنهاد ' + (failedIng ? failedIng.name : 'ماده') + ' برای «' + (failedRecipe && failedRecipe.name || 'دستور') + '» تغییر کرده. مبلغ قبلی رو به‌عنوان قیمت شخصی نگه می‌داری؟ ';
+				var undo = document.createElement('button'); undo.type = 'button'; undo.className = 'sp-linkbtn';
+				undo.setAttribute('data-store-recover', 'discard'); undo.textContent = 'برگشت به آخرین قیمت ذخیره‌شده'; note.appendChild(undo);
+				btn.textContent = 'نگه‌داشتن مبلغ قبلی و ذخیره'; btn.setAttribute('data-act', 'keep-rate');
+			} else {
+				note.textContent = 'دستورها در جای دیگری تغییر کرده‌اند یا نسخهٔ صفحه قدیمی است. این تب رو نبند؛ نسخهٔ حساب رو در تب دیگری بررسی کن. تغییرهای این تب هنوز ذخیره نشده.';
+				btn.textContent = 'ذخیره متوقف شده'; btn.setAttribute('data-act', 'none'); ctaStyle(0);
+			}
 			return;
 		}
 		if (isFree() && (saved ? !canEdit() : !canCreate())) {
@@ -163,7 +291,7 @@
 		if (saveFail) {
 			note.textContent = 'تغییرهات ذخیره نشد. اینترنتت رو چک کن و دوباره بزن.';
 			btn.textContent = 'دوباره ذخیره کن'; btn.setAttribute('data-act', 'flush'); ctaStyle(1);
-		} else if (savePending) {
+		} else if (savePending || saveBusy) {
 			note.textContent = 'تغییرهای تازه‌ات هنوز ذخیره نشده.';
 			btn.textContent = 'ذخیره‌ی تغییرات'; btn.setAttribute('data-act', 'flush'); ctaStyle(1);
 		} else {
@@ -179,8 +307,17 @@
 		var b = e.target.closest('#r-cta-btn[data-act]'); if (!b) return;
 		var act = b.getAttribute('data-act');
 		e.preventDefault();
-		if (act === 'save') { saveRecipe(); renderCta(); }
-		else if (act === 'flush') { savePending = true; doSave(); renderCta(); status('ذخیره شد ✓'); }
+		if (act === 'guest-save') {
+			if (!norm(R.name)) { $('sp-name').focus(); $('sp-hint').textContent = 'اول یه اسم برای دستورت بنویس.'; return; }
+			if (needAccount()) location.assign(ME.register);
+		}
+		else if (act === 'save') { saveRecipe(); renderCta(); }
+		else if (act === 'keep-rate') resolveExpiredChoice(true);
+		else if (act === 'flush') { savePending = true; doSave(); renderCta(); }
+	});
+
+	document.addEventListener('click', function (e) {
+		if (e.target.closest('[data-store-recover="discard"]')) { e.preventDefault(); resolveExpiredChoice(false); }
 	});
 
 	function renderPlan() {
@@ -222,7 +359,7 @@
 	}
 	function refPrice(k) {
 		var entry = savedReference(k);
-		if (!todayView && entry && ingOf(k) && entry.u === ingOf(k).unit) return +entry.p;
+		if (!todayView && entry && ingOf(k)) return entry.u === ingOf(k).unit ? +entry.p : 0;
 		if (useSnap() && !ME.priceReview && ME.snap.prices[k] != null) return +ME.snap.prices[k];
 		return marketPrice(k);
 	}
@@ -319,6 +456,11 @@
 			}
 			R = fromLibrary(key);
 		}
+		// Legacy saved recipes may omit optional row collections or encode them as objects.
+		// Normalize only the active copy; do not rewrite saved recipes until an edit.
+		['items', 'extras'].forEach(function (key) {
+			if (!Array.isArray(R[key])) { R[key] = R[key] && typeof R[key] === 'object' ? Object.values(R[key]).filter(function (row) { return row && typeof row === 'object'; }) : []; }
+		});
 		dirty = false; todayView = false;
 		store.last[k] = currentRef(); persist();
 		renderAll();
@@ -330,7 +472,7 @@
 		if (R.id) {
 			R.updated = Date.now();
 			store.recipes[R.id] = clone(R);
-			persist(); status('ذخیره شد ✓');
+			persist(); status('در حال ذخیره…');
 		} else if (!R.from) {
 			store.draft[R.kitchen] = clone(R); persist();
 		} else if (!dirty) {
@@ -402,32 +544,54 @@
 		if (!ME.in) { needAccount(); return; }
 		if (!canCreate()) { proGate('توی پلن رایگان یه دستور ذخیره‌شده داری. برای دستورهای بیشتر، پرو بگیر.'); return; }
 		if (!R.from) delete store.draft[R.kitchen];
-		R.id = uid('r'); R.from = R.from || null; R.updated = Date.now();
+		var guestId = R.resumeGuestId;
+		R.id = guestId || uid('r'); delete R.resumeGuestId; R.from = R.from || null; R.updated = Date.now();
+		if (guestId) {
+			var cached = lsGet(PEND);
+			if (cached && cached.resumeId === guestId) guestResume = {id: guestId};
+		}
 		carryDraft(R);
 		if (isFree()) ME.freeId = R.id;
 		store.recipes[R.id] = clone(R); store.last[R.kitchen] = currentRef();
-		dirty = false; persist(); renderHead(); renderPicker(); status('ذخیره شد ✓');
+		dirty = false; persist(); renderHead(); renderPicker(); status('در حال ذخیره…');
 	}
 	$('sp-save').addEventListener('click', saveRecipe);
-	$('sp-dup').addEventListener('click', function () {
+	$('sp-dup').addEventListener('click', async function () {
 		if (!ME.in) { needAccount(); return; }
 		if (!canCreate()) { proGate('توی پلن رایگان یه دستور ذخیره‌شده داری. برای کپی و دستورهای بیشتر، پرو بگیر.'); return; }
-		var c = clone(R); c.id = uid('r'); c.name = (R.name || 'دستور') + ' (کپی)'; c.updated = Date.now();
-		if (isFree()) ME.freeId = c.id;
-		Object.keys(personalRates[R.id] || {}).forEach(function (k) { rememberRate(c.id, k, personalRates[R.id][k], true); });
-		carryDraft(c);
-		store.recipes[c.id] = c; persist(); open('my:' + c.id); status('کپی ساخته شد ✓');
+		var source = R.id, original = R, button = this;
+		button.disabled = true;
+		try {
+			if (source) {
+				await saving; await doSave();
+				if (saveFail || savePending || saveBusy || saveIssue || R !== original || !store.recipes[source]) {
+					status('اول تغییرهای دستور مبدأ رو ذخیره کن.'); return;
+				}
+			}
+			var c = clone(R); delete c.resumeGuestId; c.id = uid('r'); c.name = (R.name || 'دستور') + ' (کپی)'; c.updated = Date.now();
+			if (isFree()) ME.freeId = c.id;
+			if (source) {
+				recipeCopies[c.id] = source;
+				var refs = ME.store && ME.store.recipe_reference;
+				if (refs && refs[source]) refs[c.id] = clone(refs[source]);
+			}
+			// The server copies its own receipt, even if it is now historical.
+			if (source && personalRates[source]) personalRates[c.id] = clone(personalRates[source]);
+			carryDraft(c);
+			store.recipes[c.id] = c; persist(); open('my:' + c.id); status('کپی در حال ذخیره…');
+		} finally { button.disabled = false; }
 	});
 	var delArmed = 0;
 	$('sp-del').addEventListener('click', function () {
 		var b = this;
+		if (!canEdit()) { proGate('این دستور فقط‌خواندنیه.'); return; }
 		if (!delArmed) {
 			delArmed = setTimeout(function () { delArmed = 0; b.classList.remove('is-armed'); b.innerHTML = icon('trash'); }, 3000);
 			b.classList.add('is-armed'); b.textContent = 'حذف بشه؟';
 			return;
 		}
 		clearTimeout(delArmed); delArmed = 0; b.classList.remove('is-armed'); b.innerHTML = icon('trash');
-		delete store.recipes[R.id]; store.last[R.kitchen] = ''; persist();
+		delete store.recipes[R.id]; delete priceEdits[R.id]; delete recipeCopies[R.id]; store.last[R.kitchen] = ''; persist();
 		open('lib:'); status('حذف شد');
 	});
 
@@ -512,11 +676,51 @@
 		input.disabled = !(factor > 0 && isFinite(factor));
 		if (!keepValue || input.disabled) input.value = input.disabled ? '' : rowPriceText(priceOf(it.k) * factor);
 	}
+	/* ---------- Explicit approved retail choice ---------- */
+	function retailOffers(ing, now) {
+		var r = ing && ing.retail;
+		if (!r || r.status !== 'current' || typeof r.version !== 'string' || !r.version ||
+			!Number.isFinite(r.valid_until) || now > r.valid_until || !Array.isArray(r.options)) return [];
+		return r.options.filter(function (o) {
+			return o && typeof o.id === 'string' && typeof o.name === 'string' && Number.isFinite(o.p) && o.p > 0;
+		});
+	}
+	function resolveRetailChoice(ing, id, now) {
+		var offer = retailOffers(ing, now).find(function (o) { return o.id === id; });
+		if (!offer) return null;
+		var r = ing.retail;
+		return { p: offer.p, u: ing.unit, retail_choice: { id: offer.id, name: offer.name, version: r.version, date: r.date, scope: r.scope, variant: r.variant } };
+	}
+	function retailDate(date) {
+		if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
+		try { return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z')); }
+		catch (e) { return date; }
+	}
+	function retailChoiceMarkup(it) {
+		var ing = ingOf(it.k), factor = rowPriceFactor(it);
+		if (!canEdit() || !ing || ing.custom || !(factor > 0) || !isFinite(factor)) return '';
+		var options = retailOffers(ing, Date.now() / 1000);
+		if (!options.length) return '';
+		var r = ing.retail, meta = [r.variant, r.scope ? 'محدوده: ' + r.scope : '', ing.date].filter(Boolean).join(' · ');
+		return '<div class="sp-retail-choice"><label class="sp-sr">انتخاب قیمت پیشنهادی سودپز برای ' + esc(ing.name) + '</label>' +
+			'<select class="sp-retail-choice__select" aria-label="انتخاب قیمت پیشنهادی سودپز برای ' + esc(ing.name) + '"><option value="">قیمت عمومی یا برند…</option>' +
+			options.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name + ' · ' + rowPriceText(o.p * factor) + ' تومان / ' + it.u) + '</option>'; }).join('') +
+			'</select><button type="button" class="sp-linkbtn sp-retail-choice__apply" disabled>استفاده در این دستور</button>' +
+			(meta ? '<small class="sp-retail-choice__scope">' + esc(meta) + '</small>' : '') + '</div>';
+	}
+	/* ---------- End explicit approved retail choice ---------- */
 	function srcNote(it) {
 		var ing = ingOf(it.k), ref = refPrice(it.k), mine = priceOf(it.k);
 		var pinned = savedReference(it.k), market = marketPrice(it.k);
 		var local = personalLine(it.k);
 		var manual = local ? local.p != null : Object.prototype.hasOwnProperty.call(store.prices, it.k);
+		if (local && local.p != null && local.retail_choice) {
+			var chosen = local.retail_choice;
+			var date = retailDate(chosen.date);
+			return '<span class="sp-src">' + icon('tag') + ' قیمت انتخاب‌شده: ' + esc(chosen.name) +
+				(date ? ' · ' + esc(date) : '') + (chosen.scope ? ' · محدوده: ' + esc(chosen.scope) : '') +
+				' <button type="button" class="sp-src__reset" data-reset="' + esc(it.k) + '">برگرد به قیمت مرجع این دستور</button></span>';
+		}
 		if (local && local.p != null) {
 			return '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت برای همین دستور' +
 				(ME.in && R.id ? ' · <a href="' + esc(ME.priceReview) + '">تغییر قیمت مواد</a>' : '') +
@@ -528,8 +732,9 @@
 			return '<span class="sp-src">' + icon('tag') + ' ' + kept + (market > 0 ? ' · <a href="' + esc(ME.priceReview) + '">بررسی تغییر قیمت مواد</a>' : '') + '</span>';
 		}
 		if (!ref) return mine ? '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت</span>' : '<span class="sp-src is-warn">' + icon('info') + ' قیمت مرجع نداریم؛ قیمت خریدت رو بنویس</span>';
-		var refTxt = 'پیشنهاد سودپز: ' + rowPriceText(ref * rowPriceFactor(it)) + ' تومان هر ' + esc(it.u);
-		var srcTxt = (ing.src ? ' · ' + esc(ing.src) : '') + (ing.date ? '، ' + esc(ing.date) : '');
+		var cur = ing.retail && ing.retail.status === 'current' && retailOffers(ing, Date.now() / 1000).length > 0;
+		var refTxt = (cur ? 'پیشنهاد سودپز: ' : 'قیمت مرجع قبلی سودپز: ') + rowPriceText(ref * rowPriceFactor(it)) + ' تومان هر ' + esc(it.u);
+		var srcTxt = (ing.date ? ' · ' + esc(ing.date) : '') + (ing.retail && ing.retail.scope ? ' · محدوده: ' + esc(ing.retail.scope) : '') + (!cur ? ' · نیاز به بررسی روز' : '');
 		if (Math.abs(mine - ref) > 0.5) return '<span class="sp-src is-mine">' + icon('user') + ' قیمت خودت · ' + refTxt + ' <button type="button" class="sp-src__reset" data-reset="' + esc(it.k) + '">برگرد به قیمت مرجع این دستور</button></span>';
 		return '<span class="sp-src">' + icon('tag') + ' ' + refTxt + srcTxt + '</span>';
 	}
@@ -553,7 +758,7 @@
 				'<div class="sp-irow__price"><label class="sp-irow__pl"></label><div class="sp-qty sp-qty--solo"><input class="sp-irow__p" type="text" inputmode="decimal" placeholder="تومان"></div>' + (ing.custom ? '<label class="sp-irow__buy">واحد خرید<select class="sp-irow__bu" aria-label="واحد خرید"></select></label>' : '') + '</div>' +
 				'<div class="sp-irow__cost"><label>هزینه</label><b>—</b></div>' +
 				'<button type="button" class="sp-iconbtn sp-irow__del" aria-label="حذف ' + esc(ing.name) + '">' + icon('x') + '</button>' +
-				'<div class="sp-irow__src">' + srcNote(it) + '</div>';
+				'<div class="sp-irow__src">' + srcNote(it) + retailChoiceMarkup(it) + '</div>';
 			fillSelect(row.querySelector('.sp-irow__u'), units.map(function (u) { return [u, u]; }), it.u);
 			if (ing.custom) fillSelect(row.querySelector('.sp-irow__bu'), ['کیلو', 'گرم', 'لیتر', 'میلی‌لیتر', 'عدد'].map(function (u) { return [u, u]; }), ing.unit);
 			list.appendChild(row);
@@ -565,12 +770,13 @@
 		var c = rowCost(it), cell = row.querySelector('.sp-irow__cost b');
 		cell.textContent = c.ok ? shortToman(c.v) : '—';
 		row.classList.toggle('is-missing', !c.ok);
-		row.querySelector('.sp-irow__src').innerHTML = !c.conv ? '<span class="sp-src is-warn">' + icon('info') + ' این واحد برای این ماده قابل تبدیل نیست</span>' : srcNote(it);
+		row.querySelector('.sp-irow__src').innerHTML = !c.conv ? '<span class="sp-src is-warn">' + icon('info') + ' این واحد برای این ماده قابل تبدیل نیست</span>' : srcNote(it) + retailChoiceMarkup(it);
 	}
 	function rowCtx(e) { var row = e.target.closest('.sp-irow'); return row ? { row: row, it: R.items[+row.dataset.i] } : null; }
 	var ilist = $('sp-ilist');
 	ilist.addEventListener('input', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target, it = c.it;
+		if (t.classList.contains('sp-retail-choice__select')) return; // selecting is preview only
 		if (t.classList.contains('sp-irow__q')) it.q = t.value.trim() === '' ? '' : num(t.value);
 		else if (t.classList.contains('sp-irow__p')) {
 			var factor = rowPriceFactor(it), v = num(t.value) / factor;
@@ -587,6 +793,10 @@
 	});
 	ilist.addEventListener('change', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target;
+		if (t.classList.contains('sp-retail-choice__select')) {
+			c.row.querySelector('.sp-retail-choice__apply').disabled = !t.value;
+			return; // no change to the rate, recipe or persistence
+		}
 		if (t.classList.contains('sp-irow__q')) { if (c.it.q !== '' && num(c.it.q) > 0 && window.SP_UA_EVENT) { var qtyIng = ingOf(c.it.k); window.SP_UA_EVENT('ingredient_quantity_set', { object_key: c.it.k, object_name: qtyIng.name, details: { quantity: num(c.it.q), unit: c.it.u, custom: !!qtyIng.custom, kitchen: R.kitchen, recipe_name: R.name } }); } }
 		else if (t.classList.contains('sp-irow__u')) { c.it.u = t.value; updateRow(c.row, c.it); }
 		else if (t.classList.contains('sp-irow__bu')) {
@@ -603,8 +813,18 @@
 		touch(); calc();
 	});
 	ilist.addEventListener('click', function (e) {
+		var apply = e.target.closest('.sp-retail-choice__apply');
+		if (apply) {
+			var ctx = rowCtx(e);
+			if (!ctx || !canEdit()) return;
+			var selected = ctx.row.querySelector('.sp-retail-choice__select');
+			var line = selected && resolveRetailChoice(ingOf(ctx.it.k), selected.value, Date.now() / 1000);
+			if (!line) { status('این پیشنهاد معتبر نیست؛ صفحه را تازه کن.'); renderItems(); return; }
+			setPersonal(ctx.it.k, line.p, line.retail_choice);
+			touch(); renderItems(); calc(); return;
+		}
 		var rs = e.target.closest('.sp-src__reset');
-		if (rs) { setPersonal(rs.dataset.reset, null); touch(); renderItems(); calc(); return; }
+		if (rs) { if (!canEdit()) return; setPersonal(rs.dataset.reset, null); touch(); renderItems(); calc(); return; }
 		var d = e.target.closest('.sp-irow__del'); if (!d) return;
 		var c = rowCtx(e); R.items.splice(+c.row.dataset.i, 1); renderItems(); touch(); calc(); renderHead();
 	});
@@ -876,7 +1096,7 @@
 			if (ME.in && R.id) {
 				await saving;
 				await doSave();
-				if (saveFail) { note.textContent = 'اول ذخیره دستور رو دوباره امتحان کن.'; return; }
+				if (saveFail || saveBusy || savePending || saveIssue) { note.textContent = 'اول ذخیره دستور رو دوباره امتحان کن.'; return; }
 			}
 			sessionStorage.setItem('sp_menu_transfer', JSON.stringify({
 				at: Date.now(), product: R.id ? { recipe: R.id } : { name: R.name, price: num(R.current) || R.sum.p, unit: R.yu === 'کیلو' ? 'کیلوگرم' : R.yu }
@@ -891,8 +1111,13 @@
 	document.addEventListener('sp:kitchen', function () { open(store.last[kitchen()] || 'lib:'); });
 	var qs = new URLSearchParams(location.search), want = qs.get('dish') || qs.get('cake');
 	var pend = ME.in ? lsGet(PEND) : null;
-	if (pend && pend.r && Date.now() - (pend.t || 0) < 7 * 864e5) {
+	if (pend && pend.resumeId && store.recipes[pend.resumeId]) {
+		// A prior save succeeded but its response was lost. Never create a duplicate.
 		lsDel(PEND);
+		var already = store.recipes[pend.resumeId];
+		root.setAttribute('data-k', already.kitchen === 'food' ? 'food' : 'sweet');
+		open('my:' + pend.resumeId, already.kitchen);
+	} else if (pend && pend.r && Date.now() - (pend.t || 0) < 7 * 864e5) {
 		mergeIn(pend, ['ings']);
 		// Old pending guest drafts used a local global price map. Adopt it only on this recipe.
 		if (!pend.r.manualDraft) {
@@ -905,12 +1130,16 @@
 		var pr = pend.r; if (!D.recipes[pr.from]) pr.from = null;
 		root.setAttribute('data-k', pr.kitchen === 'food' ? 'food' : 'sweet');
 		if (!canCreate()) { // رایگان و جای دستور رایگان پر است: فقط باز شود
-			pr.id = null; pr.from = null; store.draft[pr.kitchen] = pr; open('new', pr.kitchen);
+			pend.resumeId = pend.resumeId || uid('r');
+			try { localStorage.setItem(PEND, JSON.stringify(pend)); } catch (e) {}
+			pr.id = null; pr.resumeGuestId = pend.resumeId; pr.from = null; store.draft[pr.kitchen] = pr; open('new', pr.kitchen);
 			proGate('توی پلن رایگان یه دستور ذخیره‌شده داری. برای ذخیره‌ی این یکی، پرو بگیر.');
 		} else {
-			pr.id = uid('r'); pr.updated = Date.now(); if (isFree()) ME.freeId = pr.id;
+			pr.id = pend.resumeId || uid('r'); pr.updated = Date.now(); if (isFree()) ME.freeId = pr.id;
+			pend.resumeId = pr.id; guestResume = {id: pr.id};
+			try { localStorage.setItem(PEND, JSON.stringify(pend)); } catch (e) {}
 			carryDraft(pr);
-			store.recipes[pr.id] = pr; persist(); open('my:' + pr.id, pr.kitchen); status('دستورت توی حسابت ذخیره شد ✓');
+			store.recipes[pr.id] = pr; persist(); open('my:' + pr.id, pr.kitchen); status('دستورت در حال ذخیره توی حسابه…');
 		}
 	} else if (qs.get('r') && store.recipes[qs.get('r')]) {
 		var rr = store.recipes[qs.get('r')];

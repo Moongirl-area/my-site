@@ -137,6 +137,10 @@ add_action( 'wp_enqueue_scripts', function () {
 	}
 
 	if ( is_page( 'calculator' ) ) {
+		$retail_css = SP_DIR . '/assets/css/retail-choice.css';
+		if ( file_exists( $retail_css ) ) {
+			wp_enqueue_style( 'sp-retail-choice', SP_URI . '/assets/css/retail-choice.css', array( 'sp-main' ), filemtime( $retail_css ) );
+		}
 		$js = SP_DIR . '/assets/js/calculator.js';
 		wp_enqueue_script( 'sp-calc', SP_URI . '/assets/js/calculator.js', array(), file_exists( $js ) ? filemtime( $js ) : SP_VERSION, true );
 		wp_localize_script( 'sp-calc', 'SP_DATA', sp_calculator_data() );

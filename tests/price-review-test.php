@@ -2,6 +2,8 @@
 /** Standalone review and costing regression checks. */
 define( 'ABSPATH', __DIR__ );
 function add_action( ...$args ) {}
+function wp_slash( $v ) { return $v; } // mock storage does not unslash
+function wp_cache_delete( ...$args ) {}
 function get_option( $k, $d = false ) { return $GLOBALS['opts'][$k] ?? $d; }
 function add_option( $k, $v, ...$args ) { if ( isset( $GLOBALS['opts'][$k] ) ) return false; $GLOBALS['opts'][$k] = $v; return true; }
 function sp_user_store( $uid ) { return $GLOBALS['db'][$uid] ?? array(); }
