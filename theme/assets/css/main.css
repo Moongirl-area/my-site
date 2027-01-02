@@ -2473,3 +2473,64 @@ html[data-k="food"] .sp-calc-hero .sp-plate { box-shadow: 0 30px 60px rgba(0, 0,
  .sp-calc-lessons__case>strong small { font-size:9px; }
  .sp-calc-lessons__case>div { padding:4px;font-size:11px; }
 }
+
+
+/* Calculator ingredient controls share an explicit label row and input baseline on wide screens.
+   Use the actual ingredient-list width as a fallback for narrow editor columns on desktop. */
+#sp-ilist { container-type: inline-size; container-name: sp-ingredient-list; }
+#sp-ilist .sp-irow__qty > label,
+#sp-ilist .sp-irow__price > .sp-irow__pl {
+	display: block; align-self: end; margin: 0; line-height: 1.35; min-inline-size: 0;
+}
+#sp-ilist .sp-irow__qty > .sp-qty,
+#sp-ilist .sp-irow__price > .sp-qty {
+	align-self: stretch; min-inline-size: 0; min-block-size: 46px; height: 46px;
+}
+#sp-ilist .sp-irow__qty .sp-qty input { min-inline-size: 0; padding-inline: 8px; }
+#sp-ilist .sp-irow__qty .sp-qty select {
+	flex: 0 1 auto; min-inline-size: min(88px, 68%); max-inline-size: 68%;
+	padding-inline: 5px; font-size: 13px;
+}
+#sp-ilist .sp-irow__price .sp-qty input { text-align: start; font-variant-numeric: tabular-nums; }
+#sp-ilist .sp-irow__src { min-inline-size: 0; overflow-wrap: anywhere; }
+@media (min-width: 1101px) {
+	#sp-ilist .sp-irow {
+		grid-template-columns: minmax(94px, 1fr) minmax(156px, 1.08fr) minmax(140px, 1.15fr) minmax(64px, auto) 38px;
+		grid-template-areas: ". qty-label price-label . ." "name qty price cost del" "src src src src src";
+		gap: 5px 8px; align-items: center;
+	}
+	#sp-ilist .sp-irow.is-custom {
+		grid-template-areas: ". qty-label price-label . ." "name qty price cost del" ". buy buy . ." "src src src src src";
+	}
+	#sp-ilist .sp-irow__name { grid-area: name; min-inline-size: 0; overflow-wrap: anywhere; }
+	#sp-ilist .sp-irow__qty, #sp-ilist .sp-irow__price { display: contents; }
+	#sp-ilist .sp-irow__qty > label { grid-area: qty-label; }
+	#sp-ilist .sp-irow__price > .sp-irow__pl { grid-area: price-label; }
+	#sp-ilist .sp-irow__qty > .sp-qty { grid-area: qty; }
+	#sp-ilist .sp-irow__price > .sp-qty { grid-area: price; }
+	#sp-ilist .sp-irow__cost { grid-area: cost; min-inline-size: 0; align-self: center; }
+	#sp-ilist .sp-irow__del { grid-area: del; align-self: center; justify-self: center; width: 38px; min-width: 38px; height: 38px; }
+	#sp-ilist .sp-irow__buy { grid-area: buy; }
+	#sp-ilist .sp-irow__src { grid-area: src; }
+}
+@container sp-ingredient-list (max-width: 600px) {
+	#sp-ilist .sp-irow {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-areas: "name del" "qty-label price-label" "qty price" "cost cost" "src src";
+		padding: 10px 12px;
+	}
+	#sp-ilist .sp-irow.is-custom {
+		grid-template-areas: "name del" "qty-label price-label" "qty price" "buy buy" "cost cost" "src src";
+	}
+	#sp-ilist .sp-irow__name { grid-area: name; grid-column: 1 / -1; padding-inline-end: 48px; min-width: 0; }
+	#sp-ilist .sp-irow__qty, #sp-ilist .sp-irow__price { display: contents; }
+	#sp-ilist .sp-irow__qty > label { grid-area: qty-label; }
+	#sp-ilist .sp-irow__price > .sp-irow__pl { grid-area: price-label; }
+	#sp-ilist .sp-irow__qty > .sp-qty { grid-area: qty; }
+	#sp-ilist .sp-irow__price > .sp-qty { grid-area: price; }
+	#sp-ilist .sp-irow__cost { grid-area: cost; display: flex; justify-content: space-between; align-items: center; }
+	#sp-ilist .sp-irow__cost label { display: block; margin: 0; }
+	#sp-ilist .sp-irow__del { grid-area: del; justify-self: end; width: 44px; min-width: 44px; height: 44px; }
+	#sp-ilist .sp-irow__buy { grid-area: buy; }
+	#sp-ilist .sp-irow__src { grid-area: src; }
+}

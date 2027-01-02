@@ -702,11 +702,12 @@
 		var options = retailOffers(ing, Date.now() / 1000);
 		if (!options.length) return '';
 		var r = ing.retail, meta = [r.variant, r.scope ? 'محدوده: ' + r.scope : '', ing.date].filter(Boolean).join(' · ');
-		return '<div class="sp-retail-choice"><label class="sp-sr">انتخاب قیمت پیشنهادی سودپز برای ' + esc(ing.name) + '</label>' +
-			'<select class="sp-retail-choice__select" aria-label="انتخاب قیمت پیشنهادی سودپز برای ' + esc(ing.name) + '"><option value="">قیمت عمومی یا برند…</option>' +
-			options.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name + ' · ' + rowPriceText(o.p * factor) + ' تومان / ' + it.u) + '</option>'; }).join('') +
-			'</select><button type="button" class="sp-linkbtn sp-retail-choice__apply" disabled>استفاده در این دستور</button>' +
-			(meta ? '<small class="sp-retail-choice__scope">' + esc(meta) + '</small>' : '') + '</div>';
+		var local = personalLine(it.k), chosen = local && local.retail_choice;
+		var selected = chosen && chosen.version === r.version && options.some(function (o) { return o.id === chosen.id; }) ? chosen.id : '';
+		return '<div class="sp-retail-choice"><label class="sp-retail-choice__hint">با انتخاب، قیمت همین دستور تغییر می‌کنه.</label>' +
+			'<select class="sp-retail-choice__select" aria-label="انتخاب و استفاده از قیمت پیشنهادی سودپز برای ' + esc(ing.name) + '"><option value="" disabled' + (!selected ? ' selected' : '') + '>قیمت عمومی یا برند…</option>' +
+			options.map(function (o) { return '<option value="' + esc(o.id) + '"' + (selected === o.id ? ' selected' : '') + '>' + esc(o.name + ' · ' + rowPriceText(o.p * factor) + ' تومان / ' + it.u) + '</option>'; }).join('') +
+			'</select>' + (meta ? '<small class="sp-retail-choice__scope">' + esc(meta) + '</small>' : '') + '</div>';
 	}
 	/* ---------- End explicit approved retail choice ---------- */
 	function srcNote(it) {
@@ -776,7 +777,7 @@
 	var ilist = $('sp-ilist');
 	ilist.addEventListener('input', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target, it = c.it;
-		if (t.classList.contains('sp-retail-choice__select')) return; // selecting is preview only
+		if (t.classList.contains('sp-retail-choice__select')) return; // apply only the committed change event
 		if (t.classList.contains('sp-irow__q')) it.q = t.value.trim() === '' ? '' : num(t.value);
 		else if (t.classList.contains('sp-irow__p')) {
 			var factor = rowPriceFactor(it), v = num(t.value) / factor;
@@ -794,8 +795,17 @@
 	ilist.addEventListener('change', function (e) {
 		var c = rowCtx(e); if (!c) return; var t = e.target;
 		if (t.classList.contains('sp-retail-choice__select')) {
-			c.row.querySelector('.sp-retail-choice__apply').disabled = !t.value;
-			return; // no change to the rate, recipe or persistence
+			if (!canEdit() || !t.value) return;
+			var line = resolveRetailChoice(ingOf(c.it.k), t.value, Date.now() / 1000);
+			if (!line) { status('این پیشنهاد معتبر نیست؛ صفحه را تازه کن.'); renderItems(); return; }
+			// Choosing a price is explicit consent for this recipe only, not a bulk update.
+			setPersonal(c.it.k, line.p, line.retail_choice);
+			touch();
+			Array.prototype.forEach.call(ilist.querySelectorAll('.sp-irow'), function (row) {
+				var it = R.items[+row.dataset.i];
+				if (it.k === c.it.k) updateRow(row, it);
+			});
+			calc(); return;
 		}
 		if (t.classList.contains('sp-irow__q')) { if (c.it.q !== '' && num(c.it.q) > 0 && window.SP_UA_EVENT) { var qtyIng = ingOf(c.it.k); window.SP_UA_EVENT('ingredient_quantity_set', { object_key: c.it.k, object_name: qtyIng.name, details: { quantity: num(c.it.q), unit: c.it.u, custom: !!qtyIng.custom, kitchen: R.kitchen, recipe_name: R.name } }); } }
 		else if (t.classList.contains('sp-irow__u')) { c.it.u = t.value; updateRow(c.row, c.it); }
@@ -813,16 +823,6 @@
 		touch(); calc();
 	});
 	ilist.addEventListener('click', function (e) {
-		var apply = e.target.closest('.sp-retail-choice__apply');
-		if (apply) {
-			var ctx = rowCtx(e);
-			if (!ctx || !canEdit()) return;
-			var selected = ctx.row.querySelector('.sp-retail-choice__select');
-			var line = selected && resolveRetailChoice(ingOf(ctx.it.k), selected.value, Date.now() / 1000);
-			if (!line) { status('این پیشنهاد معتبر نیست؛ صفحه را تازه کن.'); renderItems(); return; }
-			setPersonal(ctx.it.k, line.p, line.retail_choice);
-			touch(); renderItems(); calc(); return;
-		}
 		var rs = e.target.closest('.sp-src__reset');
 		if (rs) { if (!canEdit()) return; setPersonal(rs.dataset.reset, null); touch(); renderItems(); calc(); return; }
 		var d = e.target.closest('.sp-irow__del'); if (!d) return;

@@ -20,16 +20,19 @@
     font: inherit;
     font-size: .86rem;
 }
-.sp-retail-choice__apply {
-    white-space: normal;
-    text-align: start;
-}
-.sp-retail-choice__apply:disabled {
-    opacity: .48;
-    cursor: not-allowed;
-}
 .sp-retail-choice__scope {
     flex: 1 1 100%;
     color: #726159;
     overflow-wrap: anywhere;
 }
+
+/* A committed selection directly updates this recipe; no extra action button. */
+#sp-ilist .sp-retail-choice .sp-retail-choice__hint {
+    display: block;
+    flex: 1 1 100%;
+    margin: 0;
+    font-weight: 500;
+    font-size: 12px;
+    color: #726159;
+}
+.sp-retail-choice__select { flex: 1 1 100%; min-height: 44px; }
